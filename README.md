@@ -126,7 +126,7 @@ The app will also make it easier to meet people with the same interests.
 
 **Principal user journeys**
 
-*TBD*
+![Activity diagram](activity_diagram.svg)
 
 **Success criteria**
 
