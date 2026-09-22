@@ -118,7 +118,7 @@ The app will also make it easier to meet people with the same interests.
 
 **Personas**
 
-*TBD*
+![User diagram](user_diagram.svg)
 
 **Value proposition**
 
