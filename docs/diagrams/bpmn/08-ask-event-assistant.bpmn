@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_08_ask_event_assistant" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_08_ask_event_assistant">
+    <bpmn:participant id="Participant_08_ask_event_assistant" name="Student Events App" processRef="Process_08_ask_event_assistant" />
+    <bpmn:participant id="Participant_ai" name="AI provider (LLM)" />
+    <bpmn:messageFlow id="MessageFlow_1" name="Question + retrieved events (no personal data)" sourceRef="tAi" targetRef="Participant_ai" />
+    <bpmn:messageFlow id="MessageFlow_2" name="Answer" sourceRef="Participant_ai" targetRef="tAi" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_08_ask_event_assistant" name="BPMN 8 – Ask the AI event assistant" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_08_ask_event_assistant">
+      <bpmn:lane id="Lane_student" name="Student">
+        <bpmn:flowNodeRef>start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tAsk</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gNext</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tOpen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>endOpen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tRate</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_system" name="System">
+        <bpmn:flowNodeRef>tSearch</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gFound</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tAi</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tNone</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gAi</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gMerge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tFallback</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>endFallback</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tShow</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tStore</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>endRate</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="start" name="Has a question about events">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="tAsk" name="Type question">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:incoming>Flow_15</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="tSearch" name="Search published events matching the question">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="gFound" name="Matching events found?">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="tAi" name="Generate answer using only the retrieved events">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="tNone" name="Answer &apos;no matching events&apos; and suggest a broader search">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="gAi" name="AI responded in time?">
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="gMerge">
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+      <bpmn:outgoing>Flow_11</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="tFallback" name="Fall back to normal search with question pre-filled">
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="endFallback" name="Search results shown">
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="tShow" name="Show answer and clickable event cards">
+      <bpmn:incoming>Flow_11</bpmn:incoming>
+      <bpmn:outgoing>Flow_12</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="gNext" name="Next action?">
+      <bpmn:incoming>Flow_12</bpmn:incoming>
+      <bpmn:outgoing>Flow_13</bpmn:outgoing>
+      <bpmn:outgoing>Flow_14</bpmn:outgoing>
+      <bpmn:outgoing>Flow_15</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="tOpen" name="Open event card / subscribe">
+      <bpmn:incoming>Flow_13</bpmn:incoming>
+      <bpmn:outgoing>Flow_16</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="endOpen" name="Event opened">
+      <bpmn:incoming>Flow_16</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="tRate" name="Rate answer (helpful / not helpful)">
+      <bpmn:incoming>Flow_14</bpmn:incoming>
+      <bpmn:outgoing>Flow_17</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="tStore" name="Store rating">
+      <bpmn:incoming>Flow_17</bpmn:incoming>
+      <bpmn:outgoing>Flow_18</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="endRate" name="Rating saved">
+      <bpmn:incoming>Flow_18</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="start" targetRef="tAsk" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="tAsk" targetRef="tSearch" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="tSearch" targetRef="gFound" />
+    <bpmn:sequenceFlow id="Flow_4" name="Yes" sourceRef="gFound" targetRef="tAi" />
+    <bpmn:sequenceFlow id="Flow_5" name="No" sourceRef="gFound" targetRef="tNone" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="tAi" targetRef="gAi" />
+    <bpmn:sequenceFlow id="Flow_7" name="Yes" sourceRef="gAi" targetRef="gMerge" />
+    <bpmn:sequenceFlow id="Flow_8" name="No" sourceRef="gAi" targetRef="tFallback" />
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="tNone" targetRef="gMerge" />
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="tFallback" targetRef="endFallback" />
+    <bpmn:sequenceFlow id="Flow_11" sourceRef="gMerge" targetRef="tShow" />
+    <bpmn:sequenceFlow id="Flow_12" sourceRef="tShow" targetRef="gNext" />
+    <bpmn:sequenceFlow id="Flow_13" name="Open event" sourceRef="gNext" targetRef="tOpen" />
+    <bpmn:sequenceFlow id="Flow_14" name="Rate" sourceRef="gNext" targetRef="tRate" />
+    <bpmn:sequenceFlow id="Flow_15" name="Follow-up question" sourceRef="gNext" targetRef="tAsk" />
+    <bpmn:sequenceFlow id="Flow_16" sourceRef="tOpen" targetRef="endOpen" />
+    <bpmn:sequenceFlow id="Flow_17" sourceRef="tRate" targetRef="tStore" />
+    <bpmn:sequenceFlow id="Flow_18" sourceRef="tStore" targetRef="endRate" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_08_ask_event_assistant">
+    <bpmndi:BPMNPlane id="Plane_08_ask_event_assistant" bpmnElement="Collaboration_08_ask_event_assistant">
+      <bpmndi:BPMNShape id="Participant_08_ask_event_assistant_di" bpmnElement="Participant_08_ask_event_assistant" isHorizontal="true"><dc:Bounds x="20" y="158" width="2012" height="600" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_student_di" bpmnElement="Lane_student" isHorizontal="true"><dc:Bounds x="50" y="158" width="1982" height="240" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_system_di" bpmnElement="Lane_system" isHorizontal="true"><dc:Bounds x="50" y="398" width="1982" height="360" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_ai_di" bpmnElement="Participant_ai" isHorizontal="true"><dc:Bounds x="20" y="46" width="2012" height="56" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="158" y="200" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tAsk_di" bpmnElement="tAsk"><dc:Bounds x="274" y="180" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tSearch_di" bpmnElement="tSearch"><dc:Bounds x="434" y="420" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gFound_di" bpmnElement="gFound" isMarkerVisible="true"><dc:Bounds x="631" y="433" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tAi_di" bpmnElement="tAi"><dc:Bounds x="754" y="420" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tNone_di" bpmnElement="tNone"><dc:Bounds x="754" y="540" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gAi_di" bpmnElement="gAi" isMarkerVisible="true"><dc:Bounds x="951" y="433" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gMerge_di" bpmnElement="gMerge" isMarkerVisible="true"><dc:Bounds x="1111" y="433" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tFallback_di" bpmnElement="tFallback"><dc:Bounds x="1074" y="660" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="endFallback_di" bpmnElement="endFallback"><dc:Bounds x="1278" y="680" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tShow_di" bpmnElement="tShow"><dc:Bounds x="1234" y="420" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gNext_di" bpmnElement="gNext" isMarkerVisible="true"><dc:Bounds x="1431" y="193" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tOpen_di" bpmnElement="tOpen"><dc:Bounds x="1554" y="180" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="endOpen_di" bpmnElement="endOpen"><dc:Bounds x="1758" y="200" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tRate_di" bpmnElement="tRate"><dc:Bounds x="1554" y="300" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tStore_di" bpmnElement="tStore"><dc:Bounds x="1714" y="420" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="endRate_di" bpmnElement="endRate"><dc:Bounds x="1918" y="440" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="194" y="218" /><di:waypoint x="274" y="218" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="398" y="218" /><di:waypoint x="416" y="218" /><di:waypoint x="416" y="458" /><di:waypoint x="434" y="458" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3"><di:waypoint x="558" y="458" /><di:waypoint x="631" y="458" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4"><di:waypoint x="681" y="458" /><di:waypoint x="754" y="458" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5"><di:waypoint x="656" y="483" /><di:waypoint x="656" y="578" /><di:waypoint x="754" y="578" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6"><di:waypoint x="878" y="458" /><di:waypoint x="951" y="458" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7"><di:waypoint x="1001" y="458" /><di:waypoint x="1111" y="458" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8"><di:waypoint x="976" y="483" /><di:waypoint x="976" y="698" /><di:waypoint x="1074" y="698" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9"><di:waypoint x="878" y="578" /><di:waypoint x="1136" y="578" /><di:waypoint x="1136" y="483" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10"><di:waypoint x="1198" y="698" /><di:waypoint x="1278" y="698" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11"><di:waypoint x="1161" y="458" /><di:waypoint x="1234" y="458" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_12_di" bpmnElement="Flow_12"><di:waypoint x="1358" y="458" /><di:waypoint x="1395" y="458" /><di:waypoint x="1395" y="218" /><di:waypoint x="1431" y="218" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_13_di" bpmnElement="Flow_13"><di:waypoint x="1481" y="218" /><di:waypoint x="1554" y="218" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_14_di" bpmnElement="Flow_14"><di:waypoint x="1456" y="243" /><di:waypoint x="1456" y="338" /><di:waypoint x="1554" y="338" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_15_di" bpmnElement="Flow_15"><di:waypoint x="1456" y="193" /><di:waypoint x="1456" y="174" /><di:waypoint x="336" y="174" /><di:waypoint x="336" y="180" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_16_di" bpmnElement="Flow_16"><di:waypoint x="1678" y="218" /><di:waypoint x="1758" y="218" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_17_di" bpmnElement="Flow_17"><di:waypoint x="1678" y="338" /><di:waypoint x="1696" y="338" /><di:waypoint x="1696" y="458" /><di:waypoint x="1714" y="458" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_18_di" bpmnElement="Flow_18"><di:waypoint x="1838" y="458" /><di:waypoint x="1918" y="458" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MessageFlow_1_di" bpmnElement="MessageFlow_1"><di:waypoint x="794" y="420" /><di:waypoint x="794" y="102" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MessageFlow_2_di" bpmnElement="MessageFlow_2"><di:waypoint x="838" y="102" /><di:waypoint x="838" y="420" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

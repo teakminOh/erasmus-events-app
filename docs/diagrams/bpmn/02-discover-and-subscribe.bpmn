@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_02_discover_and_subscribe" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_02_discover_and_subscribe">
+    <bpmn:participant id="Participant_02_discover_and_subscribe" name="Student Events App" processRef="Process_02_discover_and_subscribe" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_02_discover_and_subscribe" name="BPMN 2 – Discover and subscribe to an event" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_02_discover_and_subscribe">
+      <bpmn:lane id="Lane_student" name="Student">
+        <bpmn:flowNodeRef>start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tOpen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gNarrow</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tFilter</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gMerge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tSelect</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gInterested</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tSubscribe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tTicket</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_system" name="System">
+        <bpmn:flowNodeRef>tLoad</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tApply</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tDetails</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tSave</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gTicket</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>end</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="start" name="Wants to find an event">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="tOpen" name="Open Discover">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="tLoad" name="Load feed (Events, For you or Surprise me)">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="gNarrow" name="Narrow down?">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="tFilter" name="Search / filter by category, place or date">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="tApply" name="Apply search and filters">
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="gMerge">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:incoming>Flow_12</bpmn:incoming>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="tSelect" name="Select event">
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="tDetails" name="Show details, friends going and ticket link">
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="gInterested" name="Interested?">
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+      <bpmn:outgoing>Flow_11</bpmn:outgoing>
+      <bpmn:outgoing>Flow_12</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="tSubscribe" name="Subscribe">
+      <bpmn:incoming>Flow_11</bpmn:incoming>
+      <bpmn:outgoing>Flow_13</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="tSave" name="Save subscription and add to My Events">
+      <bpmn:incoming>Flow_13</bpmn:incoming>
+      <bpmn:outgoing>Flow_14</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="gTicket" name="Has ticket link?">
+      <bpmn:incoming>Flow_14</bpmn:incoming>
+      <bpmn:outgoing>Flow_15</bpmn:outgoing>
+      <bpmn:outgoing>Flow_16</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="tTicket" name="Buy ticket on external site">
+      <bpmn:incoming>Flow_15</bpmn:incoming>
+      <bpmn:outgoing>Flow_17</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="end" name="Subscribed">
+      <bpmn:incoming>Flow_16</bpmn:incoming>
+      <bpmn:incoming>Flow_17</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="start" targetRef="tOpen" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="tOpen" targetRef="tLoad" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="tLoad" targetRef="gNarrow" />
+    <bpmn:sequenceFlow id="Flow_4" name="Yes" sourceRef="gNarrow" targetRef="tFilter" />
+    <bpmn:sequenceFlow id="Flow_5" name="No" sourceRef="gNarrow" targetRef="gMerge" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="tFilter" targetRef="tApply" />
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="tApply" targetRef="gMerge" />
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="gMerge" targetRef="tSelect" />
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="tSelect" targetRef="tDetails" />
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="tDetails" targetRef="gInterested" />
+    <bpmn:sequenceFlow id="Flow_11" name="Yes" sourceRef="gInterested" targetRef="tSubscribe" />
+    <bpmn:sequenceFlow id="Flow_12" name="No: keep browsing" sourceRef="gInterested" targetRef="gMerge" />
+    <bpmn:sequenceFlow id="Flow_13" sourceRef="tSubscribe" targetRef="tSave" />
+    <bpmn:sequenceFlow id="Flow_14" sourceRef="tSave" targetRef="gTicket" />
+    <bpmn:sequenceFlow id="Flow_15" name="Yes" sourceRef="gTicket" targetRef="tTicket" />
+    <bpmn:sequenceFlow id="Flow_16" name="No" sourceRef="gTicket" targetRef="end" />
+    <bpmn:sequenceFlow id="Flow_17" sourceRef="tTicket" targetRef="end" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_02_discover_and_subscribe">
+    <bpmndi:BPMNPlane id="Plane_02_discover_and_subscribe" bpmnElement="Collaboration_02_discover_and_subscribe">
+      <bpmndi:BPMNShape id="Participant_02_discover_and_subscribe_di" bpmnElement="Participant_02_discover_and_subscribe" isHorizontal="true"><dc:Bounds x="20" y="46" width="2492" height="360" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_student_di" bpmnElement="Lane_student" isHorizontal="true"><dc:Bounds x="50" y="46" width="2462" height="240" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_system_di" bpmnElement="Lane_system" isHorizontal="true"><dc:Bounds x="50" y="286" width="2462" height="120" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="158" y="88" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tOpen_di" bpmnElement="tOpen"><dc:Bounds x="274" y="68" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tLoad_di" bpmnElement="tLoad"><dc:Bounds x="434" y="308" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gNarrow_di" bpmnElement="gNarrow" isMarkerVisible="true"><dc:Bounds x="631" y="81" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tFilter_di" bpmnElement="tFilter"><dc:Bounds x="754" y="188" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tApply_di" bpmnElement="tApply"><dc:Bounds x="914" y="308" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gMerge_di" bpmnElement="gMerge" isMarkerVisible="true"><dc:Bounds x="1111" y="81" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tSelect_di" bpmnElement="tSelect"><dc:Bounds x="1234" y="68" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tDetails_di" bpmnElement="tDetails"><dc:Bounds x="1394" y="308" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gInterested_di" bpmnElement="gInterested" isMarkerVisible="true"><dc:Bounds x="1591" y="81" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tSubscribe_di" bpmnElement="tSubscribe"><dc:Bounds x="1714" y="68" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tSave_di" bpmnElement="tSave"><dc:Bounds x="1874" y="308" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gTicket_di" bpmnElement="gTicket" isMarkerVisible="true"><dc:Bounds x="2071" y="321" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tTicket_di" bpmnElement="tTicket"><dc:Bounds x="2194" y="188" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="end_di" bpmnElement="end"><dc:Bounds x="2398" y="328" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="194" y="106" /><di:waypoint x="274" y="106" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="398" y="106" /><di:waypoint x="416" y="106" /><di:waypoint x="416" y="346" /><di:waypoint x="434" y="346" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3"><di:waypoint x="558" y="346" /><di:waypoint x="595" y="346" /><di:waypoint x="595" y="106" /><di:waypoint x="631" y="106" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4"><di:waypoint x="656" y="131" /><di:waypoint x="656" y="226" /><di:waypoint x="754" y="226" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5"><di:waypoint x="681" y="106" /><di:waypoint x="1111" y="106" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6"><di:waypoint x="878" y="226" /><di:waypoint x="896" y="226" /><di:waypoint x="896" y="346" /><di:waypoint x="914" y="346" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7"><di:waypoint x="1038" y="346" /><di:waypoint x="1075" y="346" /><di:waypoint x="1075" y="106" /><di:waypoint x="1111" y="106" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8"><di:waypoint x="1161" y="106" /><di:waypoint x="1234" y="106" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9"><di:waypoint x="1358" y="106" /><di:waypoint x="1376" y="106" /><di:waypoint x="1376" y="346" /><di:waypoint x="1394" y="346" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10"><di:waypoint x="1518" y="346" /><di:waypoint x="1555" y="346" /><di:waypoint x="1555" y="106" /><di:waypoint x="1591" y="106" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11"><di:waypoint x="1641" y="106" /><di:waypoint x="1714" y="106" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_12_di" bpmnElement="Flow_12"><di:waypoint x="1616" y="81" /><di:waypoint x="1616" y="62" /><di:waypoint x="1136" y="62" /><di:waypoint x="1136" y="81" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_13_di" bpmnElement="Flow_13"><di:waypoint x="1838" y="106" /><di:waypoint x="1856" y="106" /><di:waypoint x="1856" y="346" /><di:waypoint x="1874" y="346" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_14_di" bpmnElement="Flow_14"><di:waypoint x="1998" y="346" /><di:waypoint x="2071" y="346" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_15_di" bpmnElement="Flow_15"><di:waypoint x="2096" y="321" /><di:waypoint x="2096" y="226" /><di:waypoint x="2194" y="226" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_16_di" bpmnElement="Flow_16"><di:waypoint x="2121" y="346" /><di:waypoint x="2398" y="346" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_17_di" bpmnElement="Flow_17"><di:waypoint x="2318" y="226" /><di:waypoint x="2358" y="226" /><di:waypoint x="2358" y="346" /><di:waypoint x="2398" y="346" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

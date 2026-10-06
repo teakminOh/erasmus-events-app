@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1572" height="550" viewBox="0 0 1572 550" font-family="Arial, Helvetica, sans-serif" fill="#222">
+<defs><marker id="seq" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#333"/></marker><marker id="msgEnd" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#fff" stroke="#333"/></marker><marker id="msgStart" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><circle cx="5" cy="5" r="4" fill="#fff" stroke="#333"/></marker></defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="20" y="28" font-size="16" text-anchor="start" font-weight="bold"><tspan x="20" dy="0">BPMN 5 – Report an event or user, and moderation</tspan></text>
+<rect x="20" y="46" width="1532" height="480" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<line x1="50" y1="46" x2="50" y2="526" stroke="#333" stroke-width="1.3"/>
+<text transform="translate(40 286) rotate(-90)" font-size="13" font-weight="bold" text-anchor="middle">Student Events App</text>
+<rect x="50" y="46" width="1502" height="120" fill="none" stroke="#333" stroke-width="1"/>
+<line x1="80" y1="46" x2="80" y2="166" stroke="#333" stroke-width="1"/>
+<text transform="translate(70 106) rotate(-90)" font-size="12.5" text-anchor="middle">Student</text>
+<rect x="50" y="166" width="1502" height="120" fill="none" stroke="#333" stroke-width="1"/>
+<line x1="80" y1="166" x2="80" y2="286" stroke="#333" stroke-width="1"/>
+<text transform="translate(70 226) rotate(-90)" font-size="12.5" text-anchor="middle">System</text>
+<rect x="50" y="286" width="1502" height="240" fill="none" stroke="#333" stroke-width="1"/>
+<line x1="80" y1="286" x2="80" y2="526" stroke="#333" stroke-width="1"/>
+<text transform="translate(70 406) rotate(-90)" font-size="12.5" text-anchor="middle">Moderator</text>
+<polyline points="194,106 274,106" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="398,106 416,106 416,226 434,226" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="558,226 576,226 576,346 594,346" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="718,346 791,346" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="841,346 951,346" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<text x="847" y="340" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="847" dy="0">Yes</tspan></text>
+<polyline points="816,371 816,466 914,466" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<text x="821" y="386" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="821" dy="0">No</tspan></text>
+<polyline points="976,321 976,226 1074,226" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<text x="971" y="314" font-size="10.5" text-anchor="end" font-weight="normal"><tspan x="971" dy="0">Event</tspan></text>
+<polyline points="1001,346 1074,346" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<text x="1007" y="340" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="1007" dy="0">User</tspan></text>
+<polyline points="1198,226 1234,226" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="1198,346 1216,346 1216,226 1234,226" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="1038,466 1296,466 1296,264" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="1358,226 1438,226" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<circle cx="176" cy="106" r="18" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="176" y="139" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="176" dy="0">Sees a suspicious</tspan><tspan x="176" dy="12.5">event or user</tspan></text>
+<rect x="274" y="68" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="#fff" stroke-width="1"><circle cx="288" cy="80" r="3.5"/><path d="M282 91 Q288 82 294 91 Z"/></g>
+<text x="341" y="96.5" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="341" dy="0">Report with</tspan><tspan x="341" dy="13">reason (fake,</tspan><tspan x="341" dy="13">spam, offensive,</tspan><tspan x="341" dy="13">other)</tspan></text>
+<rect x="434" y="188" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="none"><line x1="453.5" y1="203" x2="456.5" y2="203" stroke-width="2.2"/><line x1="452.1819805153395" y1="206.18198051533946" x2="454.3033008588991" y2="208.3033008588991" stroke-width="2.2"/><line x1="449" y1="207.5" x2="449" y2="210.5" stroke-width="2.2"/><line x1="445.8180194846605" y1="206.18198051533946" x2="443.6966991411009" y2="208.3033008588991" stroke-width="2.2"/><line x1="444.5" y1="203" x2="441.5" y2="203" stroke-width="2.2"/><line x1="445.8180194846605" y1="199.81801948466054" x2="443.6966991411009" y2="197.6966991411009" stroke-width="2.2"/><line x1="449" y1="198.5" x2="449" y2="195.5" stroke-width="2.2"/><line x1="452.1819805153395" y1="199.81801948466054" x2="454.3033008588991" y2="197.69669914110088" stroke-width="2.2"/><circle cx="449" cy="203" r="4.5" stroke-width="1.3"/><circle cx="449" cy="203" r="1.6" stroke-width="1"/></g>
+<text x="496" y="223.5" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="496" dy="0">Add report to</tspan><tspan x="496" dy="13">moderation queue</tspan></text>
+<rect x="594" y="308" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="#fff" stroke-width="1"><circle cx="608" cy="320" r="3.5"/><path d="M602 331 Q608 322 614 331 Z"/></g>
+<text x="656" y="350" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="656" dy="0">Review report</tspan></text>
+<path d="M816 321 L841 346 L816 371 L791 346 Z" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<path d="M808 338 L824 354 M824 338 L808 354" stroke="#333" stroke-width="3"/>
+<text x="828" y="317" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="828" dy="0">Report valid?</tspan></text>
+<path d="M976 321 L1001 346 L976 371 L951 346 Z" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<path d="M968 338 L984 354 M984 338 L968 354" stroke="#333" stroke-width="3"/>
+<text x="988" y="317" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="988" dy="0">Target?</tspan></text>
+<rect x="914" y="428" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="#fff" stroke-width="1"><circle cx="928" cy="440" r="3.5"/><path d="M922 451 Q928 442 934 451 Z"/></g>
+<text x="976" y="470" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="976" dy="0">Dismiss report</tspan></text>
+<rect x="1074" y="188" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="none"><line x1="1093.5" y1="203" x2="1096.5" y2="203" stroke-width="2.2"/><line x1="1092.1819805153395" y1="206.18198051533946" x2="1094.303300858899" y2="208.3033008588991" stroke-width="2.2"/><line x1="1089" y1="207.5" x2="1089" y2="210.5" stroke-width="2.2"/><line x1="1085.8180194846605" y1="206.18198051533946" x2="1083.696699141101" y2="208.3033008588991" stroke-width="2.2"/><line x1="1084.5" y1="203" x2="1081.5" y2="203" stroke-width="2.2"/><line x1="1085.8180194846605" y1="199.81801948466054" x2="1083.696699141101" y2="197.6966991411009" stroke-width="2.2"/><line x1="1089" y1="198.5" x2="1089" y2="195.5" stroke-width="2.2"/><line x1="1092.1819805153395" y1="199.81801948466054" x2="1094.303300858899" y2="197.69669914110088" stroke-width="2.2"/><circle cx="1089" cy="203" r="4.5" stroke-width="1.3"/><circle cx="1089" cy="203" r="1.6" stroke-width="1"/></g>
+<text x="1136" y="223.5" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="1136" dy="0">Remove event and</tspan><tspan x="1136" dy="13">notify organiser</tspan></text>
+<rect x="1074" y="308" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="#fff" stroke-width="1"><circle cx="1088" cy="320" r="3.5"/><path d="M1082 331 Q1088 322 1094 331 Z"/></g>
+<text x="1136" y="343.5" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="1136" dy="0">Warn or suspend</tspan><tspan x="1136" dy="13">user</tspan></text>
+<rect x="1234" y="188" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="none"><line x1="1253.5" y1="203" x2="1256.5" y2="203" stroke-width="2.2"/><line x1="1252.1819805153395" y1="206.18198051533946" x2="1254.303300858899" y2="208.3033008588991" stroke-width="2.2"/><line x1="1249" y1="207.5" x2="1249" y2="210.5" stroke-width="2.2"/><line x1="1245.8180194846605" y1="206.18198051533946" x2="1243.696699141101" y2="208.3033008588991" stroke-width="2.2"/><line x1="1244.5" y1="203" x2="1241.5" y2="203" stroke-width="2.2"/><line x1="1245.8180194846605" y1="199.81801948466054" x2="1243.696699141101" y2="197.6966991411009" stroke-width="2.2"/><line x1="1249" y1="198.5" x2="1249" y2="195.5" stroke-width="2.2"/><line x1="1252.1819805153395" y1="199.81801948466054" x2="1254.303300858899" y2="197.69669914110088" stroke-width="2.2"/><circle cx="1249" cy="203" r="4.5" stroke-width="1.3"/><circle cx="1249" cy="203" r="1.6" stroke-width="1"/></g>
+<text x="1296" y="223.5" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="1296" dy="0">Notify reporter</tspan><tspan x="1296" dy="13">of the outcome</tspan></text>
+<circle cx="1456" cy="226" r="16.5" fill="#fff" stroke="#333" stroke-width="4"/>
+<text x="1456" y="259" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="1456" dy="0">Report closed</tspan></text>
+</svg>

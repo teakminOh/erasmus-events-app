@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2212" height="542" viewBox="0 0 2212 542" font-family="Arial, Helvetica, sans-serif" fill="#222">
+<defs><marker id="seq" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#333"/></marker><marker id="msgEnd" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#fff" stroke="#333"/></marker><marker id="msgStart" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><circle cx="5" cy="5" r="4" fill="#fff" stroke="#333"/></marker></defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="20" y="28" font-size="16" text-anchor="start" font-weight="bold"><tspan x="20" dy="0">BPMN 1 – Sign up with school email and log in</tspan></text>
+<rect x="20" y="462" width="2172" height="56" fill="#f4f6fa" stroke="#333" stroke-width="1.3"/>
+<text x="1106" y="495" font-size="13" text-anchor="middle" font-weight="bold"><tspan x="1106" dy="0">Email service</tspan></text>
+<rect x="20" y="46" width="2172" height="360" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<line x1="50" y1="46" x2="50" y2="406" stroke="#333" stroke-width="1.3"/>
+<text transform="translate(40 226) rotate(-90)" font-size="13" font-weight="bold" text-anchor="middle">Student Events App</text>
+<rect x="50" y="46" width="2142" height="240" fill="none" stroke="#333" stroke-width="1"/>
+<line x1="80" y1="46" x2="80" y2="286" stroke="#333" stroke-width="1"/>
+<text transform="translate(70 166) rotate(-90)" font-size="12.5" text-anchor="middle">Student</text>
+<rect x="50" y="286" width="2142" height="120" fill="none" stroke="#333" stroke-width="1"/>
+<line x1="80" y1="286" x2="80" y2="406" stroke="#333" stroke-width="1"/>
+<text transform="translate(70 346) rotate(-90)" font-size="12.5" text-anchor="middle">System</text>
+<polyline points="194,106 311,106" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="361,106 434,106" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<text x="367" y="100" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="367" dy="0">Yes</tspan></text>
+<polyline points="336,131 336,226 434,226" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<text x="341" y="146" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="341" dy="0">No</tspan></text>
+<polyline points="558,226 576,226 576,346 594,346" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="718,346 791,346" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="816,321 816,182 496,182 496,188" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<text x="656" y="178" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="656" dy="0">No: show error</tspan></text>
+<polyline points="841,346 914,346" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<text x="847" y="340" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="847" dy="0">Yes</tspan></text>
+<polyline points="1038,346 1056,346 1056,226 1074,226" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="1198,226 1216,226 1216,346 1234,346" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="1358,346 1431,346" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="1481,346 1554,346" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<text x="1487" y="340" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="1487" dy="0">Yes</tspan></text>
+<polyline points="1456,371 1456,390 976,390 976,384" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<text x="1216" y="403" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="1216" dy="0">No: resend</tspan></text>
+<polyline points="1678,346 1696,346 1696,226 1714,226" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="1838,226 1856,226 1856,346 1874,346" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="558,106 1936,106 1936,308" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="1998,346 2078,346" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="946,384 946,462" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-start="url(#msgStart)" marker-end="url(#msgEnd)"/>
+<text x="940" y="438" font-size="10.5" text-anchor="end" font-weight="normal"><tspan x="940" dy="0">Verification email</tspan></text>
+<polyline points="1136,462 1136,264" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-start="url(#msgStart)" marker-end="url(#msgEnd)"/>
+<text x="1142" y="438" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="1142" dy="0">Verification link</tspan></text>
+<circle cx="176" cy="106" r="18" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="176" y="139" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="176" dy="0">Wants to use the</tspan><tspan x="176" dy="12.5">app</tspan></text>
+<path d="M336 81 L361 106 L336 131 L311 106 Z" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<path d="M328 98 L344 114 M344 98 L328 114" stroke="#333" stroke-width="3"/>
+<text x="348" y="77" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="348" dy="0">Has an account?</tspan></text>
+<rect x="434" y="68" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="#fff" stroke-width="1"><circle cx="448" cy="80" r="3.5"/><path d="M442 91 Q448 82 454 91 Z"/></g>
+<text x="501" y="103" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="501" dy="0">Log in with</tspan><tspan x="501" dy="13">school email and</tspan><tspan x="501" dy="13">password</tspan></text>
+<rect x="434" y="188" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="#fff" stroke-width="1"><circle cx="448" cy="200" r="3.5"/><path d="M442 211 Q448 202 454 211 Z"/></g>
+<text x="501" y="223" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="501" dy="0">Fill in name,</tspan><tspan x="501" dy="13">school email and</tspan><tspan x="501" dy="13">password</tspan></text>
+<rect x="594" y="308" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="none"><line x1="613.5" y1="323" x2="616.5" y2="323" stroke-width="2.2"/><line x1="612.1819805153394" y1="326.1819805153395" x2="614.3033008588991" y2="328.3033008588991" stroke-width="2.2"/><line x1="609" y1="327.5" x2="609" y2="330.5" stroke-width="2.2"/><line x1="605.8180194846606" y1="326.1819805153395" x2="603.6966991411009" y2="328.3033008588991" stroke-width="2.2"/><line x1="604.5" y1="323" x2="601.5" y2="323" stroke-width="2.2"/><line x1="605.8180194846606" y1="319.8180194846605" x2="603.6966991411009" y2="317.6966991411009" stroke-width="2.2"/><line x1="609" y1="318.5" x2="609" y2="315.5" stroke-width="2.2"/><line x1="612.1819805153394" y1="319.8180194846605" x2="614.3033008588991" y2="317.6966991411009" stroke-width="2.2"/><circle cx="609" cy="323" r="4.5" stroke-width="1.3"/><circle cx="609" cy="323" r="1.6" stroke-width="1"/></g>
+<text x="661" y="343" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="661" dy="0">Check email</tspan><tspan x="661" dy="13">domain belongs to</tspan><tspan x="661" dy="13">a university</tspan></text>
+<path d="M816 321 L841 346 L816 371 L791 346 Z" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<path d="M808 338 L824 354 M824 338 L808 354" stroke="#333" stroke-width="3"/>
+<text x="828" y="317" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="828" dy="0">University domain?</tspan></text>
+<rect x="914" y="308" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g><rect x="922" y="318" width="15" height="10" fill="#333"/><path d="M922 318 L929.5 324 L937 318" stroke="#fff" fill="none" stroke-width="1"/></g>
+<text x="981" y="336.5" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="981" dy="0">Create pending</tspan><tspan x="981" dy="13">account and send</tspan><tspan x="981" dy="13">verification</tspan><tspan x="981" dy="13">email</tspan></text>
+<rect x="1074" y="188" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="#fff" stroke-width="1"><circle cx="1088" cy="200" r="3.5"/><path d="M1082 211 Q1088 202 1094 211 Z"/></g>
+<text x="1136" y="223.5" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="1136" dy="0">Open verification</tspan><tspan x="1136" dy="13">link</tspan></text>
+<rect x="1234" y="308" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="none"><line x1="1253.5" y1="323" x2="1256.5" y2="323" stroke-width="2.2"/><line x1="1252.1819805153395" y1="326.1819805153395" x2="1254.303300858899" y2="328.3033008588991" stroke-width="2.2"/><line x1="1249" y1="327.5" x2="1249" y2="330.5" stroke-width="2.2"/><line x1="1245.8180194846605" y1="326.1819805153395" x2="1243.696699141101" y2="328.3033008588991" stroke-width="2.2"/><line x1="1244.5" y1="323" x2="1241.5" y2="323" stroke-width="2.2"/><line x1="1245.8180194846605" y1="319.8180194846605" x2="1243.696699141101" y2="317.6966991411009" stroke-width="2.2"/><line x1="1249" y1="318.5" x2="1249" y2="315.5" stroke-width="2.2"/><line x1="1252.1819805153395" y1="319.8180194846605" x2="1254.303300858899" y2="317.6966991411009" stroke-width="2.2"/><circle cx="1249" cy="323" r="4.5" stroke-width="1.3"/><circle cx="1249" cy="323" r="1.6" stroke-width="1"/></g>
+<text x="1296" y="350" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="1296" dy="0">Validate link</tspan></text>
+<path d="M1456 321 L1481 346 L1456 371 L1431 346 Z" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<path d="M1448 338 L1464 354 M1464 338 L1448 354" stroke="#333" stroke-width="3"/>
+<text x="1468" y="304.5" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="1468" dy="0">Link valid and not</tspan><tspan x="1468" dy="12.5">expired?</tspan></text>
+<rect x="1554" y="308" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="none"><line x1="1573.5" y1="323" x2="1576.5" y2="323" stroke-width="2.2"/><line x1="1572.1819805153395" y1="326.1819805153395" x2="1574.303300858899" y2="328.3033008588991" stroke-width="2.2"/><line x1="1569" y1="327.5" x2="1569" y2="330.5" stroke-width="2.2"/><line x1="1565.8180194846605" y1="326.1819805153395" x2="1563.696699141101" y2="328.3033008588991" stroke-width="2.2"/><line x1="1564.5" y1="323" x2="1561.5" y2="323" stroke-width="2.2"/><line x1="1565.8180194846605" y1="319.8180194846605" x2="1563.696699141101" y2="317.6966991411009" stroke-width="2.2"/><line x1="1569" y1="318.5" x2="1569" y2="315.5" stroke-width="2.2"/><line x1="1572.1819805153395" y1="319.8180194846605" x2="1574.303300858899" y2="317.6966991411009" stroke-width="2.2"/><circle cx="1569" cy="323" r="4.5" stroke-width="1.3"/><circle cx="1569" cy="323" r="1.6" stroke-width="1"/></g>
+<text x="1616" y="350" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="1616" dy="0">Activate account</tspan></text>
+<rect x="1714" y="188" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="#fff" stroke-width="1"><circle cx="1728" cy="200" r="3.5"/><path d="M1722 211 Q1728 202 1734 211 Z"/></g>
+<text x="1776" y="223.5" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="1776" dy="0">Choose interest</tspan><tspan x="1776" dy="13">categories</tspan></text>
+<rect x="1874" y="308" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="none"><line x1="1893.5" y1="323" x2="1896.5" y2="323" stroke-width="2.2"/><line x1="1892.1819805153395" y1="326.1819805153395" x2="1894.303300858899" y2="328.3033008588991" stroke-width="2.2"/><line x1="1889" y1="327.5" x2="1889" y2="330.5" stroke-width="2.2"/><line x1="1885.8180194846605" y1="326.1819805153395" x2="1883.696699141101" y2="328.3033008588991" stroke-width="2.2"/><line x1="1884.5" y1="323" x2="1881.5" y2="323" stroke-width="2.2"/><line x1="1885.8180194846605" y1="319.8180194846605" x2="1883.696699141101" y2="317.6966991411009" stroke-width="2.2"/><line x1="1889" y1="318.5" x2="1889" y2="315.5" stroke-width="2.2"/><line x1="1892.1819805153395" y1="319.8180194846605" x2="1894.303300858899" y2="317.6966991411009" stroke-width="2.2"/><circle cx="1889" cy="323" r="4.5" stroke-width="1.3"/><circle cx="1889" cy="323" r="1.6" stroke-width="1"/></g>
+<text x="1936" y="343.5" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="1936" dy="0">Show personalised</tspan><tspan x="1936" dy="13">feed</tspan></text>
+<circle cx="2096" cy="346" r="16.5" fill="#fff" stroke="#333" stroke-width="4"/>
+<text x="2096" y="379" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="2096" dy="0">Student logged in</tspan></text>
+</svg>

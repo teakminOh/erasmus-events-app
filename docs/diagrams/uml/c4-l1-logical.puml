@@ -1,0 +1,31 @@
+@startuml c4-l1-logical
+!include _style.iuml
+title Logical View – Level 1 (C4: System Context)
+left to right direction
+
+actor Student
+actor Organiser
+actor Moderator
+
+interface "UI" as iUI
+component "Student Events App" as APP <<system>>
+
+interface "AI API" as iAI
+interface "Email API" as iMail
+interface "Payment API\n(post-MVP)" as iPay
+component "AI provider (LLM)" as AI <<external system>>
+component "Email service" as MAIL <<external system>>
+component "Payment provider" as PAY <<external system>>
+
+Student --( iUI
+Organiser --( iUI
+Moderator --( iUI
+iUI -- APP
+
+APP --( iAI
+APP --( iMail
+APP --( iPay
+iAI -- AI
+iMail -- MAIL
+iPay -- PAY
+@enduml

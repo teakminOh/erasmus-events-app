@@ -1,0 +1,175 @@
+@startuml domain-model
+!include _style.iuml
+title UML Class Diagram – Domain Model
+hide empty methods
+hide empty members
+
+class University {
+  id : UUID
+  name : String
+  emailDomain : String
+}
+class User {
+  id : UUID
+  name : String
+  schoolEmail : String
+  passwordHash : String
+  role : Role
+  status : AccountStatus
+  personalisationEnabled : Boolean
+  createdAt : DateTime
+}
+class VerificationRequest {
+  id : UUID
+  idCardImageRef : String [0..1]
+  status : RequestStatus
+  rejectionReason : String [0..1]
+  submittedAt : DateTime
+  decidedAt : DateTime [0..1]
+}
+class Event {
+  id : UUID
+  title : String
+  description : String
+  startsAt : DateTime
+  endsAt : DateTime
+  ticketLink : String [0..1]
+  status : EventStatus
+}
+class Place {
+  id : UUID
+  name : String
+  address : String
+  latitude : Double
+  longitude : Double
+}
+class Category {
+  id : UUID
+  name : String
+  approved : Boolean
+}
+class Subscription {
+  subscribedAt : DateTime
+}
+class Friendship {
+  status : FriendshipStatus
+  requestedAt : DateTime
+  acceptedAt : DateTime [0..1]
+}
+class Promotion {
+  id : UUID
+  startsAt : DateTime
+  endsAt : DateTime
+  amountPaid : Decimal
+}
+class Report {
+  id : UUID
+  reason : ReportReason
+  comment : String [0..1]
+  status : ReportStatus
+  createdAt : DateTime
+}
+class Interaction {
+  id : UUID
+  type : InteractionType
+  occurredAt : DateTime
+}
+class Recommendation {
+  id : UUID
+  source : RecommendationSource
+  score : Double
+  reason : String
+  generatedAt : DateTime
+  generatedByFallback : Boolean
+}
+class AssistantConversation {
+  id : UUID
+  startedAt : DateTime
+}
+class AssistantMessage {
+  id : UUID
+  author : MessageAuthor
+  text : String
+  rating : Rating
+  sentAt : DateTime
+}
+
+package "Enumerations" {
+  enum Role {
+    STUDENT
+    ORGANISER
+    MODERATOR
+  }
+  enum AccountStatus {
+    PENDING_EMAIL
+    ACTIVE
+    SUSPENDED
+  }
+  enum RequestStatus {
+    PENDING
+    APPROVED
+    REJECTED
+  }
+  enum EventStatus {
+    PUBLISHED
+    CANCELLED
+    REMOVED
+  }
+  enum FriendshipStatus {
+    PENDING
+    ACCEPTED
+  }
+  enum ReportReason {
+    FAKE
+    SPAM
+    OFFENSIVE
+    OTHER
+  }
+  enum ReportStatus {
+    OPEN
+    DISMISSED
+    ACTION_TAKEN
+  }
+  enum InteractionType {
+    VIEW
+    CLICK
+    NOT_INTERESTED
+  }
+  enum RecommendationSource {
+    FOR_YOU
+    SURPRISE_ME
+  }
+  enum MessageAuthor {
+    STUDENT
+    ASSISTANT
+  }
+  enum Rating {
+    NONE
+    HELPFUL
+    NOT_HELPFUL
+  }
+}
+
+University "1" -- "*" User : studies at <
+User "1" -- "*" VerificationRequest : submits >
+User "0..1" -- "*" VerificationRequest : reviews >
+User "1" -- "*" Event : organises >
+Event "*" -- "1" Category : belongs to >
+Event "*" -- "1" Place : takes place at >
+User "*" -- "*" Event : subscribes to >
+(User, Event) .. Subscription
+User "*" -- "*" User : friends with
+(User, User) .. Friendship
+Event "1" *-- "*" Promotion
+User "1" -- "*" Report : files >
+Report "*" -- "0..1" Event : targets >
+Report "*" -- "0..1" User : targets >
+User "*" -- "*" Category : interested in >
+User "1" -- "*" Interaction : performs >
+Interaction "*" -- "1" Event : on >
+User "1" -- "*" Recommendation : receives >
+Recommendation "*" -- "1" Event : recommends >
+User "1" *-- "*" AssistantConversation
+AssistantConversation "1" *-- "*" AssistantMessage
+AssistantMessage "*" -- "*" Event : references >
+@enduml

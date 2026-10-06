@@ -1,0 +1,47 @@
+@startuml c4-l2-logical
+!include _style.iuml
+title Logical View – Level 2 (C4: Containers)
+left to right direction
+
+actor "Student / Organiser /\nModerator" as U
+
+component "Student Events App" as APP <<system>> {
+  portin "UI" as pUI
+  component "Frontend\n(Web SPA)" as FE <<container>>
+  interface "Events REST API" as iREST
+  component "Backend\n(REST API + AI module)" as BE <<container>>
+  interface "SQL" as iSQL
+  interface "Storage API" as iSTO
+  component "Database\n(PostgreSQL + pgvector)" as DB <<container>>
+  component "File Storage\n(ID cards, event images)" as FS <<container>>
+  portout "AI" as pAI
+  portout "Email" as pMail
+  portout "Payment" as pPay
+}
+
+interface "AI API" as iAI
+interface "Email API" as iMail
+interface "Payment API\n(post-MVP)" as iPay
+component "AI provider (LLM)" as AI <<external system>>
+component "Email service" as MAIL <<external system>>
+component "Payment provider" as PAY <<external system>>
+
+U --( pUI
+pUI -- FE
+FE --( iREST
+iREST -- BE
+BE --( iSQL
+iSQL -- DB
+BE --( iSTO
+FE --( iSTO : signed URLs\nonly
+iSTO -- FS
+BE -- pAI
+BE -- pMail
+BE -- pPay
+pAI --( iAI
+pMail --( iMail
+pPay --( iPay
+iAI -- AI
+iMail -- MAIL
+iPay -- PAY
+@enduml

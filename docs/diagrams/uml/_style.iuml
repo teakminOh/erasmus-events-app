@@ -1,0 +1,8 @@
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam titleFontSize 16
+skinparam ArrowColor #333333
+skinparam componentStyle uml2
+skinparam roundCorner 6

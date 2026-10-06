@@ -1,0 +1,45 @@
+@startuml c4-l2-physical
+!include _style.iuml
+title Physical View – Level 2 (C4: Containers)
+left to right direction
+
+node "Student's device" as DEV <<device>> {
+  node "Web browser" as BR <<execution environment>>
+}
+
+node "Vercel" as VERCEL <<cloud platform>> {
+  artifact "frontend\n(static SPA build)" as FEA
+}
+
+node "Container host\n(e.g. Render / Railway)" as HOST <<cloud platform>> {
+  node "Docker" as DOCKER <<execution environment>> {
+    artifact "backend image\n(REST API + AI module\n+ recommendation job)" as BEA
+  }
+}
+
+node "Supabase" as SUPA <<cloud platform>> {
+  database "PostgreSQL\n+ pgvector" as DB
+  node "Storage" as STO <<storage>> {
+    folder "id-cards\n(private)" as B1
+    folder "event-images\n(public)" as B2
+  }
+}
+
+node "AI provider" as AI <<external system>>
+node "Email service" as MAIL <<external system>>
+node "Payment provider" as PAY <<external system>>
+node "GitHub" as GH <<cloud platform>> {
+  node "GitHub Actions\n(CI/CD)" as CI <<execution environment>>
+}
+
+BR -- FEA : HTTPS\n(loads app)
+BR -- BEA : HTTPS / JSON
+BR -- STO : HTTPS\n(signed URLs)
+BEA -- DB : TLS / SQL
+BEA -- STO : HTTPS
+BEA -- AI : HTTPS
+BEA -- MAIL : HTTPS
+BEA -- PAY : HTTPS\n(post-MVP)
+CI ..> FEA : <<deploy>>
+CI ..> BEA : <<deploy>>
+@enduml

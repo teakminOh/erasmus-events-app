@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_05_report_and_moderation" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_05_report_and_moderation">
+    <bpmn:participant id="Participant_05_report_and_moderation" name="Student Events App" processRef="Process_05_report_and_moderation" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_05_report_and_moderation" name="BPMN 5 – Report an event or user, and moderation" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_05_report_and_moderation">
+      <bpmn:lane id="Lane_student" name="Student">
+        <bpmn:flowNodeRef>start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tReport</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_system" name="System">
+        <bpmn:flowNodeRef>tQueue</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tRemove</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tInform</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>end</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_moderator" name="Moderator">
+        <bpmn:flowNodeRef>tReview</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gValid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gTarget</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tDismiss</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tSuspend</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="start" name="Sees a suspicious event or user">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="tReport" name="Report with reason (fake, spam, offensive, other)">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="tQueue" name="Add report to moderation queue">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="tReview" name="Review report">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="gValid" name="Report valid?">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="gTarget" name="Target?">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="tDismiss" name="Dismiss report">
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_11</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="tRemove" name="Remove event and notify organiser">
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="tSuspend" name="Warn or suspend user">
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="tInform" name="Notify reporter of the outcome">
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+      <bpmn:incoming>Flow_11</bpmn:incoming>
+      <bpmn:outgoing>Flow_12</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="end" name="Report closed">
+      <bpmn:incoming>Flow_12</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="start" targetRef="tReport" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="tReport" targetRef="tQueue" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="tQueue" targetRef="tReview" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="tReview" targetRef="gValid" />
+    <bpmn:sequenceFlow id="Flow_5" name="Yes" sourceRef="gValid" targetRef="gTarget" />
+    <bpmn:sequenceFlow id="Flow_6" name="No" sourceRef="gValid" targetRef="tDismiss" />
+    <bpmn:sequenceFlow id="Flow_7" name="Event" sourceRef="gTarget" targetRef="tRemove" />
+    <bpmn:sequenceFlow id="Flow_8" name="User" sourceRef="gTarget" targetRef="tSuspend" />
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="tRemove" targetRef="tInform" />
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="tSuspend" targetRef="tInform" />
+    <bpmn:sequenceFlow id="Flow_11" sourceRef="tDismiss" targetRef="tInform" />
+    <bpmn:sequenceFlow id="Flow_12" sourceRef="tInform" targetRef="end" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_05_report_and_moderation">
+    <bpmndi:BPMNPlane id="Plane_05_report_and_moderation" bpmnElement="Collaboration_05_report_and_moderation">
+      <bpmndi:BPMNShape id="Participant_05_report_and_moderation_di" bpmnElement="Participant_05_report_and_moderation" isHorizontal="true"><dc:Bounds x="20" y="46" width="1532" height="480" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_student_di" bpmnElement="Lane_student" isHorizontal="true"><dc:Bounds x="50" y="46" width="1502" height="120" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_system_di" bpmnElement="Lane_system" isHorizontal="true"><dc:Bounds x="50" y="166" width="1502" height="120" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_moderator_di" bpmnElement="Lane_moderator" isHorizontal="true"><dc:Bounds x="50" y="286" width="1502" height="240" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="158" y="88" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tReport_di" bpmnElement="tReport"><dc:Bounds x="274" y="68" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tQueue_di" bpmnElement="tQueue"><dc:Bounds x="434" y="188" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tReview_di" bpmnElement="tReview"><dc:Bounds x="594" y="308" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gValid_di" bpmnElement="gValid" isMarkerVisible="true"><dc:Bounds x="791" y="321" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gTarget_di" bpmnElement="gTarget" isMarkerVisible="true"><dc:Bounds x="951" y="321" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tDismiss_di" bpmnElement="tDismiss"><dc:Bounds x="914" y="428" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tRemove_di" bpmnElement="tRemove"><dc:Bounds x="1074" y="188" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tSuspend_di" bpmnElement="tSuspend"><dc:Bounds x="1074" y="308" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tInform_di" bpmnElement="tInform"><dc:Bounds x="1234" y="188" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="end_di" bpmnElement="end"><dc:Bounds x="1438" y="208" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="194" y="106" /><di:waypoint x="274" y="106" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="398" y="106" /><di:waypoint x="416" y="106" /><di:waypoint x="416" y="226" /><di:waypoint x="434" y="226" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3"><di:waypoint x="558" y="226" /><di:waypoint x="576" y="226" /><di:waypoint x="576" y="346" /><di:waypoint x="594" y="346" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4"><di:waypoint x="718" y="346" /><di:waypoint x="791" y="346" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5"><di:waypoint x="841" y="346" /><di:waypoint x="951" y="346" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6"><di:waypoint x="816" y="371" /><di:waypoint x="816" y="466" /><di:waypoint x="914" y="466" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7"><di:waypoint x="976" y="321" /><di:waypoint x="976" y="226" /><di:waypoint x="1074" y="226" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8"><di:waypoint x="1001" y="346" /><di:waypoint x="1074" y="346" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9"><di:waypoint x="1198" y="226" /><di:waypoint x="1234" y="226" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10"><di:waypoint x="1198" y="346" /><di:waypoint x="1216" y="346" /><di:waypoint x="1216" y="226" /><di:waypoint x="1234" y="226" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11"><di:waypoint x="1038" y="466" /><di:waypoint x="1296" y="466" /><di:waypoint x="1296" y="264" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_12_di" bpmnElement="Flow_12"><di:waypoint x="1358" y="226" /><di:waypoint x="1438" y="226" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

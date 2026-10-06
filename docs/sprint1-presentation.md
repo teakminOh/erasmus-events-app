@@ -1,6 +1,8 @@
 # Sprint 1 – Presentation Content
 
-This document collects the content for the first presentation: product vision, personas, main features (including the AI features), main user workflows, the Responsible AI assessment, Definition of Ready / Definition of Done, team roles and work process, and the domain model.
+> 📐 **The official diagrams are in [sprint1-diagrams.md](sprint1-diagrams.md)**: UML use case and class diagrams, BPMN user flows, and the architecture as C4 levels in UML. The Mermaid diagrams below are earlier drafts.
+
+This document collects the content for the first presentation: product vision, personas, main features (including the AI features), main user workflows, the Responsible AI assessment, Definition of Ready / Definition of Done, team roles and work process, the domain model, and the high-level system architecture.
 
 > **Decisions made in this document** (they resolve inconsistencies between the existing diagrams and the README – update the diagrams to match):
 > 1. **Only verified organisers can publish events.** Any student can request organiser status by submitting an ID card.
@@ -610,3 +612,150 @@ classDiagram
 14. If **personalisationEnabled** is false, no Interactions are recorded, and "For you" uses only the student's chosen interests and popular events.
 15. An **ASSISTANT** message can only reference events that exist. Every event it mentions is linked through *references*.
 16. Interactions and assistant conversations are deleted after **6 months**, or right away when the student clears their history.
+
+---
+
+## 10. High-Level System Architecture
+
+The architecture is described with two views, each at two levels of detail:
+
+- **Logical view**: the system's components and the interfaces each one provides or requires.
+- **Physical (deployment) view**: where each component runs.
+- **Level 1** shows the system as a single black box with its external systems. **Level 2** opens the box and shows its containers.
+
+Notation in the logical diagrams: a **solid line** from a component to an interface (circle) means the component **provides** that interface. A **dashed arrow** means the component **requires** it.
+
+### 10.1 Changes from the original sketch
+
+| Sketch | Change | Why |
+|---|---|---|
+| The frontend calls the **AI API** directly. | **Only the backend calls the AI API.** | The AI key would otherwise be visible in the browser. The backend must also search the database first so the chatbot answers only from real events, remove personal data before calling the AI, rate-limit requests and switch to the non-AI fallback (sections 5.3 and 5.5). None of this can be done safely in the frontend. |
+| The frontend accesses **Cloud Storage** directly. | **Storage goes through the backend.** The backend gives the frontend short-lived upload/download links. | ID card images are sensitive. Only the moderator who reviews a request should be able to see the image, and it must be deleted after the decision. |
+| **MongoDB** for the database, but the backend is hosted on **Supabase**. | **PostgreSQL**, the database Supabase provides. | Supabase does not offer MongoDB. The domain model is relational (subscriptions, friendships, reports and many-to-many links), which fits SQL well. The `pgvector` extension also stores AI embeddings for recommendations and chatbot search in the same database. |
+| Backend deployed on **Supabase**. | **Backend runs as a Docker container**. Supabase hosts only the database and file storage. | Supabase does not run a general backend service. The Sprint 1 walking skeleton also requires a containerised deployment. |
+| Only the **AI API** as an external system. | Adds an **email service**, plus a **payment provider** after the MVP. | Sign-up sends a verification email (workflow 4.1). Paid promotions (F10) need a payment provider. |
+| "3 feeds" (note in the sketch) | Kept: **Events** (chronological + filters), **For you** and **Surprise me**. All three are served by the backend. | Matches features F4, AI1 and AI2. |
+
+### 10.2 Logical view – Level 1
+
+```mermaid
+flowchart LR
+    S([Student / Organiser / Moderator])
+    APP["«component»<br/><b>Student Events App</b>"]
+    iUI(("UI"))
+    iAI(("AI API"))
+    iMail(("Email API"))
+    iPay(("Payment API<br/>(post-MVP)"))
+    AI["«external»<br/>AI provider (LLM)"]
+    MAIL["«external»<br/>Email service"]
+    PAY["«external»<br/>Payment provider"]
+
+    APP --- iUI
+    S -.->|uses| iUI
+    APP -.->|requires| iAI
+    APP -.->|requires| iMail
+    APP -.->|requires| iPay
+    AI --- iAI
+    MAIL --- iMail
+    PAY --- iPay
+```
+
+### 10.3 Logical view – Level 2
+
+```mermaid
+flowchart LR
+    S([Student / Organiser / Moderator])
+
+    subgraph APP["Student Events App"]
+        direction LR
+        FE["«container»<br/><b>Frontend</b><br/>Web SPA"]
+        BE["«container»<br/><b>Backend</b><br/>REST API"]
+        DB[("«container»<br/><b>Database</b><br/>PostgreSQL + pgvector")]
+        FS["«container»<br/><b>File Storage</b><br/>ID cards, event images"]
+        iREST(("Events REST API"))
+        iSQL(("SQL"))
+        iFS(("Storage API"))
+    end
+
+    iAI(("AI API"))
+    iMail(("Email API"))
+    AI["«external»<br/>AI provider (LLM)"]
+    MAIL["«external»<br/>Email service"]
+
+    S -.->|uses| FE
+    BE --- iREST
+    FE -.->|requires| iREST
+    DB --- iSQL
+    BE -.->|requires| iSQL
+    FS --- iFS
+    BE -.->|requires| iFS
+    BE -.->|requires| iAI
+    BE -.->|requires| iMail
+    AI --- iAI
+    MAIL --- iMail
+```
+
+**Responsibilities**
+
+| Component | Responsibilities |
+|---|---|
+| **Frontend** | Screens for the three feeds, event details, the assistant chat, profile/friends, event creation, and the moderator queues. Talks only to the backend. |
+| **Backend** | Authentication and roles, business rules (section 9.1), event CRUD, subscriptions, friends, reports and verification. Builds the three feeds. The **AI module** searches events, calls the AI provider, removes personal data before each call, rate-limits requests and falls back to non-AI behaviour when the provider fails. Sends emails. |
+| **Database** | All domain data (section 9). The `pgvector` extension stores event embeddings for recommendations and chatbot search. |
+| **File Storage** | ID card images (private, deleted after the decision) and event images (public). |
+
+### 10.4 Physical view – Level 1
+
+```mermaid
+flowchart LR
+    DEV["«device»<br/>Student's browser<br/>(desktop / mobile)"]
+    APP["«node»<br/><b>Student Events App</b><br/>(cloud)"]
+    AI["«node»<br/>AI provider"]
+    MAIL["«node»<br/>Email service"]
+
+    DEV <-->|HTTPS| APP
+    APP <-->|HTTPS| AI
+    APP <-->|HTTPS| MAIL
+```
+
+### 10.5 Physical view – Level 2
+
+```mermaid
+flowchart LR
+    DEV["«device»<br/>Student's browser"]
+
+    subgraph VERCEL["«node» Vercel"]
+        FE["Frontend<br/>(static SPA build)"]
+    end
+
+    subgraph HOST["«node» Container host<br/>(e.g. Render / Railway)"]
+        BE["«Docker container»<br/>Backend REST API"]
+    end
+
+    subgraph SUPA["«node» Supabase"]
+        DB[("PostgreSQL<br/>+ pgvector")]
+        FS["Storage buckets<br/>id-cards (private)<br/>event-images (public)"]
+    end
+
+    AI["«node»<br/>AI provider"]
+    MAIL["«node»<br/>Email service"]
+    GH["«node» GitHub<br/>Actions CI"]
+
+    DEV -->|HTTPS: loads app| FE
+    DEV -->|HTTPS / JSON| BE
+    DEV -->|HTTPS: signed URL<br/>upload / download| FS
+    BE -->|TLS: SQL| DB
+    BE -->|HTTPS| FS
+    BE -->|HTTPS| AI
+    BE -->|HTTPS| MAIL
+    GH -.->|deploys frontend| FE
+    GH -.->|builds image and deploys| BE
+```
+
+**Deployment notes**
+
+- **Only the backend holds secrets** (database credentials, AI key, email key), as environment variables on the container host.
+- The browser uploads and downloads files **directly** from Supabase Storage, but only with a **short-lived signed URL** issued by the backend after it checks permissions.
+- **"For you" and "Surprise me"** are computed by the backend in a **background job** (e.g. every few hours, and when a new event is published) and cached in the database. Opening a feed therefore doesn't wait for the AI. The chatbot is the only feature that calls the AI provider while the student waits.
+- **CI/CD:** every merge into `main` runs the build and tests in GitHub Actions. The frontend is then deployed to Vercel and the backend image to the container host.
+- Every connection uses HTTPS/TLS.
