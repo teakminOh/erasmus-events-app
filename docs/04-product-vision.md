@@ -138,6 +138,12 @@ Feeds are read from the cache filled by BPMN 6, so opening them never waits for 
 
 The system searches the app's own events **before** calling the AI, and the AI only receives those events. This is how the assistant avoids inventing events. If there are no matches, the AI isn't called. If the AI fails, the student is sent to the normal search.
 
+#### BPMN 9 – Edit or cancel an event and notify subscribers
+
+![BPMN 9](diagrams/bpmn/09-edit-or-cancel-event.svg)
+
+Only the event's organiser can edit or cancel it. A cancelled event keeps its page but is hidden from the feeds. When the time or place changes, or the event is cancelled, the system **queues** one notification per subscriber and answers the organiser straight away. A **background job** (timer start event) sends the queued emails, so the organiser never waits for the email service (see [Asynchronous workflow](07-technical-design.md#asynchronous-workflow)).
+
 ---
 
 ## MVP definition

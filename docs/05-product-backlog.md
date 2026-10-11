@@ -13,6 +13,7 @@ Prioritised using **MoSCoW**. *Must* features form the MVP.
 | F5 | **Search and filter** by category, place, date and price | Inês | **Must** |
 | F6 | **Subscribe / unsubscribe** to an event ("I'm going") | Inês | **Must** |
 | F7 | **Report** events and users; moderator review | Inês, Marta | **Must** |
+| F16 | **Notify subscribers** (by email) when an event they subscribed to changes time or place, or is cancelled | Inês, Rui | **Must** |
 | AI1 | **"For you" feed**: AI-ranked events based on the student's interests, subscription history and friends' activity, each with a short *"why you're seeing this"* reason | Inês, Rui | **Must** |
 | AI2 | **"Surprise me" tab**: AI picks a few events *outside* the student's usual categories that still match their profile or history, to break the filter bubble | Inês | **Should** |
 | AI3 | **Event assistant chatbot**: answers questions about events in natural language (*"what's on Friday night near campus?"*, *"is there a ticket for the hackathon?"*) and shows matching event cards | Inês | **Should** |

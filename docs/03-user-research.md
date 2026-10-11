@@ -53,7 +53,7 @@ An anonymous online survey ([Google Forms](https://forms.gle/prYXWvc1WH2uLNePA))
 ## Limitations
 
 - **Small sample:** 9 answers, so the results show a direction, not statistical proof.
-- **Only Erasmus / exchange students**, reached through our own contacts. Local students may find events differently.
+- **Only Erasmus / exchange students**, reached through our own contacts. The target community is all university students, so local students still need to be surveyed.
 - **Only students were asked.** Organisers and moderators were not surveyed.
 - **AI features were not asked about**, so the survey does not validate "For you", "Surprise me" or the assistant.
 
@@ -67,4 +67,4 @@ An anonymous online survey ([Google Forms](https://forms.gle/prYXWvc1WH2uLNePA))
 | 5: category and price are the main filters | Keep the **category** filter. **Add a price (free / paid) field to events and a price filter.** | F3, F5 |
 | 6: 3 of 9 want only a website | Build a **responsive web app first**, so nothing needs to be installed. | – |
 | 7: verification builds trust | Keep **organiser verification** as a *Must*. | F2 |
-| Limitations | In Sprint 2, also ask organisers and test the AI features with students. | – |
+| Limitations | In Sprint 2, also survey local students, ask organisers and test the AI features with students. | – |

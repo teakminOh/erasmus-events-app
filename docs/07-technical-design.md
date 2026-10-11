@@ -42,7 +42,7 @@ UML component notation: a **lollipop** (circle) is an interface the component **
 | Node | Hosts |
 |---|---|
 | **Vercel** | Static build of the frontend |
-| **Container host** (e.g. Render / Railway) | Backend Docker image: REST API, AI module and the recommendation job (BPMN 6 in [04-product-vision.md](04-product-vision.md)) |
+| **Container host** (e.g. Render / Railway) | Backend Docker image: REST API, AI module, the recommendation job (BPMN 6) and the notification job (BPMN 9) in [04-product-vision.md](04-product-vision.md) |
 | **Supabase** | PostgreSQL + pgvector, and Storage buckets (`id-cards` private, `event-images` public) |
 | **GitHub Actions** | CI/CD: builds, tests and deploys the frontend and backend on every merge into `main` |
 
@@ -89,7 +89,17 @@ UML component notation: a **lollipop** (circle) is an interface the component **
 
 ## Asynchronous workflow
 
-*TBD*
+**Notify subscribers when an event changes or is cancelled** (F16, BPMN 9 in [04-product-vision.md](04-product-vision.md)).
+
+An event can have many subscribers, and sending one email each would make the organiser wait and fail if the email service is down. The work is therefore split in two:
+
+1. **Request (synchronous).** When the organiser saves a change to the time or place, or cancels the event, the backend saves the event and, **in the same database transaction**, adds one row per subscriber to a `notification_outbox` table (status `PENDING`). It then answers the organiser straight away.
+2. **Background job (asynchronous).** Every minute, a job in the backend container takes a batch of `PENDING` rows, sends each email through the email service and marks the row `SENT`.
+
+- **Retries:** if sending fails, the row stays `PENDING` and is retried on the next run. After 3 failed attempts it is marked `FAILED` and logged.
+- **No lost or duplicate emails:** because the event change and the outbox rows are saved in one transaction, a change is never saved without its notifications. A row is marked `SENT` only after the email service accepts it.
+- **No extra infrastructure:** the queue is a table in the existing PostgreSQL database, so no message broker is needed for the MVP.
+- **Privacy:** an outbox row only stores the user id, event id and type of change. The email address is read when the email is sent, and sent rows are deleted after 30 days.
 
 ## External integration
 
