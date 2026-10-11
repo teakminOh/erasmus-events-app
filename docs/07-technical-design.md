@@ -67,19 +67,21 @@ UML component notation: a **lollipop** (circle) is an interface the component **
 1. A user can only register with an email whose domain belongs to a registered **University**.
 2. Only users with role **ORGANISER** can create events. A student becomes an organiser when a **VerificationRequest** is **APPROVED** by a moderator.
 3. The ID card image is deleted after the request is decided; only the decision is kept.
-4. An event must have a title, a start date, a place, a category and a price in euros (**0** means free; it can't be negative). The ticket link is optional.
-5. A user can subscribe to an event only once, and only while the event is **PUBLISHED** and has not ended.
-6. A friendship is created as **PENDING** and becomes **ACCEPTED** only when the other user accepts.
-7. A report targets **either** an event **or** a user, never both.
-8. Only events whose **Promotion** period is active are shown as promoted.
-9. A suggested **Category** is not visible in filters until a moderator approves it.
-10. Only **PUBLISHED** events that haven't ended can be recommended or mentioned by the assistant. Events with an **OPEN** report are excluded.
-11. Every **Recommendation** has a human-readable **reason** that is shown to the student.
-12. A **SURPRISE_ME** recommendation must be for an event in a category the student is not interested in and has never subscribed to.
-13. A student marked **NOT_INTERESTED** in an event is never recommended that event again.
-14. If **personalisationEnabled** is false, no Interactions are recorded, and "For you" uses only the student's chosen interests and popular events.
-15. An **ASSISTANT** message can only reference events that exist. Every event it mentions is linked through *references*.
-16. Interactions and assistant conversations are deleted after **6 months**, or right away when the student clears their history.
+4. A student association is not a separate account: a member is verified as an organiser and the association's name is stored in **organisationName**, which the moderator checks during verification and which is shown on that organiser's events.
+5. An event must have a title, a start and end date, a place, a category and a price in euros (**0** means free; it can't be negative). The ticket link and image are optional.
+6. A user can subscribe to an event only once, and only while the event is **PUBLISHED** and has not ended.
+7. A friendship is created as **PENDING** by the *requester* and becomes **ACCEPTED** only when the *addressee* accepts.
+8. A report targets **either** an event **or** a user, never both. When it is decided, the reviewing moderator and the date are recorded.
+9. Only events whose **Promotion** period is active are shown as promoted.
+10. A suggested **Category** is not visible in filters until a moderator approves it.
+11. Only **PUBLISHED** events that haven't ended can be recommended or mentioned by the assistant. Events with an **OPEN** report are excluded.
+12. Every **Recommendation** has a human-readable **reason** that is shown to the student.
+13. A **SURPRISE_ME** recommendation must be for an event in a category the student is not interested in and has never subscribed to.
+14. An event a student **hides** ("Not interested") is never recommended to them again. This is stored even when personalisation is off.
+15. If **personalisationEnabled** is false, no Interactions are recorded, and "For you" uses only the student's chosen interests and popular events.
+16. An **ASSISTANT** message can only reference events that exist. Every event it mentions is linked through *references*.
+17. Interactions and assistant conversations are deleted after **6 months**, or right away when the student clears their history.
+18. When a user deletes their account, its status becomes **DELETED**, the name and school email are replaced with anonymous values, and their subscriptions, friendships, interactions, recommendations and assistant conversations are deleted. Events they organised are cancelled.
 
 ---
 

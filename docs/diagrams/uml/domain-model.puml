@@ -15,6 +15,7 @@ class User {
   schoolEmail : String
   passwordHash : String
   role : Role
+  organisationName : String [0..1]
   status : AccountStatus
   personalisationEnabled : Boolean
   createdAt : DateTime
@@ -35,14 +36,15 @@ class Event {
   endsAt : DateTime
   price : Decimal
   ticketLink : String [0..1]
+  imageRef : String [0..1]
   status : EventStatus
 }
 class Place {
   id : UUID
   name : String
   address : String
-  latitude : Double
-  longitude : Double
+  latitude : Double [0..1]
+  longitude : Double [0..1]
 }
 class Category {
   id : UUID
@@ -69,6 +71,7 @@ class Report {
   comment : String [0..1]
   status : ReportStatus
   createdAt : DateTime
+  decidedAt : DateTime [0..1]
 }
 class Interaction {
   id : UUID
@@ -105,6 +108,7 @@ package "Enumerations" {
     PENDING_EMAIL
     ACTIVE
     SUSPENDED
+    DELETED
   }
   enum RequestStatus {
     PENDING
@@ -134,7 +138,6 @@ package "Enumerations" {
   enum InteractionType {
     VIEW
     CLICK
-    NOT_INTERESTED
   }
   enum RecommendationSource {
     FOR_YOU
@@ -159,12 +162,14 @@ Event "*" -- "1" Category : belongs to >
 Event "*" -- "1" Place : takes place at >
 User "*" -- "*" Event : subscribes to >
 (User, Event) .. Subscription
-User "*" -- "*" User : friends with
+User "requester *" -- "addressee *" User : friends with
 (User, User) .. Friendship
 Event "1" *-- "*" Promotion
 User "1" -- "*" Report : files >
 Report "*" -- "0..1" Event : targets >
 Report "*" -- "0..1" User : targets >
+User "0..1" -- "*" Report : reviews >
+User "*" -- "*" Event : hides >
 User "*" -- "*" Category : interested in >
 User "1" -- "*" Interaction : performs >
 Interaction "*" -- "1" Event : on >
