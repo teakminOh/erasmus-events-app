@@ -8,9 +8,9 @@ Prioritised using **MoSCoW**. *Must* features form the MVP.
 |---|---|---|---|
 | F1 | Sign-up and log-in with **school email** (email verification) | Inês, Rui | **Must** |
 | F2 | **Organiser verification** with ID card, reviewed by a moderator | Rui, Marta | **Must** |
-| F3 | **Create / edit / cancel event** (title, description, date, place, category, optional ticket link) | Rui | **Must** |
+| F3 | **Create / edit / cancel event** (title, description, date, place, category, price – 0 if free, optional ticket link) | Rui | **Must** |
 | F4 | **Event feed** with events organised by **category** | Inês | **Must** |
-| F5 | **Search and filter** by category, place and date | Inês | **Must** |
+| F5 | **Search and filter** by category, place, date and price | Inês | **Must** |
 | F6 | **Subscribe / unsubscribe** to an event ("I'm going") | Inês | **Must** |
 | F7 | **Report** events and users; moderator review | Inês, Marta | **Must** |
 | AI1 | **"For you" feed**: AI-ranked events based on the student's interests, subscription history and friends' activity, each with a short *"why you're seeing this"* reason | Inês, Rui | **Must** |

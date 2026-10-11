@@ -33,6 +33,7 @@ class Event {
   description : String
   startsAt : DateTime
   endsAt : DateTime
+  price : Decimal
   ticketLink : String [0..1]
   status : EventStatus
 }

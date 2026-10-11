@@ -67,7 +67,7 @@ UML component notation: a **lollipop** (circle) is an interface the component **
 1. A user can only register with an email whose domain belongs to a registered **University**.
 2. Only users with role **ORGANISER** can create events. A student becomes an organiser when a **VerificationRequest** is **APPROVED** by a moderator.
 3. The ID card image is deleted after the request is decided; only the decision is kept.
-4. An event must have a title, a start date, a place and a category. The ticket link is optional.
+4. An event must have a title, a start date, a place, a category and a price in euros (**0** means free; it can't be negative). The ticket link is optional.
 5. A user can subscribe to an event only once, and only while the event is **PUBLISHED** and has not ended.
 6. A friendship is created as **PENDING** and becomes **ACCEPTED** only when the other user accepts.
 7. A report targets **either** an event **or** a user, never both.

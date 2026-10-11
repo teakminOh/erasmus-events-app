@@ -2,16 +2,69 @@
 
 ## Research method
 
-*TBD*
+An anonymous online survey ([Google Forms](https://forms.gle/prYXWvc1WH2uLNePA)) for **Erasmus and exchange students**, about how they find out about events in the city where they are studying. It takes about 2 minutes.
+
+- **Respondents:** 9 Erasmus / exchange students.
+- **Period:** 23–29 September 2026.
+- **Raw answers:** [University Events Survey.csv](../University%20Events%20Survey.csv) (anonymous, no personal data collected).
+
+| # | Question | Type | What it checks |
+|---|---|---|---|
+| 1 | How do you usually find out about events in your Erasmus city? | Multiple choice (group chats, Instagram, posters, friends, university email, other) | Where event information is today |
+| 2 | Since arriving, have you missed an event you would have liked to attend? | Yes / No / Not sure | Whether the problem exists |
+| 3 | If yes, what was the main reason? | Single choice (didn't know, found out too late, unclear information, lost in the group chat, other) | Why events are missed |
+| 4 | How much more likely are you to go to an event if someone you know is going? | Scale 1–5 | Value of the friends feature |
+| 5 | How easy has it been to meet people with similar interests in your Erasmus city? | Scale 1–5 | Value of interest-based discovery |
+| 6 | Which filters would you use most when looking for events? | Multiple choice (category, date, location, price, friends going, language, other) | Which filters to build first |
+| 7 | Would you use an app or website only for university events? | App / website only / maybe / no | Demand and platform |
+| 8 | Would you trust an event more if the organiser was verified? | Scale 1–5 | Value of organiser verification |
 
 ## Findings
 
-*TBD*
+**1. Most students find events through group chats, and nobody uses official channels.**
+
+| Channel | Respondents |
+|---|---|
+| Group chats (WhatsApp, Discord, etc.) | 7 / 9 |
+| Friends | 5 / 9 |
+| Instagram | 4 / 9 |
+| Posters around campus | 0 / 9 |
+| University email | 0 / 9 |
+
+**2. Missing events is common.** 6 of 9 missed an event they wanted to attend, 2 were not sure and only 1 said no.
+
+| Main reason (6 who answered *Yes*) | Respondents |
+|---|---|
+| I found out too late | 3 |
+| I didn't know about it | 1 |
+| The message got lost in the group chat | 1 |
+| The information was unclear | 1 |
+
+**3. Friends matter.** Average **4.1 / 5** for "more likely to go if someone I know is going"; 6 of 9 answered 4 or 5, and nobody answered below 3.
+
+**4. Meeting people with similar interests is only moderately easy.** Average **3.2 / 5**; 2 of 9 answered 2 (hard), only 1 answered 5.
+
+**5. Category and price are the filters students want.** 5 of 9 chose category and 4 of 9 chose price. Nobody chose date, location, friends going or language.
+
+**6. There is demand, and many prefer a website.** 7 of 9 would use it: 4 would install an app and 3 would only use a website. 1 said maybe and 1 said no.
+
+**7. Verification builds trust.** Average **4.2 / 5** for "trust an event more if the organiser was verified"; 7 of 9 answered 4 or 5.
 
 ## Limitations
 
-*TBD*
+- **Small sample:** 9 answers, so the results show a direction, not statistical proof.
+- **Only Erasmus / exchange students**, reached through our own contacts. Local students may find events differently.
+- **Only students were asked.** Organisers and moderators were not surveyed.
+- **AI features were not asked about**, so the survey does not validate "For you", "Surprise me" or the assistant.
 
 ## Resulting product decisions
 
-*TBD*
+| Finding | Decision | Backlog |
+|---|---|---|
+| 1, 2: events are scattered in group chats and found out about too late | Keep a single **event feed** as the core of the MVP. Consider a notification when a new event is published in a category the student follows. | F4, AI1 |
+| 3: friends make students more likely to go | Keep **friends** and **which friends are going**. | F8, F9 |
+| 4: meeting people with similar interests is not easy | Keep interest-based recommendations and "Surprise me". | AI1, AI2 |
+| 5: category and price are the main filters | Keep the **category** filter. **Add a price (free / paid) field to events and a price filter.** | F3, F5 |
+| 6: 3 of 9 want only a website | Build a **responsive web app first**, so nothing needs to be installed. | – |
+| 7: verification builds trust | Keep **organiser verification** as a *Must*. | F2 |
+| Limitations | In Sprint 2, also ask organisers and test the AI features with students. | – |
