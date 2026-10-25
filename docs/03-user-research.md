@@ -53,18 +53,33 @@ An anonymous online survey ([Google Forms](https://forms.gle/prYXWvc1WH2uLNePA))
 ## Limitations
 
 - **Small sample:** 9 answers, so the results show a direction, not statistical proof.
-- **Only Erasmus / exchange students**, reached through our own contacts. The target community is all university students, so local students still need to be surveyed.
-- **Only students were asked.** Organisers and moderators were not surveyed.
-- **AI features were not asked about**, so the survey does not validate "For you", "Surprise me" or the assistant.
+- **Only students were asked.** Organisers (international student associations, the international office and buddy programmes) and moderators were not interviewed. The next step is the [organiser interview](#next-step--organiser-interview).
 
 ## Resulting product decisions
 
 | Finding | Decision | Backlog |
 |---|---|---|
-| 1, 2: events are scattered in group chats and found out about too late | Keep a single **event feed** as the core of the MVP. Consider a notification when a new event is published in a category the student follows. | F4, AI1 |
-| 3: friends make students more likely to go | Keep **friends** and **which friends are going**. | F8, F9 |
-| 4: meeting people with similar interests is not easy | Keep interest-based recommendations and "Surprise me". | AI1, AI2 |
+| 1, 2: events are scattered in group chats and found out about too late | Keep a single **event feed** as the core of the MVP, and **notify subscribers** when an event changes or is cancelled. Consider a notification when a new event is published in a category the student follows. | F4, F16, F19 |
+| 3: friends make students more likely to go | Keep **friends** and **which friends are going**. Students arrive knowing nobody, so also show **how many Erasmus students are going**. | F8, F9, F17 |
+| 4: meeting people with similar interests is not easy | Keep interest-based recommendations and "Surprise me". | F19, AI1 |
 | 5: category and price are the main filters | Keep the **category** filter. **Add a price (free / paid) field to events and a price filter.** | F3, F5 |
 | 6: 3 of 9 want only a website | Build a **responsive web app first**, so nothing needs to be installed. | – |
 | 7: verification builds trust | Keep **organiser verification** as a *Must*. | F2 |
-| Limitations | In Sprint 2, also survey local students, ask organisers and test the AI features with students. | – |
+| Limitations | In Sprint 2, interview organisers. | – |
+
+## Next step – Organiser interview
+
+A semi-structured interview (about 20 minutes) with 2–3 organisers from the pilot university: the pilot international student association, the international office and the buddy programme. **No interviews have been done yet**, so there are no results here.
+
+| # | Question | What it checks |
+|---|---|---|
+| 1 | How many events do you organise per semester, and what kinds? | Volume of events for the app |
+| 2 | Where do you announce an event today? How many places do you post the same event in? | Current channels and duplicated work |
+| 3 | How do you reach students who have just arrived and aren't in your groups yet? | Reach problem for new students |
+| 4 | How often does an event change time or place, or get cancelled? How do you tell people? | Value of change notifications (F16) |
+| 5 | How do you know how many people are interested or going? | Value of the subscriber count |
+| 6 | Do you sell tickets? Where? | Ticket link (F3) |
+| 7 | Have fake or copied events ever been posted in your name? | Value of verification and reports (F2, F7) |
+| 8 | Who in your team would publish events in the app? | Who needs an organiser account (F2) |
+| 9 | Would the people who publish accept a one-time ID card check by a moderator? | Verification method (F2) |
+| 10 | Would you publish your events in a new app? What would make you stop? | Willingness to adopt (main assumption) |

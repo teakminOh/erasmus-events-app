@@ -1,32 +1,37 @@
-# Market Analysis – Student Event App
+# Market Analysis - Erasmus Events App
 
-This document summarises research into existing event and community platforms, looking at the features, business models and limitations that matter for a student-focused event app.
-
-## Competitors Analysed
-
-| App | Platforms | Pricing | Main Limitation |
-|-----|-----------|---------|-----------------|
-| Meetup | Web / Mobile | Paid subscription (€12/month or €112/year), 7-day free trial | Paid to create groups |
-| Fizz | iOS only | Free | Not available on Android or web; an anonymous campus social feed, not an events app |
-| CORQ | Mobile only | Free for students (the university pays) | Only works if the university uses the Campus Labs / Engage platform |
-| Eventbrite | Web / Mobile | Free for free events; fee per paid ticket | Not student-specific; anyone can publish |
-| Luma | Web / Mobile | Free account | Not student-specific |
-
----
+This document summarises research into the channels Erasmus students use today and the existing event and community platforms. It looks at the features, business models and limitations that matter for an events app for Erasmus students and their organisers.
 
 ## Informal and non-digital alternatives
 
-What students use today instead of an app (survey of 9 Erasmus / exchange students, see [03-user-research.md](03-user-research.md)):
+What Erasmus students use today instead of an app (survey of 9 Erasmus / exchange students, see [03-user-research.md](03-user-research.md)):
 
 | Alternative | Used by | Strengths | Weaknesses |
 |---|---|---|---|
-| **Group chats** (WhatsApp, Discord) | 7 / 9 | Already installed, instant, free | Event messages get buried; only reaches people already in the group; changes and cancellations get lost |
-| **Friends** (word of mouth) | 5 / 9 | Trusted; friends make students more likely to go | Depends on who you know; hard for newcomers and Erasmus students |
+| **Group chats** (WhatsApp, Discord, Telegram, including the associations' groups) | 7 / 9 | Already installed, instant, free | Event messages get buried; only reaches people already in the group, which new arrivals often aren't; changes and cancellations get lost |
+| **Friends** (word of mouth) | 5 / 9 | Trusted; friends make students more likely to go | Erasmus students arrive knowing almost nobody |
 | **Instagram** (association pages, stories) | 4 / 9 | Visual, easy to share | Stories disappear after 24 h; no filters by date, category or price; you must already follow the page |
 | **Posters around campus** | 0 / 9 | Visible to everyone on campus | Only seen by chance; no reminders; quickly out of date |
 | **University email** | 0 / 9 | Official and reliable | Mostly academic notices; ignored by students |
 
 None of these gives one place with all events, filters, or updates when an event changes. This is the gap the app fills.
+
+---
+
+## General event platforms
+
+| App | Platforms | Pricing | Main Limitation |
+|-----|-----------|---------|-----------------|
+| Meetup | Web / Mobile | Paid subscription (€12/month or €112/year), 7-day free trial | Paid to create groups; not for students |
+| Eventbrite | Web / Mobile | Free for free events; fee per paid ticket | Not for students; anyone can publish |
+| Luma | Web / Mobile | Free account | Not for students |
+
+## Student apps
+
+| App | Platforms | Pricing | Main Limitation |
+|-----|-----------|---------|-----------------|
+| Fizz | iOS only | Free | Not available on Android or web; an anonymous campus social feed, not an events app |
+| CORQ | Mobile only | Free for students (the university pays) | Only works if the university uses the Campus Labs / Engage platform; US-focused |
 
 ---
 
@@ -76,7 +81,7 @@ None of these gives one place with all events, filters, or updates when an event
 - **General ticketing and event platform**, on web and mobile. Events can be browsed without an account.
 - **Free to publish free events.** For paid events, Eventbrite charges a **service fee per ticket**; optional Pro plans add marketing tools.
 - **Strengths:** large audience, ticketing and payments built in, check-in tools.
-- **Weak points for students:** not student-specific, so campus events are mixed with commercial ones; anyone can publish, with no verified student organisers; ticket fees are a burden for small student associations.
+- **Weak points for Erasmus students:** not student-specific, so their events are mixed with commercial ones; anyone can publish, with no verified organisers; ticket fees are a burden for small associations.
 
 ---
 
@@ -109,42 +114,38 @@ None of these gives one place with all events, filters, or updates when an event
 
 | Feature | Meetup | Fizz | CORQ | Eventbrite | Luma |
 |---------|:------:|:----:|:----:|:----------:|:----:|
-| Free to use | ❌ (trial only) | ✅ | ✅ (university pays) | ✅ (fee on paid tickets) | ✅ |
-| Cross-platform | ✅ | ❌ (iOS) | ❌ (mobile) | ✅ | ✅ |
+| Free to use  | ❌ (trial only) | ✅ | ✅ (university pays) | ✅ (fee on paid tickets) | ✅ |
+| Cross-platform  | ✅ | ❌ (iOS) | ❌ (mobile) | ✅ | ✅ |
 | Focused on events | ✅ | ❌ | ✅ | ✅ | ✅ |
-| Student-only access | ❌ | ✅ (school email) | ✅ (campus login) | ❌ | ❌ |
-| No institution enrollment needed | ✅ | – | ❌ | ✅ | ✅ |
-| Verified organisers | – | – | ✅ (university-run) | ❌ | ❌ |
-| Moderation | – | ✅ (student moderators) | ✅ (university-run) | – | – |
-| Interest / topic selection | ✅ | – | – | – | ✅ |
-| Event filters | – | ❌ | ✅ (distance, theme, perks) | ✅ | – |
-| Group / event recommendations | ✅ | – | – | – | – |
-| Chat / attendee messaging | ✅ | ✅ (DMs) | – | – | ✅ |
-| AI-assisted creation | ✅ | – | – | – | – |
-| Event map | – | – | – | – | ✅ |
-| Personal calendar | – | – | ✅ | – | ✅ |
-| Ticketing & payments | – | – | – | ✅ | ✅ (Stripe) |
-| Public / private events | – | – | – | – | ✅ |
-| Approval-based attendance | – | – | – | – | ✅ |
-| Public API | ✅ (paid tier) | – | – | – | – |
+| Made for Erasmus students  | ❌ | ❌ | ❌ | ❌ | ❌ |
+| No institution enrolment needed | ✅ | - | ❌ | ✅ | ✅ |
+| Verified organisers | - | - | ✅ (university-run) | ❌ | ❌ |
+| Moderation  | - | ✅ (student moderators) | ✅ (university-run) | - | - |
+| Interest / topic selection  | ✅ | - | - | - | ✅ |
+| Event filters  | - | ❌ | ✅ (distance, theme, perks) | ✅ | - |
+| Personalised recommendations  | ✅ | - | - | - | - |
+| Notified when an event changes  | - | - | - | - | - |
+| Chat / attendee messaging  | ✅ | ✅ (DMs) | - | - | ✅ |
+| AI-assisted creation  | ✅ | - | - | - | - |
+| Event map |-| - | - | - | ✅ |
+| Personal calendar|  - | - | ✅ | - | ✅ |
+| Ticketing & payments | - | - | - | ✅ | ✅ (Stripe) |
 
-*"–" = not observed or not analysed.*
+
 
 ---
 
 ## Key Takeaways
 
-- **Gap in the market:** none of the apps is both student-focused and easy to access. CORQ targets students but depends on universities enrolling, Fizz is iOS-only and not about events, Meetup charges for key features, and Eventbrite and Luma are not student-specific.
 - **The real competitor is the group chat**, which students already use. The app has to be easier than scrolling a chat, not just better than the other apps.
+- **Organisers already have many tools**, and each association uses different ones. Publishing in our app must be quicker than posting in a group chat, or organisers won't adopt it.
 - **Features worth adopting:**
   - Choosing interests on sign-up, followed by personalised recommendations (Meetup, Luma).
   - Topic-based discovery with a map of events (Luma).
-  - Flexible event setup: capacity, approval, public/private, ticket types (Luma).
-  - Messaging between organisers and attendees (Meetup, Luma).
-  - A personal calendar of events (Luma).
+  - A personal calendar of events (Luma, CORQ).
 - **Things to avoid:**
   - Being limited to one platform (Fizz, CORQ).
-  - Requiring institutions to enroll before students can use the app (CORQ).
+  - Requiring institutions to enrol before students can use the app (CORQ).
   - Anonymous posting, which could lead to toxic content (Fizz).
   - Charging for basic actions such as creating a group (Meetup).
 
@@ -152,27 +153,26 @@ None of these gives one place with all events, filters, or updates when an event
 
 ## Opportunity for Differentiation
 
-- **Student-only:** sign-up requires a school email.
-- **No institution enrolment needed**, unlike CORQ.
-- **Cross-platform** (web and mobile), unlike Fizz.
-- **Free core features**, unlike Meetup.
-- **Social discovery:** the feed is driven by what friends are attending.
-- **AI-powered discovery:** none of the analysed competitors offers a conversational assistant for finding events or a "Surprise me" recommendation mode. Meetup's AI only helps with creating groups.
-- **Trust:** only verified organisers can publish, and a report system with moderators removes fake events. Eventbrite and Luma let anyone publish.
-- **Updates that reach students:** subscribers are notified when an event changes or is cancelled, which group chats and Instagram do not do.
+- **Updates that reach students:** subscribers are notified when an event changes or is cancelled, which group chats, Instagram and the analysed platforms do not do.
+- **A personal feed, not a list:** filters by category and price, "For you" and "Surprise me".
+- **AI-powered discovery:** none of the analysed platforms offers a conversational assistant for finding events or a "Surprise me" mode. Meetup's AI only helps with creating groups.
+- **Trust:** only verified organisers can publish, and a report system with moderators removes fake events.
+- **No institution enrolment needed**, unlike CORQ, and **free**, unlike Meetup.
+- **Cross-platform** (responsive web first), unlike Fizz.
 
 ---
 
 ## Sources
 
-Meetup and Luma were analysed by the team directly in the apps. Fizz, CORQ and Eventbrite were analysed from public information:
+Meetup and Luma were analysed by the team directly in the apps. The other platforms were analysed from public information:
 
+- [U.Porto - News and events](https://international.up.pt/web/en_newsandevents.html)
 - [TechCrunch on Fizz](https://techcrunch.com/?p=2447455)
-- [Protect Young Eyes – Fizz review](https://www.protectyoungeyes.com/apps/fizz-app-review)
-- [Daemen Insight – Fizz](https://insight.daemen.edu/2025/10/whats-all-the-buzz-about/)
+- [Protect Young Eyes - Fizz review](https://www.protectyoungeyes.com/apps/fizz-app-review)
+- [Daemen Insight - Fizz](https://insight.daemen.edu/2025/10/whats-all-the-buzz-about/)
 - [CORQ on the App Store](https://apps.apple.com/us/app/-/id940682997)
-- [Purdue – CORQ](https://www.purdue.edu/sao/resources/corq-app.php)
-- [Millersville – CORQ](https://blogs.millersville.edu/saem/corq/)
-- [Wright State Guardian – CORQ](https://wsuguardian.com/the-corq-app-what-it-is-and-how-to-use-it/)
-- [TickPick – Eventbrite 2026 changes](https://www.tickpick.com/blog/organizer/eventbrite-2026-fee-changes)
-- [Posh – Eventbrite fees 2026](https://posh.vip/university/post/eventbrite-fees-explained-2026)
+- [Purdue - CORQ](https://www.purdue.edu/sao/resources/corq-app.php)
+- [Millersville - CORQ](https://blogs.millersville.edu/saem/corq/)
+- [Wright State Guardian - CORQ](https://wsuguardian.com/the-corq-app-what-it-is-and-how-to-use-it/)
+- [TickPick - Eventbrite 2026 changes](https://www.tickpick.com/blog/organizer/eventbrite-2026-fee-changes)
+- [Posh - Eventbrite fees 2026](https://posh.vip/university/post/eventbrite-fees-explained-2026)

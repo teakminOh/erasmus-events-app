@@ -2,31 +2,36 @@
 
 ## Target community
 
-**University students**, both local students and Erasmus / exchange students, together with the people who organise events for them (student associations, university groups and individual students).
+**Incoming Erasmus and exchange students** at a host university, together with the **people and organisations that organise events for them or help them settle in**:
+
+- **International student associations**.
+- The university's **international office** and its welcome or orientation activities.
+- **Buddy / mentor programmes** and individual students who organise activities for exchange students.
+
+Local students are **not** the target of this release. The product, research and success criteria focus only on exchange students.
 
 ## Problem statement
 
-University events are not in a centralised place. They are mostly shared in group chats, where the event message gets buried under unrelated messages. This makes it hard to know **what** is happening, **where** and **when**, so students miss events they would have enjoyed. Organisers, in turn, struggle to reach students outside their own group chats.
+- **Students:** Erasmus students stay only one or two semesters and arrive knowing nobody. Events are how they meet people, but they are scattered across group chats and Instagram, so students **find out too late** and miss them. In a short stay, a missed event can't be caught next time.
+- **Organisers:** every semester new students arrive who aren't in their chats yet. Organisers repost the same event in many places and still don't reach everyone.
 
-The app will also make it easier to meet people with the same interests.
-
-**Link to the theme (disruptions affecting everyday life):** 
-- Student events change often: the time or place moves, an event is cancelled, or tickets run out. In a group chat the update is just another message, so it gets lost like the original announcement, and students turn up at the wrong time or place, or **find out too late** (the most common reason for missing an event in our survey). The app gives each event a single page that the organiser keeps up to date, so students always see its current state, and everyone subscribed is **notified** when it changes or is cancelled (F16 in [05-product-backlog.md](05-product-backlog.md)).
-
+**Link to the theme (disruptions affecting everyday life):** events often change or get cancelled, and in a group chat the update gets lost. The app gives each event one up-to-date page and **notifies** subscribers of every change (F16 in [05-product-backlog.md](05-product-backlog.md)).
 
 ## Stakeholder map
 
-- Students (local and Erasmus): find and attend events.
-- Organisers (student associations, groups, individual students): publish events.
-- Moderators: verify organisers and review reports.
+| Stakeholder | Interest |
+|---|---|
+| **Erasmus / exchange students** | Find and attend events during their stay, settle in and meet people with the same interests. |
+| **Organisers** (international student associations, international office, buddy programmes, individual students) | Reach every incoming student each semester and keep them up to date when events change. |
+| **Moderators** | Verify organisers and review reports. |
 
 ## Problem evidence
 
 - **Survey** of 9 Erasmus / exchange students (details in [03-user-research.md](03-user-research.md)):
   - 7 of 9 find out about events through **group chats**; nobody uses posters or university email.
   - 6 of 9 **missed an event** they wanted to attend, mostly because they **found out too late**.
-  - 7 of 9 would use an app or website only for university events.
-- Screenshots of group chats showing the event message and the spam messages sent before the event (TODO).
+  - Meeting people with similar interests scored only **3.2 / 5**.
+  - 7 of 9 would use an app or website only for these events.
 
 ## Assumptions and risks
 
@@ -35,7 +40,8 @@ The app will also make it easier to meet people with the same interests.
 | Risk | Mitigation |
 |---|---|
 | Spam and fake events | Only verified organisers can publish (F2); report system and moderators (F7). |
-| Not enough users or events at launch (empty app) | Start with one university and invite student associations to publish first. |
+| Organisers don't adopt the app, so there are no events (empty app) | Start with one host university and one international student association, and invite them to publish before students are invited. Interview them first. |
+| Low use because students only stay one or two semesters | Onboard students during their first weeks (welcome days), when they need events the most. Measure success per semester. |
 | Security risks (account takeover, data leaks) | School email verification, role-based access control, HTTPS, secrets only in the backend (see [09-security-privacy.md](09-security-privacy.md)). |
 | Sensitive data in ID card images | Private storage, only the reviewing moderator can see it, deleted after the decision. |
 | AI gives wrong or invented answers | The assistant only answers from events in the app, and every AI feature has a non-AI fallback (see [06-responsible-ai.md](06-responsible-ai.md)). |
@@ -45,11 +51,10 @@ The app will also make it easier to meet people with the same interests.
 
 | Assumption | How to validate | Status |
 |---|---|---|
-| Students currently find events mainly in group chats | Survey | Supported (7 / 9) |
-| Students miss events because of this | Survey | Supported (6 / 9) |
-| Students would use a dedicated events app or website | Survey | Supported (7 / 9) |
+| Erasmus students currently find events mainly in group chats | Survey | Supported (7 / 9) |
+| Erasmus students miss events because of this | Survey | Supported (6 / 9) |
+| Erasmus students would use a dedicated events app or website | Survey | Supported (7 / 9) |
 | A verified organiser makes events more trustworthy | Survey | Supported (average 4.2 / 5) |
-| Local students have the same problem as Erasmus students | Survey local students | Not yet validated |
-| Organisers are willing to publish their events in the app | Interview student associations | Not yet validated |
+| Associations and other organisers are willing to publish their events in the app | Interview association / international office organisers | Not yet validated |
 | People will not lie when joining | School email verification and organiser ID check | Reduced by design |
 | Users have access to the internet | – | Accepted |
