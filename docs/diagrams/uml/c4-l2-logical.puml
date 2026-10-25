@@ -3,45 +3,53 @@
 title Logical View – Level 2 (C4: Containers)
 left to right direction
 
-actor "Student / Organiser /\nModerator" as U
-
-component "Student Events App" as APP <<system>> {
+component "Erasmus Events App" as APP <<system>> {
   portin "UI" as pUI
   component "Frontend\n(Web SPA)" as FE <<container>>
   interface "Events REST API" as iREST
-  component "Backend\n(REST API + AI module)" as BE <<container>>
-  interface "SQL" as iSQL
+  component "Core API\n(auth, events, subscriptions,\nfriends, moderation, For you)" as CORE <<container>>
+  interface "Assistant API" as iASSIST
+  interface "Internal API\n(expire account)" as iINT
+  component "AI & Jobs\n(Edge Functions: assistant,\nsurprise-me, notify-subscribers,\nai-cleanup, expire-accounts)" as JOBS <<container>>
+  interface "core schema" as iCORE
+  interface "Outbox + read-only views\n(contract)" as iCONTRACT
+  interface "ai schema" as iAIDB
+  component "Database\n(PostgreSQL: core + ai schemas)" as DB <<container>>
+  interface "Scheduler\n(pg_cron)" as iCRON
   interface "Storage API" as iSTO
-  component "Database\n(PostgreSQL + pgvector)" as DB <<container>>
   component "File Storage\n(ID cards, event images)" as FS <<container>>
   portout "AI" as pAI
   portout "Email" as pMail
-  portout "Payment" as pPay
 }
 
 interface "AI API" as iAI
 interface "Email API" as iMail
-interface "Payment API\n(post-MVP)" as iPay
 component "AI provider (LLM)" as AI <<external system>>
 component "Email service" as MAIL <<external system>>
-component "Payment provider" as PAY <<external system>>
 
-U --( pUI
 pUI -- FE
 FE --( iREST
-iREST -- BE
-BE --( iSQL
-iSQL -- DB
-BE --( iSTO
+iREST -- CORE
+CORE --( iASSIST : sync, 10 s timeout
+iASSIST -- JOBS
+JOBS --( iINT : sync
+iINT -- CORE
+CORE --( iCORE
+iCORE -- DB
+JOBS --( iCONTRACT
+iCONTRACT -- DB
+JOBS --( iAIDB
+iAIDB -- DB
+DB --( iCRON
+iCRON -- JOBS
+CORE --( iSTO
 FE --( iSTO : signed URLs\nonly
 iSTO -- FS
-BE -- pAI
-BE -- pMail
-BE -- pPay
+CORE ----- pMail
+JOBS ----- pAI
+JOBS ----- pMail
 pAI --( iAI
 pMail --( iMail
-pPay --( iPay
 iAI -- AI
 iMail -- MAIL
-iPay -- PAY
 @enduml

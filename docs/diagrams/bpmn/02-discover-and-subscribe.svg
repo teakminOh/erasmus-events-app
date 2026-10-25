@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2532" height="430" viewBox="0 0 2532 430" font-family="Arial, Helvetica, sans-serif" fill="#222">
+<svg xmlns="http://www.w3.org/2000/svg" width="2205" height="430" viewBox="0 0 2205 430" font-family="Arial, Helvetica, sans-serif" fill="#222">
 <defs><marker id="seq" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#333"/></marker><marker id="msgEnd" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#fff" stroke="#333"/></marker><marker id="msgStart" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><circle cx="5" cy="5" r="4" fill="#fff" stroke="#333"/></marker></defs>
 <rect width="100%" height="100%" fill="#fff"/>
 <text x="20" y="28" font-size="16" text-anchor="start" font-weight="bold"><tspan x="20" dy="0">BPMN 2 – Discover and subscribe to an event</tspan></text>
-<rect x="20" y="46" width="2492" height="360" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<rect x="20" y="46" width="2165" height="360" fill="#fff" stroke="#333" stroke-width="1.5"/>
 <line x1="50" y1="46" x2="50" y2="406" stroke="#333" stroke-width="1.3"/>
 <text transform="translate(40 226) rotate(-90)" font-size="13" font-weight="bold" text-anchor="middle">Student Events App</text>
-<rect x="50" y="46" width="2462" height="240" fill="none" stroke="#333" stroke-width="1"/>
+<rect x="50" y="46" width="2135" height="240" fill="none" stroke="#333" stroke-width="1"/>
 <line x1="80" y1="46" x2="80" y2="286" stroke="#333" stroke-width="1"/>
 <text transform="translate(70 166) rotate(-90)" font-size="12.5" text-anchor="middle">Student</text>
-<rect x="50" y="286" width="2462" height="120" fill="none" stroke="#333" stroke-width="1"/>
+<rect x="50" y="286" width="2135" height="120" fill="none" stroke="#333" stroke-width="1"/>
 <line x1="80" y1="286" x2="80" y2="406" stroke="#333" stroke-width="1"/>
-<text transform="translate(70 346) rotate(-90)" font-size="12.5" text-anchor="middle">System</text>
+<text transform="translate(70 346) rotate(-90)" font-size="12.5" text-anchor="middle">Core API</text>
 <polyline points="194,106 274,106" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
 <polyline points="398,106 416,106 416,346 434,346" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
 <polyline points="558,346 594.5,346 594.5,106 631,106" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
@@ -29,11 +29,6 @@
 <text x="1376" y="58" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="1376" dy="0">No: keep browsing</tspan></text>
 <polyline points="1838,106 1856,106 1856,346 1874,346" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
 <polyline points="1998,346 2071,346" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
-<polyline points="2096,321 2096,226 2194,226" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
-<text x="2091" y="314" font-size="10.5" text-anchor="end" font-weight="normal"><tspan x="2091" dy="0">Yes</tspan></text>
-<polyline points="2121,346 2398,346" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
-<text x="2127" y="340" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="2127" dy="0">No</tspan></text>
-<polyline points="2318,226 2358,226 2358,346 2398,346" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
 <circle cx="176" cy="106" r="18" fill="#fff" stroke="#333" stroke-width="1.6"/>
 <text x="176" y="139" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="176" dy="0">Wants to find an</tspan><tspan x="176" dy="12.5">event</tspan></text>
 <rect x="274" y="68" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
@@ -68,12 +63,6 @@
 <rect x="1874" y="308" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
 <g stroke="#333" fill="none"><line x1="1893.5" y1="323" x2="1896.5" y2="323" stroke-width="2.2"/><line x1="1892.1819805153395" y1="326.1819805153395" x2="1894.303300858899" y2="328.3033008588991" stroke-width="2.2"/><line x1="1889" y1="327.5" x2="1889" y2="330.5" stroke-width="2.2"/><line x1="1885.8180194846605" y1="326.1819805153395" x2="1883.696699141101" y2="328.3033008588991" stroke-width="2.2"/><line x1="1884.5" y1="323" x2="1881.5" y2="323" stroke-width="2.2"/><line x1="1885.8180194846605" y1="319.8180194846605" x2="1883.696699141101" y2="317.6966991411009" stroke-width="2.2"/><line x1="1889" y1="318.5" x2="1889" y2="315.5" stroke-width="2.2"/><line x1="1892.1819805153395" y1="319.8180194846605" x2="1894.303300858899" y2="317.6966991411009" stroke-width="2.2"/><circle cx="1889" cy="323" r="4.5" stroke-width="1.3"/><circle cx="1889" cy="323" r="1.6" stroke-width="1"/></g>
 <text x="1941" y="343" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="1941" dy="0">Save subscription</tspan><tspan x="1941" dy="13">and add to My</tspan><tspan x="1941" dy="13">Events</tspan></text>
-<path d="M2096 321 L2121 346 L2096 371 L2071 346 Z" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<path d="M2088 338 L2104 354 M2104 338 L2088 354" stroke="#333" stroke-width="3"/>
-<text x="2108" y="317" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="2108" dy="0">Has ticket link?</tspan></text>
-<rect x="2194" y="188" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<g stroke="#333" fill="#fff" stroke-width="1"><circle cx="2208" cy="200" r="3.5"/><path d="M2202 211 Q2208 202 2214 211 Z"/></g>
-<text x="2256" y="223.5" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="2256" dy="0">Buy ticket on</tspan><tspan x="2256" dy="13">external site</tspan></text>
-<circle cx="2416" cy="346" r="16.5" fill="#fff" stroke="#333" stroke-width="4"/>
-<text x="2416" y="379" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="2416" dy="0">Subscribed</tspan></text>
+<circle cx="2089" cy="346" r="16.5" fill="#fff" stroke="#333" stroke-width="4"/>
+<text x="2089" y="379" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="2089" dy="0">Subscribed</tspan></text>
 </svg>

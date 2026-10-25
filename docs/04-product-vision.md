@@ -1,27 +1,36 @@
 # 4. Product Vision
 
-## Vision statement
+The **motive** for the product (why it needs to exist) is in [01-problem-opportunity.md](01-problem-opportunity.md). This document describes **where we want to get to** and **for whom**.
 
-> **For** university students **who** miss events because they are scattered across group chats, **our app** is a free, cross-platform events hub **that** shows every campus event in one feed, tells you which of your friends are going, and uses AI to recommend events you'll like and answer your questions about them. **Unlike** Meetup (paid to create groups), Fizz (iOS only) or CORQ (the university must enrol first), **our product** only needs a school email to join and is built around what your friends are attending.
+## Vision
+
+> **Every Erasmus student makes the most of their exchange: from their first week to their last, they know what is happening for them in their host city and never miss the chance to meet people because they found out too late.**
+
+## Positioning statement
+
+> **For** Erasmus and exchange students **who** have only a few months in a new city and want to meet people and take part in its student life, **our app** is a free web and mobile events hub **that** gathers the events organised for them in one place, keeps each event up to date and suggests events that match their interests. **Unlike** the WhatsApp groups and Instagram pages they use today, or general platforms like Meetup and Eventbrite, **our product** is made only for exchange students, only verified organisers can publish, and every change or cancellation reaches the students who are going.
 
 ## Value proposition
 
 | For | Value |
 |---|---|
-| **Students** | One place to discover campus events, filtered by category and place, with a feed that highlights events friends are attending. An AI assistant answers questions like *"What's on this Friday night?"*, and AI recommendations (including a "Surprise me" tab) surface events they wouldn't have searched for. |
-| **Organisers** | A free channel to reach students beyond their own group chats, with a verified badge that builds trust. Paid promotion is available to increase reach. |
-| **University community** | Fewer fake or spam events, thanks to school-email sign-up, organiser verification and a report system. |
+| **Erasmus students** | One place with all the events for internationals, from their first week. Filter by category and price, see how many other students and which friends are going, and get notified when an event changes or is cancelled. A "For you" feed suggests events that match their interests, an AI "Surprise me" tab suggests something new, and an AI assistant answers questions like *"What's on this Friday night?"*, so a short stay isn't wasted. |
+| **Organisers** (international student associations, international office, buddy programmes) | One channel to reach every incoming student, including those who aren't in their group chats yet. A verified badge builds trust, a subscriber count shows interest, and one edit updates everyone who is going instead of reposting in many chats. |
 
 ## Success criteria (MVP)
 
+Measured **per semester**, starting with the first semester of the pilot (one host university and one international student association).
+
 | Criterion | Target |
 |---|---|
-| Registered students in the pilot university | ≥ 100 in the first month |
-| Published events | ≥ 20 in the first month |
+| Incoming Erasmus students at the pilot university who register | ≥ 30 % of the semester's incoming students |
+| Verified organisers | ≥ 1 (from the pilot association) |
+| Published events | ≥ 20 in the first month of the semester |
 | Students who subscribe to at least one event | ≥ 40 % of registered students |
+| Notification emails delivered after an event changes or is cancelled | ≥ 99 % within 5 minutes |
 | Fake/spam events reported and removed | 100 % reviewed within 48 h |
 | Organiser verification turnaround | ≤ 48 h |
-| Subscriptions coming from AI recommendations ("For you" + "Surprise me") | ≥ 25 % of all subscriptions |
+| Subscriptions coming from recommendations ("For you" + "Surprise me") | ≥ 25 % of all subscriptions |
 | Chatbot answers rated helpful (thumbs up) | ≥ 70 % |
 | Chatbot answers that mention a non-existent event or wrong date/place | 0 % on the evaluation test set |
 
@@ -29,26 +38,26 @@
 
 ## Personas
 
-### Inês – the newcomer student (primary persona)
+### Inês – the incoming Erasmus student (primary persona)
 
 | | |
 |---|---|
-| **Age / course** | 19, 1st year of Informatics Engineering |
-| **Context** | Moved to a new city for university. Is in a dozen WhatsApp/Discord groups and has them muted because of the noise. |
-| **Goals** | Make friends, find out about parties, workshops and sports events, and not miss things her classmates talk about later. |
-| **Pain points** | Event messages get lost in group chats. She often finds out about an event the day after. She doesn't know if anyone she knows is going, so she doesn't go alone. |
-| **How the app helps** | A single feed of campus events, filters by category and place, and she can see which friends are going before deciding. She asks the AI assistant *"anything free and outdoors this weekend?"* instead of scrolling, and opens "Surprise me" when she's bored and wants to try something new. |
+| **Age / course** | 21, Informatics Engineering student from Spain, on Erasmus for one semester |
+| **Context** | Arrived two weeks ago and knows almost nobody. Was added to a dozen WhatsApp groups (associations, faculty, housing) and has them muted because of the noise. |
+| **Goals** | Make friends quickly, go to trips, parties and cultural events, and make the most of her five months. |
+| **Pain points** | Event messages get lost in the group chats. She often finds out about an event the day after. She doesn't know anyone going, so she hesitates to go alone. When an event moved, she only found out at the door. |
+| **How the app helps** | A single feed of events for internationals, filtered by category and price. She sees how many students are going and, later, which friends. She is notified when an event she's going to changes. She asks the AI assistant *"anything free and outdoors this weekend?"* instead of scrolling, and opens "Surprise me" to try something new. |
 | **Quote** | *"I only find out about events when someone posts the photos."* |
 
-### Rui – the student association organiser (secondary persona)
+### Rui – the association events volunteer (secondary persona)
 
 | | |
 |---|---|
-| **Age / role** | 22, 3rd year, events coordinator of the student association |
-| **Context** | Organises 2–4 events per month (talks, workshops, parties). Sells tickets through an external link. |
-| **Goals** | Reach students outside the association's own groups and increase attendance. |
-| **Pain points** | Posting the same message in many group chats. No idea how many people are interested. Fake event posts confuse students. |
-| **How the app helps** | Verified-organiser badge, one place to publish with a ticket link, a subscriber count, and optional paid promotion for important events. AI recommendations show his events to students who are likely to be interested, even if they don't follow the association. |
+| **Age / role** | 23, local master's student and events coordinator of an international student association in the city |
+| **Context** | Organises 3–5 events per week at the start of the semester (welcome days, trips, parties, cultural nights). Sells tickets through an external link. |
+| **Goals** | Reach every new Erasmus student, including those who haven't joined the association's groups yet, and keep everyone up to date when plans change. |
+| **Pain points** | Posting the same message in many group chats. New students arrive every semester and don't know where to look. No idea how many people are interested. Changes don't reach everyone. Copied or fake event posts confuse students. |
+| **How the app helps** | He is verified once as an organiser and his events show the association's name. One place to publish with a ticket link, a subscriber count, and one edit that notifies everyone who is going. "For you" and "Surprise me" show his events to students who are likely to be interested. |
 | **Quote** | *"We spend more time spamming group chats than organising the event."* |
 
 ### Marta – the moderator (supporting persona)
@@ -69,40 +78,25 @@
 
 ![UML use case diagram](diagrams/uml/use-case.svg)
 
-- **Organiser** inherits every use case of **Student** (generalisation) and can also create and promote events.
+- **Erasmus student** is the only kind of student account.
+- **Organiser** inherits every use case of **Erasmus student** (generalisation) and can also create, edit and cancel events.
 - **Moderator** reviews verification requests, handles reports and approves suggested categories.
-- The **Email service**, **AI provider** and **Payment provider** are secondary actors (external systems).
-- *Search / filter events* **extends** *Browse event feed*. *Promote event* **includes** *Pay for promotion*.
-- Event group chat isn't shown because it's out of scope for this release (MoSCoW: Won't).
+- The **Email service** and **AI provider** are secondary actors (external systems). There is no payment provider in this release.
+- *Search / filter events* **extends** *Browse event feed*.
+- Event group chat and paid promotion aren't shown because they are out of scope for this release (MoSCoW: Won't).
 
-### User flows (BPMN 2.0)
 
-**Notation used**
-
-| Symbol | Meaning |
-|---|---|
-| Pool *Student Events App* with lanes | The process, and who performs each step (Student, Organiser, Moderator, System). |
-| Grey collapsed pool | An external participant (Email service, AI provider). |
-| Thin circle / circle with a clock | Start event / timer start event. |
-| Thick circle | End event. |
-| Rounded rectangle with a person icon | **User task** (done by a person in the app). |
-| Rounded rectangle with a gear icon | **Service task** (done automatically by the system). |
-| Rounded rectangle with an envelope | **Send task** (sends a message to an external participant). |
-| Diamond with an X | **Exclusive gateway** (one path only). An unlabelled one merges paths. |
-| Solid arrow | Sequence flow. |
-| Dashed arrow with a small circle | **Message flow** between pools. |
-
-#### BPMN 1 – Sign up with school email and log in
+#### BPMN 1 – Sign up with host-university email and log in
 
 ![BPMN 1](diagrams/bpmn/01-sign-up-and-log-in.svg)
 
-Only university email domains are accepted. The account stays pending until the student opens the verification link. After activation, the student picks interest categories, which also solves the cold-start problem for AI recommendations.
+Only email domains of registered host universities are accepted. The account stays pending until the student opens the verification link. After activation, the student enters their **arrival and departure dates** and picks interest categories, which also solves the cold-start problem for "For you" and "Surprise me". *(The mobility dates step still has to be added to the diagram.)*
 
 #### BPMN 2 – Discover and subscribe to an event
 
 ![BPMN 2](diagrams/bpmn/02-discover-and-subscribe.svg)
 
-Tickets are bought on the organiser's external site. In-app ticket selling is out of scope for this release.
+The flow ends once the subscription is saved. If the event has a ticket link, the student follows it to the organiser's external site, outside the app. In-app ticket selling is out of scope for this release.
 
 #### BPMN 3 – Become a verified organiser
 
@@ -114,38 +108,59 @@ The ID card image is deleted once the moderator decides. Only the decision is ke
 
 ![BPMN 4](diagrams/bpmn/04-create-and-publish-event.svg)
 
-Only verified organisers reach the event form. When an event is published it's also indexed for search and for the AI features.
+Only verified organisers see the *Create event* option, so the flow starts with an organiser and needs no role check. The Core API still refuses event creation from any other user (business rule 2 in [07-technical-design.md](07-technical-design.md#main-business-rules)). When an event is published it's also indexed for search. Its AI embedding is created later, on the next BPMN 6 run.
 
 #### BPMN 5 – Report an event or user, and moderation
 
 ![BPMN 5](diagrams/bpmn/05-report-and-moderation.svg)
 
-#### BPMN 6 – Generate AI recommendations (background job)
+#### BPMN 6 – Generate "Surprise me" picks with AI (background job)
 
 ![BPMN 6](diagrams/bpmn/06-generate-ai-recommendations.svg)
 
-A **timer start event** runs the job every 3 hours. New students without history and AI failures both use the same **rule-based ranking**, the non-AI fallback described in [06-responsible-ai.md](06-responsible-ai.md#baseline-and-fallback-strategy). Only anonymised data is sent to the AI provider.
+A **timer start event** (pg_cron) runs the `surprise-me` Edge Function every 3 hours. Only "Surprise me" uses the AI: "For you" is a normal database query (see BPMN 7). The AI picks events from categories the student hasn't explored. Only events before the student's departure date are considered. Only anonymised data is sent to the AI provider.
 
 #### BPMN 7 – View "For you" / "Surprise me"
 
 ![BPMN 7](diagrams/bpmn/07-view-recommendations.svg)
 
-Feeds are read from the cache filled by BPMN 6, so opening them never waits for the AI. Feedback ("Not interested", opens, subscriptions) is used in the next run.
+"For you" is a **database query** run when the student opens it: it ranks events by matching interests, then friends going, then students going, then soonest date, and skips events after the departure date. "Surprise me" is read from the picks stored by BPMN 6, so opening it never waits for the AI. Feedback ("Not interested", opens, subscriptions) is used by the next "For you" query and the next BPMN 6 run.
 
 #### BPMN 8 – Ask the AI event assistant
 
 ![BPMN 8](diagrams/bpmn/08-ask-event-assistant.svg)
 
-The system searches the app's own events **before** calling the AI, and the AI only receives those events. This is how the assistant avoids inventing events. If there are no matches, the AI isn't called. If the AI fails, the student is sent to the normal search.
+The Core API checks the student's rate limit and forwards the question to the `assistant` Edge Function. The function collects **all active events** (published and not ended) with their details and sends them to the AI together with the question. The AI filters those events by the question and writes the answer, and it can only mention events from that list. This is how the assistant avoids inventing events. If no event matches, the AI says so. If there is no answer within 10 s, the Core API shows the message *"It was not possible to retrieve the events"*.
 
 #### BPMN 9 – Edit or cancel an event and notify subscribers
 
 ![BPMN 9](diagrams/bpmn/09-edit-or-cancel-event.svg)
 
-Only the event's organiser can edit or cancel it. A cancelled event keeps its page but is hidden from the feeds. When the time or place changes, or the event is cancelled, the system **queues** one notification per subscriber and answers the organiser straight away. A **background job** (timer start event) sends the queued emails, so the organiser never waits for the email service (see [Asynchronous workflow](07-technical-design.md#asynchronous-workflow)).
+Only the event's organiser can edit or cancel it. A cancelled event keeps its page but is hidden from the feeds. When the time or place changes, or the event is cancelled, the Core API adds one **outbox** row per subscriber and answers the organiser straight away. The `notify-subscribers` Edge Function (timer start event, every minute) sends the queued emails, so the organiser never waits for the email service (see [Asynchronous workflow](07-technical-design.md#asynchronous-workflow)).
+
+#### BPMN 10 – Expire accounts after the mobility period
+
+![BPMN 10](diagrams/bpmn/10-expire-accounts.svg)
+
+A **timer start event** runs the `expire-accounts` Edge Function every night. First it emails a reminder to students whose account expires in 7 days. Then it finds students whose departure date was more than 30 days ago and asks the Core API to expire each account. The Core API anonymises their name, email and mobility dates, deletes their personal data, queues the clean-up of their AI data, and cancels the events they organised, which notifies those events' subscribers (business rules 18 and 19 in [07-technical-design.md](07-technical-design.md#main-business-rules)).
 
 ---
 
 ## MVP definition
 
-*TBD*
+The MVP is the smallest product that lets the pilot association run a semester of events through the app, and lets incoming students find them and stay up to date.
+
+**Included (all *Must* features in [05-product-backlog.md](05-product-backlog.md)):**
+
+| Area | Features |
+|---|---|
+| Accounts | Sign-up with host-university email and mobility dates (F1), account expiry after departure (F18) |
+| Organisers | Organiser verification (F2), create / edit / cancel events (F3) |
+| Discovery | Event feed by category (F4), search and filters by category, place, date and price (F5), subscribe (F6), going count (F17), "For you" feed with a reason for each event (F19) |
+| Keeping up to date | Email notification on change or cancellation (F16), **asynchronous** |
+| Trust | Reports and moderation (F7) |
+| AI | "Surprise me" picks from categories the student hasn't explored, each with a reason (AI1) |
+
+**Not in the MVP:** the assistant (AI2), friends (F8, F9), suggested categories (F11) and support form (F12) are planned for later sprints (see the [release plan](05-product-backlog.md#initial-release-plan)). Paid promotion, group chat, ticket selling and scraping are out of scope for this release.
+
+**The MVP is ready when** a verified organiser can publish an event, a student can find it in the feed, in "For you" or in "Surprise me" and subscribe, and a change to the event reaches that student by email without the organiser waiting for it.

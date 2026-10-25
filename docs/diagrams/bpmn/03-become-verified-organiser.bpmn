@@ -11,7 +11,7 @@
         <bpmn:flowNodeRef>start</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tRequest</bpmn:flowNodeRef>
       </bpmn:lane>
-      <bpmn:lane id="Lane_system" name="System">
+      <bpmn:lane id="Lane_system" name="Core API">
         <bpmn:flowNodeRef>tStore</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tGrant</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tNotify</bpmn:flowNodeRef>

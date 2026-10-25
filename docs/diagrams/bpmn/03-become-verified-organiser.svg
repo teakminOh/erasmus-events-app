@@ -12,7 +12,7 @@
 <text transform="translate(70 106) rotate(-90)" font-size="12.5" text-anchor="middle">Student</text>
 <rect x="50" y="166" width="1502" height="120" fill="none" stroke="#333" stroke-width="1"/>
 <line x1="80" y1="166" x2="80" y2="286" stroke="#333" stroke-width="1"/>
-<text transform="translate(70 226) rotate(-90)" font-size="12.5" text-anchor="middle">System</text>
+<text transform="translate(70 226) rotate(-90)" font-size="12.5" text-anchor="middle">Core API</text>
 <rect x="50" y="286" width="1502" height="120" fill="none" stroke="#333" stroke-width="1"/>
 <line x1="80" y1="286" x2="80" y2="406" stroke="#333" stroke-width="1"/>
 <text transform="translate(70 346) rotate(-90)" font-size="12.5" text-anchor="middle">Moderator</text>

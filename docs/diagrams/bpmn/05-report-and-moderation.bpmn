@@ -9,7 +9,7 @@
         <bpmn:flowNodeRef>start</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tReport</bpmn:flowNodeRef>
       </bpmn:lane>
-      <bpmn:lane id="Lane_system" name="System">
+      <bpmn:lane id="Lane_system" name="Core API">
         <bpmn:flowNodeRef>tQueue</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tRemove</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tInform</bpmn:flowNodeRef>

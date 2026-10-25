@@ -11,11 +11,7 @@
         <bpmn:flowNodeRef>tForm</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>end</bpmn:flowNodeRef>
       </bpmn:lane>
-      <bpmn:lane id="Lane_system" name="System">
-        <bpmn:flowNodeRef>tRole</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>gRole</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>tOffer</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>endNo</bpmn:flowNodeRef>
+      <bpmn:lane id="Lane_system" name="Core API">
         <bpmn:flowNodeRef>tValidate</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>gValid</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tPublish</bpmn:flowNodeRef>
@@ -28,24 +24,8 @@
       <bpmn:incoming>Flow_1</bpmn:incoming>
       <bpmn:outgoing>Flow_2</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:serviceTask id="tRole" name="Check user role">
-      <bpmn:incoming>Flow_2</bpmn:incoming>
-      <bpmn:outgoing>Flow_3</bpmn:outgoing>
-    </bpmn:serviceTask>
-    <bpmn:exclusiveGateway id="gRole" name="Verified organiser?">
-      <bpmn:incoming>Flow_3</bpmn:incoming>
-      <bpmn:outgoing>Flow_4</bpmn:outgoing>
-      <bpmn:outgoing>Flow_5</bpmn:outgoing>
-    </bpmn:exclusiveGateway>
-    <bpmn:serviceTask id="tOffer" name="Offer to request organiser verification">
-      <bpmn:incoming>Flow_5</bpmn:incoming>
-      <bpmn:outgoing>Flow_6</bpmn:outgoing>
-    </bpmn:serviceTask>
-    <bpmn:endEvent id="endNo" name="Not published">
-      <bpmn:incoming>Flow_6</bpmn:incoming>
-    </bpmn:endEvent>
     <bpmn:userTask id="tForm" name="Fill in event details and optional ticket link">
-      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:incoming>Flow_2</bpmn:incoming>
       <bpmn:incoming>Flow_9</bpmn:incoming>
       <bpmn:outgoing>Flow_7</bpmn:outgoing>
     </bpmn:userTask>
@@ -58,7 +38,7 @@
       <bpmn:outgoing>Flow_9</bpmn:outgoing>
       <bpmn:outgoing>Flow_10</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:serviceTask id="tPublish" name="Publish event and index it for search and AI">
+    <bpmn:serviceTask id="tPublish" name="Publish event and index it for search">
       <bpmn:incoming>Flow_10</bpmn:incoming>
       <bpmn:outgoing>Flow_11</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -66,11 +46,7 @@
       <bpmn:incoming>Flow_11</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="Flow_1" sourceRef="start" targetRef="tSelect" />
-    <bpmn:sequenceFlow id="Flow_2" sourceRef="tSelect" targetRef="tRole" />
-    <bpmn:sequenceFlow id="Flow_3" sourceRef="tRole" targetRef="gRole" />
-    <bpmn:sequenceFlow id="Flow_4" name="Yes" sourceRef="gRole" targetRef="tForm" />
-    <bpmn:sequenceFlow id="Flow_5" name="No" sourceRef="gRole" targetRef="tOffer" />
-    <bpmn:sequenceFlow id="Flow_6" sourceRef="tOffer" targetRef="endNo" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="tSelect" targetRef="tForm" />
     <bpmn:sequenceFlow id="Flow_7" sourceRef="tForm" targetRef="tValidate" />
     <bpmn:sequenceFlow id="Flow_8" sourceRef="tValidate" targetRef="gValid" />
     <bpmn:sequenceFlow id="Flow_9" name="No: show errors" sourceRef="gValid" targetRef="tForm" />
@@ -79,31 +55,23 @@
   </bpmn:process>
   <bpmndi:BPMNDiagram id="Diagram_04_create_and_publish_event">
     <bpmndi:BPMNPlane id="Plane_04_create_and_publish_event" bpmnElement="Collaboration_04_create_and_publish_event">
-      <bpmndi:BPMNShape id="Participant_04_create_and_publish_event_di" bpmnElement="Participant_04_create_and_publish_event" isHorizontal="true"><dc:Bounds x="20" y="46" width="1532" height="360" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_organiser_di" bpmnElement="Lane_organiser" isHorizontal="true"><dc:Bounds x="50" y="46" width="1502" height="120" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_system_di" bpmnElement="Lane_system" isHorizontal="true"><dc:Bounds x="50" y="166" width="1502" height="240" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_04_create_and_publish_event_di" bpmnElement="Participant_04_create_and_publish_event" isHorizontal="true"><dc:Bounds x="20" y="46" width="1212" height="240" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_organiser_di" bpmnElement="Lane_organiser" isHorizontal="true"><dc:Bounds x="50" y="46" width="1182" height="120" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_system_di" bpmnElement="Lane_system" isHorizontal="true"><dc:Bounds x="50" y="166" width="1182" height="120" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="158" y="88" width="36" height="36" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="tSelect_di" bpmnElement="tSelect"><dc:Bounds x="274" y="68" width="124" height="76" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="tRole_di" bpmnElement="tRole"><dc:Bounds x="434" y="188" width="124" height="76" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="gRole_di" bpmnElement="gRole" isMarkerVisible="true"><dc:Bounds x="631" y="201" width="50" height="50" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="tOffer_di" bpmnElement="tOffer"><dc:Bounds x="754" y="308" width="124" height="76" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="endNo_di" bpmnElement="endNo"><dc:Bounds x="958" y="328" width="36" height="36" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="tForm_di" bpmnElement="tForm"><dc:Bounds x="754" y="68" width="124" height="76" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="tValidate_di" bpmnElement="tValidate"><dc:Bounds x="914" y="188" width="124" height="76" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="gValid_di" bpmnElement="gValid" isMarkerVisible="true"><dc:Bounds x="1111" y="201" width="50" height="50" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="tPublish_di" bpmnElement="tPublish"><dc:Bounds x="1234" y="188" width="124" height="76" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="end_di" bpmnElement="end"><dc:Bounds x="1438" y="88" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tForm_di" bpmnElement="tForm"><dc:Bounds x="434" y="68" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tValidate_di" bpmnElement="tValidate"><dc:Bounds x="594" y="188" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gValid_di" bpmnElement="gValid" isMarkerVisible="true"><dc:Bounds x="791" y="201" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tPublish_di" bpmnElement="tPublish"><dc:Bounds x="914" y="188" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="end_di" bpmnElement="end"><dc:Bounds x="1118" y="88" width="36" height="36" /></bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="194" y="106" /><di:waypoint x="274" y="106" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="398" y="106" /><di:waypoint x="416" y="106" /><di:waypoint x="416" y="226" /><di:waypoint x="434" y="226" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3"><di:waypoint x="558" y="226" /><di:waypoint x="631" y="226" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4"><di:waypoint x="656" y="201" /><di:waypoint x="656" y="106" /><di:waypoint x="754" y="106" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5"><di:waypoint x="656" y="251" /><di:waypoint x="656" y="346" /><di:waypoint x="754" y="346" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6"><di:waypoint x="878" y="346" /><di:waypoint x="958" y="346" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7"><di:waypoint x="878" y="106" /><di:waypoint x="896" y="106" /><di:waypoint x="896" y="226" /><di:waypoint x="914" y="226" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8"><di:waypoint x="1038" y="226" /><di:waypoint x="1111" y="226" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9"><di:waypoint x="1136" y="201" /><di:waypoint x="1136" y="62" /><di:waypoint x="816" y="62" /><di:waypoint x="816" y="68" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10"><di:waypoint x="1161" y="226" /><di:waypoint x="1234" y="226" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11"><di:waypoint x="1358" y="226" /><di:waypoint x="1398" y="226" /><di:waypoint x="1398" y="106" /><di:waypoint x="1438" y="106" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="398" y="106" /><di:waypoint x="434" y="106" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7"><di:waypoint x="558" y="106" /><di:waypoint x="576" y="106" /><di:waypoint x="576" y="226" /><di:waypoint x="594" y="226" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8"><di:waypoint x="718" y="226" /><di:waypoint x="791" y="226" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9"><di:waypoint x="816" y="201" /><di:waypoint x="816" y="62" /><di:waypoint x="496" y="62" /><di:waypoint x="496" y="68" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10"><di:waypoint x="841" y="226" /><di:waypoint x="914" y="226" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11"><di:waypoint x="1038" y="226" /><di:waypoint x="1078" y="226" /><di:waypoint x="1078" y="106" /><di:waypoint x="1118" y="106" /></bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>

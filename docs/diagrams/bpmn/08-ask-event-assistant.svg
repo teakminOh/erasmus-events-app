@@ -1,80 +1,73 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2052" height="782" viewBox="0 0 2052 782" font-family="Arial, Helvetica, sans-serif" fill="#222">
+<svg xmlns="http://www.w3.org/2000/svg" width="2052" height="802" viewBox="0 0 2052 802" font-family="Arial, Helvetica, sans-serif" fill="#222">
 <defs><marker id="seq" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#333"/></marker><marker id="msgEnd" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#fff" stroke="#333"/></marker><marker id="msgStart" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><circle cx="5" cy="5" r="4" fill="#fff" stroke="#333"/></marker></defs>
 <rect width="100%" height="100%" fill="#fff"/>
 <text x="20" y="28" font-size="16" text-anchor="start" font-weight="bold"><tspan x="20" dy="0">BPMN 8 – Ask the AI event assistant</tspan></text>
+<rect x="20" y="158" width="2012" height="620" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<line x1="50" y1="158" x2="50" y2="778" stroke="#333" stroke-width="1.3"/>
+<text transform="translate(40 468) rotate(-90)" font-size="13" font-weight="bold" text-anchor="middle">Student Events App</text>
 <rect x="20" y="46" width="2012" height="56" fill="#f4f6fa" stroke="#333" stroke-width="1.3"/>
 <text x="1026" y="79" font-size="13" text-anchor="middle" font-weight="bold"><tspan x="1026" dy="0">AI provider (LLM)</tspan></text>
-<rect x="20" y="158" width="2012" height="600" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<line x1="50" y1="158" x2="50" y2="758" stroke="#333" stroke-width="1.3"/>
-<text transform="translate(40 458) rotate(-90)" font-size="13" font-weight="bold" text-anchor="middle">Student Events App</text>
 <rect x="50" y="158" width="1982" height="240" fill="none" stroke="#333" stroke-width="1"/>
 <line x1="80" y1="158" x2="80" y2="398" stroke="#333" stroke-width="1"/>
-<text transform="translate(70 278) rotate(-90)" font-size="12.5" text-anchor="middle">Student</text>
-<rect x="50" y="398" width="1982" height="360" fill="none" stroke="#333" stroke-width="1"/>
-<line x1="80" y1="398" x2="80" y2="758" stroke="#333" stroke-width="1"/>
-<text transform="translate(70 578) rotate(-90)" font-size="12.5" text-anchor="middle">System</text>
+<text transform="translate(70 278) rotate(-90)" font-size="12.5" text-anchor="middle"><tspan x="0" dy="0">Student</tspan></text>
+<rect x="50" y="398" width="1982" height="200" fill="none" stroke="#333" stroke-width="1"/>
+<line x1="80" y1="398" x2="80" y2="598" stroke="#333" stroke-width="1"/>
+<text transform="translate(70 498) rotate(-90)" font-size="12.5" text-anchor="middle"><tspan x="0" dy="0">Core API</tspan></text>
+<rect x="50" y="598" width="1982" height="180" fill="none" stroke="#333" stroke-width="1"/>
+<line x1="80" y1="598" x2="80" y2="778" stroke="#333" stroke-width="1"/>
+<text transform="translate(70 688) rotate(-90)" font-size="12.5" text-anchor="middle"><tspan x="0" dy="0">assistant (Edge Function)</tspan></text>
 <polyline points="194,218 274,218" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
 <polyline points="398,218 416,218 416,458 434,458" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
-<polyline points="558,458 631,458" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
-<polyline points="681,458 754,458" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
-<text x="687" y="452" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="687" dy="0">Yes</tspan></text>
-<polyline points="656,483 656,578 754,578" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
-<text x="661" y="498" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="661" dy="0">No</tspan></text>
-<polyline points="878,458 951,458" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
-<polyline points="1001,458 1111,458" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="718,678 754,678" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="878,678 916,678 916,458 951,458" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="1001,458 1234,458" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
 <text x="1007" y="452" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="1007" dy="0">Yes</tspan></text>
-<polyline points="976,483 976,698 1074,698" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="976,483 976,548 1074,548" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
 <text x="981" y="498" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="981" dy="0">No</tspan></text>
-<polyline points="878,578 1136,578 1136,483" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
-<polyline points="1198,698 1278,698" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
-<polyline points="1161,458 1234,458" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
-<polyline points="1358,458 1394.5,458 1394.5,218 1431,218" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="1198,548 1278,548" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="1358,458 1395,458 1395,218 1431,218" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
 <polyline points="1481,218 1554,218" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
 <text x="1487" y="212" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="1487" dy="0">Open event</tspan></text>
 <polyline points="1456,243 1456,338 1554,338" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
 <text x="1461" y="258" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="1461" dy="0">Rate</tspan></text>
 <polyline points="1456,193 1456,174 336,174 336,180" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
-<text x="896" y="170" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="896" dy="0">Follow-up question</tspan></text>
+<text x="896" y="187" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="896" dy="0">Follow-up question</tspan></text>
 <polyline points="1678,218 1758,218" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
-<polyline points="1678,338 1696,338 1696,458 1714,458" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
-<polyline points="1838,458 1918,458" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
-<polyline points="794,420 794,102" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-start="url(#msgStart)" marker-end="url(#msgEnd)"/>
-<text x="788" y="127.75" font-size="10.5" text-anchor="end" font-weight="normal"><tspan x="788" dy="0">Question + retrieved events</tspan><tspan x="788" dy="12.5">(no personal data)</tspan></text>
-<polyline points="838,102 838,420" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-start="url(#msgStart)" marker-end="url(#msgEnd)"/>
-<text x="844" y="134" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="844" dy="0">Answer</tspan></text>
+<polyline points="1678,338 1696,338 1696,678 1714,678" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="1838,678 1918,678" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="558,458 576,458 576,678 594,678" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#seq)"/>
+<polyline points="794,640 794,102" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-start="url(#msgStart)" marker-end="url(#msgEnd)"/>
+<text x="788" y="127.75" font-size="10.5" text-anchor="end" font-weight="normal"><tspan x="788" dy="0">Question + all active events</tspan><tspan x="788" dy="12.5">(no personal data)</tspan></text>
+<polyline points="838,102 838,640" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-start="url(#msgStart)" marker-end="url(#msgEnd)"/>
+<text x="844" y="127.75" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="844" dy="0">Answer + matching events</tspan></text>
 <circle cx="176" cy="218" r="18" fill="#fff" stroke="#333" stroke-width="1.6"/>
 <text x="176" y="251" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="176" dy="0">Has a question</tspan><tspan x="176" dy="12.5">about events</tspan></text>
 <rect x="274" y="180" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
 <g stroke="#333" fill="#fff" stroke-width="1"><circle cx="288" cy="192" r="3.5"/><path d="M282 203 Q288 194 294 203 Z"/></g>
 <text x="336" y="222" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="336" dy="0">Type question</tspan></text>
 <rect x="434" y="420" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<g stroke="#333" fill="none"><line x1="453.5" y1="435" x2="456.5" y2="435" stroke-width="2.2"/><line x1="452.1819805153395" y1="438.1819805153395" x2="454.3033008588991" y2="440.3033008588991" stroke-width="2.2"/><line x1="449" y1="439.5" x2="449" y2="442.5" stroke-width="2.2"/><line x1="445.8180194846605" y1="438.1819805153395" x2="443.6966991411009" y2="440.3033008588991" stroke-width="2.2"/><line x1="444.5" y1="435" x2="441.5" y2="435" stroke-width="2.2"/><line x1="445.8180194846605" y1="431.8180194846605" x2="443.6966991411009" y2="429.6966991411009" stroke-width="2.2"/><line x1="449" y1="430.5" x2="449" y2="427.5" stroke-width="2.2"/><line x1="452.1819805153395" y1="431.8180194846605" x2="454.3033008588991" y2="429.6966991411009" stroke-width="2.2"/><circle cx="449" cy="435" r="4.5" stroke-width="1.3"/><circle cx="449" cy="435" r="1.6" stroke-width="1"/></g>
-<text x="501" y="455" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="501" dy="0">Search published</tspan><tspan x="501" dy="13">events matching</tspan><tspan x="501" dy="13">the question</tspan></text>
-<path d="M656 433 L681 458 L656 483 L631 458 Z" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<path d="M648 450 L664 466 M664 450 L648 466" stroke="#333" stroke-width="3"/>
-<text x="668" y="416.5" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="668" dy="0">Matching events</tspan><tspan x="668" dy="12.5">found?</tspan></text>
-<rect x="754" y="420" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<g stroke="#333" fill="none"><line x1="773.5" y1="435" x2="776.5" y2="435" stroke-width="2.2"/><line x1="772.1819805153394" y1="438.1819805153395" x2="774.3033008588991" y2="440.3033008588991" stroke-width="2.2"/><line x1="769" y1="439.5" x2="769" y2="442.5" stroke-width="2.2"/><line x1="765.8180194846606" y1="438.1819805153395" x2="763.6966991411009" y2="440.3033008588991" stroke-width="2.2"/><line x1="764.5" y1="435" x2="761.5" y2="435" stroke-width="2.2"/><line x1="765.8180194846606" y1="431.8180194846605" x2="763.6966991411009" y2="429.6966991411009" stroke-width="2.2"/><line x1="769" y1="430.5" x2="769" y2="427.5" stroke-width="2.2"/><line x1="772.1819805153394" y1="431.8180194846605" x2="774.3033008588991" y2="429.6966991411009" stroke-width="2.2"/><circle cx="769" cy="435" r="4.5" stroke-width="1.3"/><circle cx="769" cy="435" r="1.6" stroke-width="1"/></g>
-<text x="821" y="455" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="821" dy="0">Generate answer</tspan><tspan x="821" dy="13">using only the</tspan><tspan x="821" dy="13">retrieved events</tspan></text>
-<rect x="754" y="540" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<g stroke="#333" fill="none"><line x1="773.5" y1="555" x2="776.5" y2="555" stroke-width="2.2"/><line x1="772.1819805153394" y1="558.1819805153394" x2="774.3033008588991" y2="560.3033008588991" stroke-width="2.2"/><line x1="769" y1="559.5" x2="769" y2="562.5" stroke-width="2.2"/><line x1="765.8180194846606" y1="558.1819805153394" x2="763.6966991411009" y2="560.3033008588991" stroke-width="2.2"/><line x1="764.5" y1="555" x2="761.5" y2="555" stroke-width="2.2"/><line x1="765.8180194846606" y1="551.8180194846606" x2="763.6966991411009" y2="549.6966991411009" stroke-width="2.2"/><line x1="769" y1="550.5" x2="769" y2="547.5" stroke-width="2.2"/><line x1="772.1819805153394" y1="551.8180194846606" x2="774.3033008588991" y2="549.6966991411009" stroke-width="2.2"/><circle cx="769" cy="555" r="4.5" stroke-width="1.3"/><circle cx="769" cy="555" r="1.6" stroke-width="1"/></g>
-<text x="821" y="568.5" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="821" dy="0">Answer &apos;no</tspan><tspan x="821" dy="13">matching events&apos;</tspan><tspan x="821" dy="13">and suggest a</tspan><tspan x="821" dy="13">broader search</tspan></text>
+<g stroke="#333" fill="none"><line x1="453.5" y1="435" x2="456.5" y2="435" stroke-width="2.2"/><line x1="452.1819805153" y1="438.1819805153" x2="454.3033008589" y2="440.3033008589" stroke-width="2.2"/><line x1="449" y1="439.5" x2="449" y2="442.5" stroke-width="2.2"/><line x1="445.8180194847" y1="438.1819805153" x2="443.6966991411" y2="440.3033008589" stroke-width="2.2"/><line x1="444.5" y1="435" x2="441.5" y2="435" stroke-width="2.2"/><line x1="445.8180194847" y1="431.8180194847" x2="443.6966991411" y2="429.6966991411" stroke-width="2.2"/><line x1="449" y1="430.5" x2="449" y2="427.5" stroke-width="2.2"/><line x1="452.1819805153" y1="431.8180194847" x2="454.3033008589" y2="429.6966991411" stroke-width="2.2"/><circle cx="449" cy="435" r="4.5" stroke-width="1.3"/><circle cx="449" cy="435" r="1.6" stroke-width="1"/></g>
+<text x="496" y="455" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="496" dy="0">Check rate limit</tspan><tspan x="496" dy="13">and forward the</tspan><tspan x="496" dy="13">question</tspan></text>
+<rect x="594" y="640" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="none"><line x1="613.5" y1="655" x2="616.5" y2="655" stroke-width="2.2"/><line x1="612.1819805153" y1="658.1819805153" x2="614.3033008589" y2="660.3033008589" stroke-width="2.2"/><line x1="609" y1="659.5" x2="609" y2="662.5" stroke-width="2.2"/><line x1="605.8180194847" y1="658.1819805153" x2="603.6966991411" y2="660.3033008589" stroke-width="2.2"/><line x1="604.5" y1="655" x2="601.5" y2="655" stroke-width="2.2"/><line x1="605.8180194847" y1="651.8180194847" x2="603.6966991411" y2="649.6966991411" stroke-width="2.2"/><line x1="609" y1="650.5" x2="609" y2="647.5" stroke-width="2.2"/><line x1="612.1819805153" y1="651.8180194847" x2="614.3033008589" y2="649.6966991411" stroke-width="2.2"/><circle cx="609" cy="655" r="4.5" stroke-width="1.3"/><circle cx="609" cy="655" r="1.6" stroke-width="1"/></g>
+<text x="656" y="675" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="656" dy="0">Collect all active</tspan><tspan x="656" dy="13">events with their</tspan><tspan x="656" dy="13">details</tspan></text>
+<rect x="754" y="640" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="none"><line x1="773.5" y1="655" x2="776.5" y2="655" stroke-width="2.2"/><line x1="772.1819805153" y1="658.1819805153" x2="774.3033008589" y2="660.3033008589" stroke-width="2.2"/><line x1="769" y1="659.5" x2="769" y2="662.5" stroke-width="2.2"/><line x1="765.8180194847" y1="658.1819805153" x2="763.6966991411" y2="660.3033008589" stroke-width="2.2"/><line x1="764.5" y1="655" x2="761.5" y2="655" stroke-width="2.2"/><line x1="765.8180194847" y1="651.8180194847" x2="763.6966991411" y2="649.6966991411" stroke-width="2.2"/><line x1="769" y1="650.5" x2="769" y2="647.5" stroke-width="2.2"/><line x1="772.1819805153" y1="651.8180194847" x2="774.3033008589" y2="649.6966991411" stroke-width="2.2"/><circle cx="769" cy="655" r="4.5" stroke-width="1.3"/><circle cx="769" cy="655" r="1.6" stroke-width="1"/></g>
+<text x="816" y="675" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="816" dy="0">Filter events by</tspan><tspan x="816" dy="13">the question and</tspan><tspan x="816" dy="13">write the answer</tspan></text>
 <path d="M976 433 L1001 458 L976 483 L951 458 Z" fill="#fff" stroke="#333" stroke-width="1.5"/>
 <path d="M968 450 L984 466 M984 450 L968 466" stroke="#333" stroke-width="3"/>
-<text x="988" y="416.5" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="988" dy="0">AI responded in</tspan><tspan x="988" dy="12.5">time?</tspan></text>
-<path d="M1136 433 L1161 458 L1136 483 L1111 458 Z" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<path d="M1128 450 L1144 466 M1144 450 L1128 466" stroke="#333" stroke-width="3"/>
-<rect x="1074" y="660" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<g stroke="#333" fill="none"><line x1="1093.5" y1="675" x2="1096.5" y2="675" stroke-width="2.2"/><line x1="1092.1819805153395" y1="678.1819805153394" x2="1094.303300858899" y2="680.3033008588991" stroke-width="2.2"/><line x1="1089" y1="679.5" x2="1089" y2="682.5" stroke-width="2.2"/><line x1="1085.8180194846605" y1="678.1819805153394" x2="1083.696699141101" y2="680.3033008588991" stroke-width="2.2"/><line x1="1084.5" y1="675" x2="1081.5" y2="675" stroke-width="2.2"/><line x1="1085.8180194846605" y1="671.8180194846606" x2="1083.696699141101" y2="669.6966991411009" stroke-width="2.2"/><line x1="1089" y1="670.5" x2="1089" y2="667.5" stroke-width="2.2"/><line x1="1092.1819805153395" y1="671.8180194846606" x2="1094.303300858899" y2="669.6966991411009" stroke-width="2.2"/><circle cx="1089" cy="675" r="4.5" stroke-width="1.3"/><circle cx="1089" cy="675" r="1.6" stroke-width="1"/></g>
-<text x="1141" y="688.5" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="1141" dy="0">Fall back to</tspan><tspan x="1141" dy="13">normal search</tspan><tspan x="1141" dy="13">with question</tspan><tspan x="1141" dy="13">pre-filled</tspan></text>
-<circle cx="1296" cy="698" r="16.5" fill="#fff" stroke="#333" stroke-width="4"/>
-<text x="1296" y="731" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="1296" dy="0">Search results</tspan><tspan x="1296" dy="12.5">shown</tspan></text>
+<text x="976" y="425" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="976" dy="0">Answer within 10 s?</tspan></text>
+<rect x="1074" y="510" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="none"><line x1="1093.5" y1="525" x2="1096.5" y2="525" stroke-width="2.2"/><line x1="1092.1819805153" y1="528.1819805153" x2="1094.3033008589" y2="530.3033008589" stroke-width="2.2"/><line x1="1089" y1="529.5" x2="1089" y2="532.5" stroke-width="2.2"/><line x1="1085.8180194847" y1="528.1819805153" x2="1083.6966991411" y2="530.3033008589" stroke-width="2.2"/><line x1="1084.5" y1="525" x2="1081.5" y2="525" stroke-width="2.2"/><line x1="1085.8180194847" y1="521.8180194847" x2="1083.6966991411" y2="519.6966991411" stroke-width="2.2"/><line x1="1089" y1="520.5" x2="1089" y2="517.5" stroke-width="2.2"/><line x1="1092.1819805153" y1="521.8180194847" x2="1094.3033008589" y2="519.6966991411" stroke-width="2.2"/><circle cx="1089" cy="525" r="4.5" stroke-width="1.3"/><circle cx="1089" cy="525" r="1.6" stroke-width="1"/></g>
+<text x="1136" y="538.5" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="1136" dy="0">Show message 'It</tspan><tspan x="1136" dy="13">was not possible</tspan><tspan x="1136" dy="13">to retrieve the</tspan><tspan x="1136" dy="13">events'</tspan></text>
+<circle cx="1296" cy="548" r="16.5" fill="#fff" stroke="#333" stroke-width="4"/>
+<text x="1296" y="581" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="1296" dy="0">Error message</tspan><tspan x="1296" dy="12.5">shown</tspan></text>
 <rect x="1234" y="420" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<g stroke="#333" fill="none"><line x1="1253.5" y1="435" x2="1256.5" y2="435" stroke-width="2.2"/><line x1="1252.1819805153395" y1="438.1819805153395" x2="1254.303300858899" y2="440.3033008588991" stroke-width="2.2"/><line x1="1249" y1="439.5" x2="1249" y2="442.5" stroke-width="2.2"/><line x1="1245.8180194846605" y1="438.1819805153395" x2="1243.696699141101" y2="440.3033008588991" stroke-width="2.2"/><line x1="1244.5" y1="435" x2="1241.5" y2="435" stroke-width="2.2"/><line x1="1245.8180194846605" y1="431.8180194846605" x2="1243.696699141101" y2="429.6966991411009" stroke-width="2.2"/><line x1="1249" y1="430.5" x2="1249" y2="427.5" stroke-width="2.2"/><line x1="1252.1819805153395" y1="431.8180194846605" x2="1254.303300858899" y2="429.6966991411009" stroke-width="2.2"/><circle cx="1249" cy="435" r="4.5" stroke-width="1.3"/><circle cx="1249" cy="435" r="1.6" stroke-width="1"/></g>
-<text x="1301" y="455" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="1301" dy="0">Show answer and</tspan><tspan x="1301" dy="13">clickable event</tspan><tspan x="1301" dy="13">cards</tspan></text>
+<g stroke="#333" fill="none"><line x1="1253.5" y1="435" x2="1256.5" y2="435" stroke-width="2.2"/><line x1="1252.1819805153" y1="438.1819805153" x2="1254.3033008589" y2="440.3033008589" stroke-width="2.2"/><line x1="1249" y1="439.5" x2="1249" y2="442.5" stroke-width="2.2"/><line x1="1245.8180194847" y1="438.1819805153" x2="1243.6966991411" y2="440.3033008589" stroke-width="2.2"/><line x1="1244.5" y1="435" x2="1241.5" y2="435" stroke-width="2.2"/><line x1="1245.8180194847" y1="431.8180194847" x2="1243.6966991411" y2="429.6966991411" stroke-width="2.2"/><line x1="1249" y1="430.5" x2="1249" y2="427.5" stroke-width="2.2"/><line x1="1252.1819805153" y1="431.8180194847" x2="1254.3033008589" y2="429.6966991411" stroke-width="2.2"/><circle cx="1249" cy="435" r="4.5" stroke-width="1.3"/><circle cx="1249" cy="435" r="1.6" stroke-width="1"/></g>
+<text x="1296" y="455" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="1296" dy="0">Show answer and</tspan><tspan x="1296" dy="13">clickable event</tspan><tspan x="1296" dy="13">cards</tspan></text>
 <path d="M1456 193 L1481 218 L1456 243 L1431 218 Z" fill="#fff" stroke="#333" stroke-width="1.5"/>
 <path d="M1448 210 L1464 226 M1464 210 L1448 226" stroke="#333" stroke-width="3"/>
-<text x="1468" y="189" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="1468" dy="0">Next action?</tspan></text>
+<text x="1468" y="185" font-size="10.5" text-anchor="start" font-weight="normal"><tspan x="1468" dy="0">Next action?</tspan></text>
 <rect x="1554" y="180" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
 <g stroke="#333" fill="#fff" stroke-width="1"><circle cx="1568" cy="192" r="3.5"/><path d="M1562 203 Q1568 194 1574 203 Z"/></g>
 <text x="1616" y="215.5" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="1616" dy="0">Open event card /</tspan><tspan x="1616" dy="13">subscribe</tspan></text>
@@ -82,10 +75,10 @@
 <text x="1776" y="251" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="1776" dy="0">Event opened</tspan></text>
 <rect x="1554" y="300" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
 <g stroke="#333" fill="#fff" stroke-width="1"><circle cx="1568" cy="312" r="3.5"/><path d="M1562 323 Q1568 314 1574 323 Z"/></g>
-<text x="1621" y="335" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="1621" dy="0">Rate answer</tspan><tspan x="1621" dy="13">(helpful / not</tspan><tspan x="1621" dy="13">helpful)</tspan></text>
-<rect x="1714" y="420" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<g stroke="#333" fill="none"><line x1="1733.5" y1="435" x2="1736.5" y2="435" stroke-width="2.2"/><line x1="1732.1819805153395" y1="438.1819805153395" x2="1734.303300858899" y2="440.3033008588991" stroke-width="2.2"/><line x1="1729" y1="439.5" x2="1729" y2="442.5" stroke-width="2.2"/><line x1="1725.8180194846605" y1="438.1819805153395" x2="1723.696699141101" y2="440.3033008588991" stroke-width="2.2"/><line x1="1724.5" y1="435" x2="1721.5" y2="435" stroke-width="2.2"/><line x1="1725.8180194846605" y1="431.8180194846605" x2="1723.696699141101" y2="429.6966991411009" stroke-width="2.2"/><line x1="1729" y1="430.5" x2="1729" y2="427.5" stroke-width="2.2"/><line x1="1732.1819805153395" y1="431.8180194846605" x2="1734.303300858899" y2="429.6966991411009" stroke-width="2.2"/><circle cx="1729" cy="435" r="4.5" stroke-width="1.3"/><circle cx="1729" cy="435" r="1.6" stroke-width="1"/></g>
-<text x="1776" y="462" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="1776" dy="0">Store rating</tspan></text>
-<circle cx="1936" cy="458" r="16.5" fill="#fff" stroke="#333" stroke-width="4"/>
-<text x="1936" y="491" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="1936" dy="0">Rating saved</tspan></text>
+<text x="1616" y="335" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="1616" dy="0">Rate answer</tspan><tspan x="1616" dy="13">(helpful / not</tspan><tspan x="1616" dy="13">helpful)</tspan></text>
+<rect x="1714" y="640" width="124" height="76" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<g stroke="#333" fill="none"><line x1="1733.5" y1="655" x2="1736.5" y2="655" stroke-width="2.2"/><line x1="1732.1819805153" y1="658.1819805153" x2="1734.3033008589" y2="660.3033008589" stroke-width="2.2"/><line x1="1729" y1="659.5" x2="1729" y2="662.5" stroke-width="2.2"/><line x1="1725.8180194847" y1="658.1819805153" x2="1723.6966991411" y2="660.3033008589" stroke-width="2.2"/><line x1="1724.5" y1="655" x2="1721.5" y2="655" stroke-width="2.2"/><line x1="1725.8180194847" y1="651.8180194847" x2="1723.6966991411" y2="649.6966991411" stroke-width="2.2"/><line x1="1729" y1="650.5" x2="1729" y2="647.5" stroke-width="2.2"/><line x1="1732.1819805153" y1="651.8180194847" x2="1734.3033008589" y2="649.6966991411" stroke-width="2.2"/><circle cx="1729" cy="655" r="4.5" stroke-width="1.3"/><circle cx="1729" cy="655" r="1.6" stroke-width="1"/></g>
+<text x="1776" y="682" font-size="11" text-anchor="middle" font-weight="normal"><tspan x="1776" dy="0">Store rating</tspan></text>
+<circle cx="1936" cy="678" r="16.5" fill="#fff" stroke="#333" stroke-width="4"/>
+<text x="1936" y="711" font-size="10.5" text-anchor="middle" font-weight="normal"><tspan x="1936" dy="0">Rating saved</tspan></text>
 </svg>

@@ -15,7 +15,7 @@
         <bpmn:flowNodeRef>tConfirm</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>endUpd</bpmn:flowNodeRef>
       </bpmn:lane>
-      <bpmn:lane id="Lane_system" name="System">
+      <bpmn:lane id="Lane_core" name="Core API">
         <bpmn:flowNodeRef>tValidate</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>gValid</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tSave</bpmn:flowNodeRef>
@@ -24,6 +24,8 @@
         <bpmn:flowNodeRef>gMerge</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tQueue</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>endQ</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_notify" name="notify-subscribers (Edge Function)">
         <bpmn:flowNodeRef>startJob</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tTake</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tSend</bpmn:flowNodeRef>
@@ -81,7 +83,7 @@
       <bpmn:incoming>Flow_13</bpmn:incoming>
       <bpmn:outgoing>Flow_14</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:serviceTask id="tQueue" name="Queue a notification for each subscriber">
+    <bpmn:serviceTask id="tQueue" name="Add an outbox row for each subscriber">
       <bpmn:incoming>Flow_14</bpmn:incoming>
       <bpmn:outgoing>Flow_15</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -92,7 +94,7 @@
       <bpmn:outgoing>Flow_16</bpmn:outgoing>
       <bpmn:timerEventDefinition id="TimerDef_startJob" />
     </bpmn:startEvent>
-    <bpmn:serviceTask id="tTake" name="Take pending notifications from the queue">
+    <bpmn:serviceTask id="tTake" name="Take pending rows from the outbox">
       <bpmn:incoming>Flow_16</bpmn:incoming>
       <bpmn:outgoing>Flow_17</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -126,7 +128,8 @@
     <bpmndi:BPMNPlane id="Plane_09_edit_or_cancel_event" bpmnElement="Collaboration_09_edit_or_cancel_event">
       <bpmndi:BPMNShape id="Participant_09_edit_or_cancel_event_di" bpmnElement="Participant_09_edit_or_cancel_event" isHorizontal="true"><dc:Bounds x="20" y="46" width="1660" height="520" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_organiser_di" bpmnElement="Lane_organiser" isHorizontal="true"><dc:Bounds x="50" y="46" width="1630" height="200" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_system_di" bpmnElement="Lane_system" isHorizontal="true"><dc:Bounds x="50" y="246" width="1630" height="320" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_core_di" bpmnElement="Lane_core" isHorizontal="true"><dc:Bounds x="50" y="246" width="1630" height="200" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_notify_di" bpmnElement="Lane_notify" isHorizontal="true"><dc:Bounds x="50" y="446" width="1630" height="120" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Participant_email_di" bpmnElement="Participant_email" isHorizontal="true"><dc:Bounds x="20" y="600" width="1660" height="56" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="158" y="88" width="36" height="36" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="tOpen_di" bpmnElement="tOpen"><dc:Bounds x="254" y="68" width="124" height="76" /></bpmndi:BPMNShape>

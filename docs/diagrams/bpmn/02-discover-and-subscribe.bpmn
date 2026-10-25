@@ -14,14 +14,12 @@
         <bpmn:flowNodeRef>tSelect</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>gInterested</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tSubscribe</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>tTicket</bpmn:flowNodeRef>
       </bpmn:lane>
-      <bpmn:lane id="Lane_system" name="System">
+      <bpmn:lane id="Lane_system" name="Core API">
         <bpmn:flowNodeRef>tLoad</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tApply</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tDetails</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tSave</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>gTicket</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>end</bpmn:flowNodeRef>
       </bpmn:lane>
     </bpmn:laneSet>
@@ -76,18 +74,8 @@
       <bpmn:incoming>Flow_13</bpmn:incoming>
       <bpmn:outgoing>Flow_14</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:exclusiveGateway id="gTicket" name="Has ticket link?">
-      <bpmn:incoming>Flow_14</bpmn:incoming>
-      <bpmn:outgoing>Flow_15</bpmn:outgoing>
-      <bpmn:outgoing>Flow_16</bpmn:outgoing>
-    </bpmn:exclusiveGateway>
-    <bpmn:userTask id="tTicket" name="Buy ticket on external site">
-      <bpmn:incoming>Flow_15</bpmn:incoming>
-      <bpmn:outgoing>Flow_17</bpmn:outgoing>
-    </bpmn:userTask>
     <bpmn:endEvent id="end" name="Subscribed">
-      <bpmn:incoming>Flow_16</bpmn:incoming>
-      <bpmn:incoming>Flow_17</bpmn:incoming>
+      <bpmn:incoming>Flow_14</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="Flow_1" sourceRef="start" targetRef="tOpen" />
     <bpmn:sequenceFlow id="Flow_2" sourceRef="tOpen" targetRef="tLoad" />
@@ -102,16 +90,13 @@
     <bpmn:sequenceFlow id="Flow_11" name="Yes" sourceRef="gInterested" targetRef="tSubscribe" />
     <bpmn:sequenceFlow id="Flow_12" name="No: keep browsing" sourceRef="gInterested" targetRef="gMerge" />
     <bpmn:sequenceFlow id="Flow_13" sourceRef="tSubscribe" targetRef="tSave" />
-    <bpmn:sequenceFlow id="Flow_14" sourceRef="tSave" targetRef="gTicket" />
-    <bpmn:sequenceFlow id="Flow_15" name="Yes" sourceRef="gTicket" targetRef="tTicket" />
-    <bpmn:sequenceFlow id="Flow_16" name="No" sourceRef="gTicket" targetRef="end" />
-    <bpmn:sequenceFlow id="Flow_17" sourceRef="tTicket" targetRef="end" />
+    <bpmn:sequenceFlow id="Flow_14" sourceRef="tSave" targetRef="end" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="Diagram_02_discover_and_subscribe">
     <bpmndi:BPMNPlane id="Plane_02_discover_and_subscribe" bpmnElement="Collaboration_02_discover_and_subscribe">
-      <bpmndi:BPMNShape id="Participant_02_discover_and_subscribe_di" bpmnElement="Participant_02_discover_and_subscribe" isHorizontal="true"><dc:Bounds x="20" y="46" width="2492" height="360" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_student_di" bpmnElement="Lane_student" isHorizontal="true"><dc:Bounds x="50" y="46" width="2462" height="240" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_system_di" bpmnElement="Lane_system" isHorizontal="true"><dc:Bounds x="50" y="286" width="2462" height="120" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_02_discover_and_subscribe_di" bpmnElement="Participant_02_discover_and_subscribe" isHorizontal="true"><dc:Bounds x="20" y="46" width="2165" height="360" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_student_di" bpmnElement="Lane_student" isHorizontal="true"><dc:Bounds x="50" y="46" width="2135" height="240" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_system_di" bpmnElement="Lane_system" isHorizontal="true"><dc:Bounds x="50" y="286" width="2135" height="120" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="158" y="88" width="36" height="36" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="tOpen_di" bpmnElement="tOpen"><dc:Bounds x="274" y="68" width="124" height="76" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="tLoad_di" bpmnElement="tLoad"><dc:Bounds x="434" y="308" width="124" height="76" /></bpmndi:BPMNShape>
@@ -124,9 +109,7 @@
       <bpmndi:BPMNShape id="gInterested_di" bpmnElement="gInterested" isMarkerVisible="true"><dc:Bounds x="1591" y="81" width="50" height="50" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="tSubscribe_di" bpmnElement="tSubscribe"><dc:Bounds x="1714" y="68" width="124" height="76" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="tSave_di" bpmnElement="tSave"><dc:Bounds x="1874" y="308" width="124" height="76" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="gTicket_di" bpmnElement="gTicket" isMarkerVisible="true"><dc:Bounds x="2071" y="321" width="50" height="50" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="tTicket_di" bpmnElement="tTicket"><dc:Bounds x="2194" y="188" width="124" height="76" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="end_di" bpmnElement="end"><dc:Bounds x="2398" y="328" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="end_di" bpmnElement="end"><dc:Bounds x="2071" y="328" width="36" height="36" /></bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="194" y="106" /><di:waypoint x="274" y="106" /></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="398" y="106" /><di:waypoint x="416" y="106" /><di:waypoint x="416" y="346" /><di:waypoint x="434" y="346" /></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3"><di:waypoint x="558" y="346" /><di:waypoint x="595" y="346" /><di:waypoint x="595" y="106" /><di:waypoint x="631" y="106" /></bpmndi:BPMNEdge>
@@ -141,9 +124,6 @@
       <bpmndi:BPMNEdge id="Flow_12_di" bpmnElement="Flow_12"><di:waypoint x="1616" y="81" /><di:waypoint x="1616" y="62" /><di:waypoint x="1136" y="62" /><di:waypoint x="1136" y="81" /></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_13_di" bpmnElement="Flow_13"><di:waypoint x="1838" y="106" /><di:waypoint x="1856" y="106" /><di:waypoint x="1856" y="346" /><di:waypoint x="1874" y="346" /></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_14_di" bpmnElement="Flow_14"><di:waypoint x="1998" y="346" /><di:waypoint x="2071" y="346" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_15_di" bpmnElement="Flow_15"><di:waypoint x="2096" y="321" /><di:waypoint x="2096" y="226" /><di:waypoint x="2194" y="226" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_16_di" bpmnElement="Flow_16"><di:waypoint x="2121" y="346" /><di:waypoint x="2398" y="346" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_17_di" bpmnElement="Flow_17"><di:waypoint x="2318" y="226" /><di:waypoint x="2358" y="226" /><di:waypoint x="2358" y="346" /><di:waypoint x="2398" y="346" /></bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>

@@ -17,6 +17,8 @@ class User {
   role : Role
   organisationName : String [0..1]
   status : AccountStatus
+  arrivalDate : Date [0..1]
+  departureDate : Date [0..1]
   personalisationEnabled : Boolean
   createdAt : DateTime
 }
@@ -59,12 +61,6 @@ class Friendship {
   requestedAt : DateTime
   acceptedAt : DateTime [0..1]
 }
-class Promotion {
-  id : UUID
-  startsAt : DateTime
-  endsAt : DateTime
-  amountPaid : Decimal
-}
 class Report {
   id : UUID
   reason : ReportReason
@@ -80,11 +76,9 @@ class Interaction {
 }
 class Recommendation {
   id : UUID
-  source : RecommendationSource
   score : Double
   reason : String
   generatedAt : DateTime
-  generatedByFallback : Boolean
 }
 class AssistantConversation {
   id : UUID
@@ -139,10 +133,6 @@ package "Enumerations" {
     VIEW
     CLICK
   }
-  enum RecommendationSource {
-    FOR_YOU
-    SURPRISE_ME
-  }
   enum MessageAuthor {
     STUDENT
     ASSISTANT
@@ -154,7 +144,7 @@ package "Enumerations" {
   }
 }
 
-University "1" -- "*" User : studies at <
+University "1" -- "*" User : hosts >
 User "1" -- "*" VerificationRequest : submits >
 User "0..1" -- "*" VerificationRequest : reviews >
 User "1" -- "*" Event : organises >
@@ -164,7 +154,6 @@ User "*" -- "*" Event : subscribes to >
 (User, Event) .. Subscription
 User "requester *" -- "addressee *" User : friends with
 (User, User) .. Friendship
-Event "1" *-- "*" Promotion
 User "1" -- "*" Report : files >
 Report "*" -- "0..1" Event : targets >
 Report "*" -- "0..1" User : targets >

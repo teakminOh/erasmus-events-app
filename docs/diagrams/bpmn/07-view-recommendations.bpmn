@@ -12,7 +12,7 @@
         <bpmn:flowNodeRef>tOpen</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tHide</bpmn:flowNodeRef>
       </bpmn:lane>
-      <bpmn:lane id="Lane_system" name="System">
+      <bpmn:lane id="Lane_system" name="Core API">
         <bpmn:flowNodeRef>tForYou</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tSurprise</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>gMerge</bpmn:flowNodeRef>
@@ -29,7 +29,7 @@
       <bpmn:outgoing>Flow_2</bpmn:outgoing>
       <bpmn:outgoing>Flow_3</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:serviceTask id="tForYou" name="Load cached &apos;For you&apos; list">
+    <bpmn:serviceTask id="tForYou" name="Query &apos;For you&apos; events (no AI)">
       <bpmn:incoming>Flow_2</bpmn:incoming>
       <bpmn:outgoing>Flow_4</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -64,7 +64,7 @@
       <bpmn:incoming>Flow_11</bpmn:incoming>
       <bpmn:outgoing>Flow_12</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:endEvent id="end" name="Feedback used in next run">
+    <bpmn:endEvent id="end" name="Feedback used next time">
       <bpmn:incoming>Flow_12</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="Flow_1" sourceRef="start" targetRef="gTab" />

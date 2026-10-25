@@ -16,7 +16,7 @@
         <bpmn:flowNodeRef>tClick</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tInterests</bpmn:flowNodeRef>
       </bpmn:lane>
-      <bpmn:lane id="Lane_system" name="System">
+      <bpmn:lane id="Lane_system" name="Core API">
         <bpmn:flowNodeRef>tDomain</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>gDomain</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>tSend</bpmn:flowNodeRef>

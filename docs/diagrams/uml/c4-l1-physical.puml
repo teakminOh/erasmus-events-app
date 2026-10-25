@@ -4,13 +4,11 @@ title Physical View – Level 1 (C4: System Context)
 left to right direction
 
 node "Student's device\n(desktop / mobile)" as DEV <<device>>
-node "Student Events App\n(cloud)" as APP <<system>>
+node "Erasmus Events App\n(cloud)" as APP <<system>>
 node "AI provider" as AI <<external system>>
 node "Email service" as MAIL <<external system>>
-node "Payment provider" as PAY <<external system>>
 
 DEV -- APP : HTTPS
 APP -- AI : HTTPS
 APP -- MAIL : HTTPS
-APP -- PAY : HTTPS\n(post-MVP)
 @enduml

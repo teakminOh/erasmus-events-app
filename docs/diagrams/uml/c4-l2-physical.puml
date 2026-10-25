@@ -13,12 +13,20 @@ node "Vercel" as VERCEL <<cloud platform>> {
 
 node "Container host\n(e.g. Render / Railway)" as HOST <<cloud platform>> {
   node "Docker" as DOCKER <<execution environment>> {
-    artifact "backend image\n(REST API + AI module\n+ recommendation job)" as BEA
+    artifact "core-api image\n(REST API)" as BEA
   }
 }
 
 node "Supabase" as SUPA <<cloud platform>> {
-  database "PostgreSQL\n+ pgvector" as DB
+  database "PostgreSQL + pgvector\n(schemas: core, ai)" as DB
+  node "pg_cron + pg_net" as CRON <<scheduler>>
+  node "Edge Functions\n(Deno)" as EF <<execution environment>> {
+    artifact "assistant" as F1
+    artifact "surprise-me" as F2
+    artifact "notify-subscribers" as F3
+    artifact "ai-cleanup" as F4
+    artifact "expire-accounts" as F5
+  }
   node "Storage" as STO <<storage>> {
     folder "id-cards\n(private)" as B1
     folder "event-images\n(public)" as B2
@@ -27,7 +35,6 @@ node "Supabase" as SUPA <<cloud platform>> {
 
 node "AI provider" as AI <<external system>>
 node "Email service" as MAIL <<external system>>
-node "Payment provider" as PAY <<external system>>
 node "GitHub" as GH <<cloud platform>> {
   node "GitHub Actions\n(CI/CD)" as CI <<execution environment>>
 }
@@ -35,11 +42,16 @@ node "GitHub" as GH <<cloud platform>> {
 BR -- FEA : HTTPS\n(loads app)
 BR -- BEA : HTTPS / JSON
 BR -- STO : HTTPS\n(signed URLs)
-BEA -- DB : TLS / SQL
+BEA -- DB : TLS / SQL\n(core_api role)
 BEA -- STO : HTTPS
-BEA -- AI : HTTPS
-BEA -- MAIL : HTTPS
-BEA -- PAY : HTTPS\n(post-MVP)
+BEA -- EF : HTTPS\n(assistant, internal API)
+BEA -- MAIL : HTTPS\n(verification email)
+CRON -- EF : HTTPS\n(scheduled calls)
+EF -- DB : TLS / SQL\n(one role per function)
+EF -- AI : HTTPS
+EF -- MAIL : HTTPS
 CI ..> FEA : <<deploy>>
 CI ..> BEA : <<deploy>>
+CI ..> EF : <<deploy>>\n(changed functions)
+CI ..> DB : <<migrate>>
 @enduml

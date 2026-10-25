@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_10_expire_accounts" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_10_expire_accounts">
+    <bpmn:participant id="Participant_10_expire_accounts" name="Student Events App" processRef="Process_10_expire_accounts" />
+    <bpmn:participant id="Participant_email" name="Email service" />
+    <bpmn:messageFlow id="MessageFlow_1" name="Reminder with the deletion date" sourceRef="tSend" targetRef="Participant_email" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_10_expire_accounts" name="BPMN 10 – Expire accounts after the mobility period" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_10_expire_accounts">
+      <bpmn:lane id="Lane_job" name="expire-accounts (Edge Function)">
+        <bpmn:flowNodeRef>start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tFindRem</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gRem</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tSend</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gM1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tFindExp</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gExp</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gM2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>end</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_core" name="Core API">
+        <bpmn:flowNodeRef>tAnon</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tDelete</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tCancel</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="start" name="Every night">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerDef_start" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="tFindRem" name="Find accounts that expire in 7 days">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="gRem" name="Any found?">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="tSend" name="Send reminder email">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="gM1">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="tFindExp" name="Find accounts 30 days past the departure date">
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="gExp" name="Any found?">
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="tAnon" name="Anonymise name, email and mobility dates">
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="tDelete" name="Delete personal data and queue AI clean-up">
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+      <bpmn:outgoing>Flow_11</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="tCancel" name="Cancel their events and notify subscribers">
+      <bpmn:incoming>Flow_11</bpmn:incoming>
+      <bpmn:outgoing>Flow_12</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="gM2">
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+      <bpmn:incoming>Flow_12</bpmn:incoming>
+      <bpmn:outgoing>Flow_13</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="end" name="Accounts expired">
+      <bpmn:incoming>Flow_13</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="start" targetRef="tFindRem" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="tFindRem" targetRef="gRem" />
+    <bpmn:sequenceFlow id="Flow_3" name="Yes" sourceRef="gRem" targetRef="tSend" />
+    <bpmn:sequenceFlow id="Flow_4" name="No" sourceRef="gRem" targetRef="gM1" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="tSend" targetRef="gM1" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="gM1" targetRef="tFindExp" />
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="tFindExp" targetRef="gExp" />
+    <bpmn:sequenceFlow id="Flow_8" name="Yes" sourceRef="gExp" targetRef="tAnon" />
+    <bpmn:sequenceFlow id="Flow_9" name="No" sourceRef="gExp" targetRef="gM2" />
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="tAnon" targetRef="tDelete" />
+    <bpmn:sequenceFlow id="Flow_11" sourceRef="tDelete" targetRef="tCancel" />
+    <bpmn:sequenceFlow id="Flow_12" sourceRef="tCancel" targetRef="gM2" />
+    <bpmn:sequenceFlow id="Flow_13" sourceRef="gM2" targetRef="end" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_10_expire_accounts">
+    <bpmndi:BPMNPlane id="Plane_10_expire_accounts" bpmnElement="Collaboration_10_expire_accounts">
+      <bpmndi:BPMNShape id="Participant_10_expire_accounts_di" bpmnElement="Participant_10_expire_accounts" isHorizontal="true"><dc:Bounds x="20" y="158" width="1970" height="380" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_job_di" bpmnElement="Lane_job" isHorizontal="true"><dc:Bounds x="50" y="158" width="1940" height="240" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_core_di" bpmnElement="Lane_core" isHorizontal="true"><dc:Bounds x="50" y="398" width="1940" height="140" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_email_di" bpmnElement="Participant_email" isHorizontal="true"><dc:Bounds x="20" y="46" width="1970" height="56" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="158" y="200" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tFindRem_di" bpmnElement="tFindRem"><dc:Bounds x="274" y="180" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gRem_di" bpmnElement="gRem" isMarkerVisible="true"><dc:Bounds x="471" y="193" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tSend_di" bpmnElement="tSend"><dc:Bounds x="594" y="180" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gM1_di" bpmnElement="gM1" isMarkerVisible="true"><dc:Bounds x="791" y="193" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tFindExp_di" bpmnElement="tFindExp"><dc:Bounds x="914" y="180" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gExp_di" bpmnElement="gExp" isMarkerVisible="true"><dc:Bounds x="1111" y="193" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tAnon_di" bpmnElement="tAnon"><dc:Bounds x="1234" y="430" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tDelete_di" bpmnElement="tDelete"><dc:Bounds x="1394" y="430" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tCancel_di" bpmnElement="tCancel"><dc:Bounds x="1554" y="430" width="124" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gM2_di" bpmnElement="gM2" isMarkerVisible="true"><dc:Bounds x="1751" y="193" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="end_di" bpmnElement="end"><dc:Bounds x="1874" y="200" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="194" y="218" /><di:waypoint x="274" y="218" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="398" y="218" /><di:waypoint x="471" y="218" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3"><di:waypoint x="521" y="218" /><di:waypoint x="594" y="218" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4"><di:waypoint x="496" y="243" /><di:waypoint x="496" y="338" /><di:waypoint x="816" y="338" /><di:waypoint x="816" y="243" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5"><di:waypoint x="718" y="218" /><di:waypoint x="791" y="218" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6"><di:waypoint x="841" y="218" /><di:waypoint x="914" y="218" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7"><di:waypoint x="1038" y="218" /><di:waypoint x="1111" y="218" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8"><di:waypoint x="1161" y="218" /><di:waypoint x="1296" y="218" /><di:waypoint x="1296" y="430" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9"><di:waypoint x="1136" y="193" /><di:waypoint x="1136" y="168" /><di:waypoint x="1776" y="168" /><di:waypoint x="1776" y="193" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10"><di:waypoint x="1358" y="468" /><di:waypoint x="1394" y="468" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11"><di:waypoint x="1518" y="468" /><di:waypoint x="1554" y="468" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_12_di" bpmnElement="Flow_12"><di:waypoint x="1678" y="468" /><di:waypoint x="1776" y="468" /><di:waypoint x="1776" y="243" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_13_di" bpmnElement="Flow_13"><di:waypoint x="1801" y="218" /><di:waypoint x="1874" y="218" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MessageFlow_1_di" bpmnElement="MessageFlow_1"><di:waypoint x="656" y="180" /><di:waypoint x="656" y="102" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
