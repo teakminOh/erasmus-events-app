@@ -69,15 +69,11 @@ class Report {
   createdAt : DateTime
   decidedAt : DateTime [0..1]
 }
-class Interaction {
-  id : UUID
-  type : InteractionType
-  occurredAt : DateTime
-}
 class Recommendation {
   id : UUID
   score : Double
   reason : String
+  fallback : Boolean
   generatedAt : DateTime
 }
 class AssistantConversation {
@@ -129,10 +125,6 @@ package "Enumerations" {
     DISMISSED
     ACTION_TAKEN
   }
-  enum InteractionType {
-    VIEW
-    CLICK
-  }
   enum MessageAuthor {
     STUDENT
     ASSISTANT
@@ -160,8 +152,6 @@ Report "*" -- "0..1" User : targets >
 User "0..1" -- "*" Report : reviews >
 User "*" -- "*" Event : hides >
 User "*" -- "*" Category : interested in >
-User "1" -- "*" Interaction : performs >
-Interaction "*" -- "1" Event : on >
 User "1" -- "*" Recommendation : receives >
 Recommendation "*" -- "1" Event : recommends >
 User "1" *-- "*" AssistantConversation

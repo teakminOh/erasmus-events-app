@@ -1,0 +1,54 @@
+@startuml c4-l2-physical
+!include _style.iuml
+title Physical View – Level 2 (C4: Containers)
+left to right direction
+
+node "Student's device" as DEV <<device>> {
+  node "Web browser" as BR <<execution environment>>
+}
+
+node "Vercel" as VERCEL <<cloud platform>> {
+  artifact "frontend\n(static web build)" as FEA
+}
+
+node "Supabase" as SUPA <<cloud platform>> {
+  node "PostgreSQL" as PG <<execution environment>> {
+    database "data + RLS\n+ pgvector" as DB
+    artifact "pgmq queues" as Q
+    artifact "pg_cron jobs" as CRON
+  }
+  node "Auth" as AUTH <<service>>
+  node "Data API\n(PostgREST)" as REST <<service>>
+  node "Storage" as STO <<storage>> {
+    folder "event-images\n(public read)" as B1
+  }
+  node "Edge Runtime (Deno)" as EDGE <<execution environment>> {
+    artifact "assistant" as F1
+    artifact "notify-subscribers" as F2
+    artifact "enrich-event" as F3
+    artifact "generate-recommendations" as F4
+    artifact "expire-accounts" as F5
+  }
+}
+
+node "AI provider" as AI <<external system>>
+node "Email service" as MAIL <<external system>>
+node "GitHub" as GH <<cloud platform>> {
+  node "GitHub Actions\n(CI/CD)" as CI <<execution environment>>
+}
+
+BR -- FEA : HTTPS\n(loads app)
+BR -- AUTH : HTTPS
+BR -- REST : HTTPS / JSON
+BR -- STO : HTTPS
+BR -- F1 : HTTPS / JSON
+REST -- DB : SQL
+CRON ..> EDGE : HTTPS (pg_net)
+EDGE -- DB : TLS / SQL
+EDGE -- AI : HTTPS
+EDGE -- MAIL : HTTPS
+AUTH -- MAIL : SMTP
+CI ..> FEA : <<deploy>>
+CI ..> EDGE : <<deploy>>\n(per function)
+CI ..> PG : <<migrate>>
+@enduml

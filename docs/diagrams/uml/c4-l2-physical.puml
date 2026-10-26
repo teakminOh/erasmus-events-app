@@ -2,56 +2,28 @@
 !include _style.iuml
 title Physical View – Level 2 (C4: Containers)
 left to right direction
-
-node "Student's device" as DEV <<device>> {
-  node "Web browser" as BR <<execution environment>>
-}
+skinparam nodesep 70
 
 node "Vercel" as VERCEL <<cloud platform>> {
-  artifact "frontend\n(static SPA build)" as FEA
+  artifact "Frontend" as FE
 }
-
-node "Container host\n(e.g. Render / Railway)" as HOST <<cloud platform>> {
-  node "Docker" as DOCKER <<execution environment>> {
-    artifact "core-api image\n(REST API)" as BEA
-  }
+node "Container host" as HOST <<cloud platform>> {
+  artifact "Core API" as CORE
 }
-
 node "Supabase" as SUPA <<cloud platform>> {
-  database "PostgreSQL + pgvector\n(schemas: core, ai)" as DB
-  node "pg_cron + pg_net" as CRON <<scheduler>>
-  node "Edge Functions\n(Deno)" as EF <<execution environment>> {
-    artifact "assistant" as F1
-    artifact "surprise-me" as F2
-    artifact "notify-subscribers" as F3
-    artifact "ai-cleanup" as F4
-    artifact "expire-accounts" as F5
-  }
-  node "Storage" as STO <<storage>> {
-    folder "id-cards\n(private)" as B1
-    folder "event-images\n(public)" as B2
-  }
+  artifact "AI & Jobs" as JOBS
+  database "Database" as DB
+  artifact "File Storage" as FS
 }
-
-node "AI provider" as AI <<external system>>
 node "Email service" as MAIL <<external system>>
-node "GitHub" as GH <<cloud platform>> {
-  node "GitHub Actions\n(CI/CD)" as CI <<execution environment>>
-}
-
-BR -- FEA : HTTPS\n(loads app)
-BR -- BEA : HTTPS / JSON
-BR -- STO : HTTPS\n(signed URLs)
-BEA -- DB : TLS / SQL\n(core_api role)
-BEA -- STO : HTTPS
-BEA -- EF : HTTPS\n(assistant, internal API)
-BEA -- MAIL : HTTPS\n(verification email)
-CRON -- EF : HTTPS\n(scheduled calls)
-EF -- DB : TLS / SQL\n(one role per function)
-EF -- AI : HTTPS
-EF -- MAIL : HTTPS
-CI ..> FEA : <<deploy>>
-CI ..> BEA : <<deploy>>
-CI ..> EF : <<deploy>>\n(changed functions)
-CI ..> DB : <<migrate>>
+node "AI provider" as AI <<external system>>
+FE -- CORE : HTTPS
+FE -- FS : HTTPS
+CORE -- JOBS : HTTPS
+CORE -- DB : TLS / SQL
+CORE -- FS : HTTPS
+JOBS -[norank]- DB : TLS / SQL
+JOBS -[norank]- MAIL : HTTPS
+JOBS -- AI : HTTPS
+CORE -- MAIL : HTTPS
 @enduml

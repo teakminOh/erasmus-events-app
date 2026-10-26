@@ -4,7 +4,7 @@
 
 | Feature | What the AI does | Input data | Runs in |
 |---|---|---|---|
-| **"Surprise me"** (AI1) | Picks 3–5 events from categories the student hasn't explored but that relate to their profile (e.g. a student who likes hiking gets a surf day or a city rally), each with a one-line reason. | Interest categories, subscriptions, "not interested" feedback, departure date, and the events from unexplored categories | `surprise-me` Edge Function (every 3 h) |
+| **"Surprise me"** (AI1) | Picks 3–5 events from categories the student hasn't explored (or explored least) but that relate to their profile (e.g. a student who likes hiking gets a surf day or a city rally), each with a one-line reason. | Interest categories, subscriptions, "not interested" feedback, departure date, and the events from the least-explored categories | `surprise-me` Edge Function (every 3 h) |
 | **Event assistant** (AI2) | Answers natural-language questions about events. The backend sends it all active events, and the AI filters them by the question, writes an answer using only those events and returns the matching ones, which are shown as event cards. | The question, plus the details of all active events (title, description, date, place, category, price, ticket link) | `assistant` Edge Function, called by the Core API (while the student waits) |
 | **Event enrichment** | Creates the embedding of a newly published event, used by "Surprise me" to find related events. | Published event data | `surprise-me` Edge Function, on its next run after the event is published or changed |
 
@@ -33,14 +33,14 @@
 
 | Feature | Offline evaluation (before release) | Online evaluation (after release) |
 |---|---|---|
-| **Surprise me** | Check that ≥ 80 % of suggested events are from categories the user hasn't subscribed to, and that a team review rates them as plausible matches. | Click and subscription rate; how many students subscribe to a new category afterwards. |
+| **Surprise me** | Check that ≥ 80 % of suggested events are from categories the user hasn't subscribed to (or, for students who have tried every category, from their least-subscribed ones), and that a team review rates them as plausible matches. | Click and subscription rate; how many students subscribe to a new category afterwards. |
 | **Chatbot** | A test set of ~50 questions with known correct answers (including questions with no matching event). Measure answer correctness, groundedness (0 invented events, dates or places), and correct "no results" answers. | Thumbs up/down rate, share of conversations that end with opening an event, reported answers. |
 
 The AI features are released only if they beat or match the non-AI baseline offline and score 0 invented events on the chatbot test set.
 
 ## Baseline and fallback strategy
 
-- **Baseline for comparison:** "For you" (F19) is the non-AI baseline. It ranks by matching interest categories, then number of friends going, then number of students going, then soonest date, and excludes events after the departure date. "Surprise me" is compared with random upcoming events from categories the student hasn't explored, and the assistant with the normal search and filters.
+- **Baseline for comparison:** "For you" (F19) is the non-AI baseline. It ranks by matching interest categories, then number of friends going, then number of students going, then soonest date, and excludes events after the departure date. "Surprise me" is compared with random upcoming events from categories the student hasn't explored (or explored least), and the assistant with the normal search and filters.
 - **Fallback when the AI fails** (error, timeout or exhausted quota):
   - **Chatbot** → the message *"It was not possible to retrieve the events"*. The student can still use the feed and filters.
   - **Event enrichment** → the job is retried later; until then the event is found by text search and by category.

@@ -1,0 +1,73 @@
+@startuml c4-l2-logical
+!include _style.iuml
+title Logical View – Level 2 (C4: Containers)
+left to right direction
+
+actor "Student / Organiser /\nModerator" as U
+
+component "Erasmus Events App" as APP <<system>> {
+  portin "UI" as pUI
+  component "Frontend\n(responsive web app)" as FE <<container>>
+
+  interface "Auth API" as iAuth
+  interface "Data API\n(PostgREST + RLS)" as iData
+  interface "Storage API" as iSto
+  interface "Assistant API" as iAsst
+
+  component "Auth" as AUTH <<container>>
+  component "Database\n(PostgreSQL + pgvector,\nRLS, triggers)" as DB <<container>>
+  component "Queues (pgmq)\nnotifications,\nevent-enrichment" as Q <<container>>
+  component "Cron (pg_cron)" as CRON <<container>>
+  component "Storage\n(event images)" as FS <<container>>
+
+  component "assistant" as F1 <<edge function>>
+  component "notify-subscribers" as F2 <<edge function>>
+  component "enrich-event" as F3 <<edge function>>
+  component "generate-recommendations" as F4 <<edge function>>
+  component "expire-accounts" as F5 <<edge function>>
+
+  portout "AI" as pAI
+  portout "Email" as pMail
+}
+
+interface "AI API" as iAI
+interface "Email API" as iMail
+component "AI provider (LLM)" as AI <<external system>>
+component "Email service" as MAIL <<external system>>
+
+U --( pUI
+pUI -- FE
+
+FE --( iAuth
+FE --( iData
+FE --( iSto
+FE --( iAsst
+iAuth -- AUTH
+iData -- DB
+iSto -- FS
+iAsst -- F1
+
+DB ..> Q : trigger enqueues\n(same transaction)
+CRON ..> F2 : every minute
+CRON ..> F3 : every minute
+CRON ..> F4 : every 3 h
+CRON ..> F5 : nightly
+F2 ..> Q : read / delete
+F3 ..> Q : read / delete
+
+F1 --> DB
+F3 --> DB
+F4 --> DB
+F5 --> DB
+
+F1 -- pAI
+F3 -- pAI
+F4 -- pAI
+F2 -- pMail
+F5 -- pMail
+AUTH -- pMail
+pAI --( iAI
+pMail --( iMail
+iAI -- AI
+iMail -- MAIL
+@enduml

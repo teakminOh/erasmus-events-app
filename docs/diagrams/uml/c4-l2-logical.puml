@@ -5,19 +5,19 @@ left to right direction
 
 component "Erasmus Events App" as APP <<system>> {
   portin "UI" as pUI
-  component "Frontend\n(Web SPA)" as FE <<container>>
+  component "Frontend" as FE <<container>>
   interface "Events REST API" as iREST
-  component "Core API\n(auth, events, subscriptions,\nfriends, moderation, For you)" as CORE <<container>>
+  component "Core API" as CORE <<container>>
   interface "Assistant API" as iASSIST
   interface "Internal API\n(expire account)" as iINT
-  component "AI & Jobs\n(Edge Functions: assistant,\nsurprise-me, notify-subscribers,\nai-cleanup, expire-accounts)" as JOBS <<container>>
+  component "AI & Jobs" as JOBS <<container>>
   interface "core schema" as iCORE
   interface "Outbox + read-only views\n(contract)" as iCONTRACT
   interface "ai schema" as iAIDB
-  component "Database\n(PostgreSQL: core + ai schemas)" as DB <<container>>
+  component "Database" as DB <<container>>
   interface "Scheduler\n(pg_cron)" as iCRON
   interface "Storage API" as iSTO
-  component "File Storage\n(ID cards, event images)" as FS <<container>>
+  component "File Storage" as FS <<container>>
   portout "AI" as pAI
   portout "Email" as pMail
 }

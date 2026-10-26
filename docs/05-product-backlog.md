@@ -106,7 +106,7 @@ Given / When / Then criteria for the *Must* features. Each story must also meet 
 ### AI1 – "Surprise me" tab
 
 - **Given** a student, **when** they open "Surprise me", **then** 3–5 upcoming events are shown, each with a reason, read from the picks stored by the background job without waiting for the AI.
-- **Given** a picked event, **then** it is from a category the student is not interested in and has never subscribed to (business rule 13 in [07-technical-design.md](07-technical-design.md#main-business-rules)).
+- **Given** a picked event, **then** it is from a category the student is not interested in and has never subscribed to or, if there is none, from the categories they have subscribed to least (business rule 13 in [07-technical-design.md](07-technical-design.md#main-business-rules)).
 - **Given** an event after the student's departure date, cancelled, reported, or hidden by the student, **then** it is never picked.
 - **Given** the background job runs, **then** only anonymised data is sent to the AI provider.
 

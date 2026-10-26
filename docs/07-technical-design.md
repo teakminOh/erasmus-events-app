@@ -2,15 +2,6 @@
 
 ## Architecture (C4 levels in UML)
 
-The architecture follows the **C4 model** levels, drawn with **UML** notation:
-
-| C4 level | Logical view (UML component diagram) | Physical view (UML deployment diagram) |
-|---|---|---|
-| **Level 1 – System Context** | The system as one component, with its actors and external systems | The system as one node, with the devices and external nodes it connects to |
-| **Level 2 – Containers** | The system opened into its containers (Frontend, Backend, Database, File Storage) and their interfaces | Where each container is deployed |
-
-UML component notation: a **lollipop** (circle) is an interface the component **provides**. A **socket** (half-circle) is an interface the component **requires**. A small square on the system border is a **port**.
-
 ### Logical view – Level 1 (System Context)
 
 ![Logical view level 1](diagrams/uml/c4-l1-logical.svg)
@@ -19,16 +10,18 @@ UML component notation: a **lollipop** (circle) is an interface the component **
 
 ![Logical view level 2](diagrams/uml/c4-l2-logical.svg)
 
-- The **Frontend** only requires the backend's **Events REST API**. It never calls the AI, email or payment providers.
-- The **Backend** is the only container that talks to external systems, through the system's ports. It applies the Responsible AI controls (anonymisation, grounding, rate limiting, fallback).
+- The **Frontend** requires the **Core API**'s **Events REST API** and the **Storage API** (only with signed URLs issued by the Core API). It never calls the AI or email providers, or the Edge Functions.
+- The backend is split into **two independently deployable components**: the **Core API** (Docker container) and **AI & Jobs** (Supabase Edge Functions). Only these two talk to external systems, through the system's ports. The reasons for the split are in [Backend architecture](#backend-architecture).
+- The Responsible AI controls are shared: the Core API **rate-limits** assistant requests, and AI & Jobs **removes personal data**, **grounds** the AI in the app's active events and **falls back** to non-AI behaviour.
 
 **Responsibilities**
 
 | Component | Responsibilities |
 |---|---|
-| **Frontend** | Screens for the three feeds, event details, the assistant chat, profile/friends, event creation, and the moderator queues. Talks only to the backend. |
-| **Backend** | Authentication and roles, business rules (see [Main business rules](#main-business-rules)), event CRUD, subscriptions, friends, reports and verification. Builds the three feeds. The **AI module** searches events, calls the AI provider, removes personal data before each call, rate-limits requests and falls back to non-AI behaviour when the provider fails. Sends emails. |
-| **Database** | All domain data (see [Data model](#data-model-uml-class-diagram)). The `pgvector` extension stores event embeddings for recommendations and chatbot search. |
+| **Frontend** | Screens for the feeds, event details (with the going count), the assistant chat, profile/friends, event creation, and the moderator queues. Talks to the Core API, and to File Storage through signed URLs. |
+| **Core API** | Authentication and roles, business rules (see [Main business rules](#main-business-rules)), event CRUD, subscriptions, friends, reports and verification. Builds the Events and "For you" feeds (database queries, no AI) and reads the stored "Surprise me" picks. Issues signed Storage URLs. Sends the sign-up verification email. Writes the **outbox** rows that start the asynchronous work. |
+| **AI & Jobs** | Five Edge Functions: `assistant` (chatbot, AI2), `surprise-me` (BPMN 6), `notify-subscribers` (BPMN 9), `ai-cleanup` (deletes AI data when a user deletes their account or clears their history) and `expire-accounts` (BPMN 10). It is the **only component that holds the AI key**. |
+| **Database** | One PostgreSQL with **two schemas**: `core` (owned by the Core API) and `ai` (owned by AI & Jobs). See [Data ownership](#responsibilities-and-data-ownership). |
 | **File Storage** | ID card images (private, deleted after the decision) and event images (public). |
 
 ### Physical view – Level 1 (System Context)
@@ -42,16 +35,98 @@ UML component notation: a **lollipop** (circle) is an interface the component **
 | Node | Hosts |
 |---|---|
 | **Vercel** | Static build of the frontend |
-| **Container host** (e.g. Render / Railway) | Backend Docker image: REST API, AI module, the recommendation job (BPMN 6) and the notification job (BPMN 9) in [04-product-vision.md](04-product-vision.md) |
-| **Supabase** | PostgreSQL + pgvector, and Storage buckets (`id-cards` private, `event-images` public) |
-| **GitHub Actions** | CI/CD: builds, tests and deploys the frontend and backend on every merge into `main` |
+| **Container host** (e.g. Render / Railway) | `core-api` Docker image (REST API) |
+| **Supabase** | PostgreSQL + pgvector (schemas `core` and `ai`), Storage buckets (`id-cards` private, `event-images` public), **pg_cron + pg_net** (scheduler), and the **Edge Functions** runtime with the five AI & Jobs functions (BPMN 6, 9 and 10 in [04-product-vision.md](04-product-vision.md)), each deployed on its own |
+| **GitHub Actions** | CI/CD: on every merge into `main`, builds and tests everything, applies database migrations, then deploys the frontend, the Core API image and the Edge Functions that changed |
 
 **Deployment notes**
 
-- **Only the backend holds secrets** (database credentials, AI key, email key), as environment variables on the container host.
-- The browser uploads and downloads files **directly** from Supabase Storage, but only with a **short-lived signed URL** issued by the backend after it checks permissions.
-- **"For you" and "Surprise me"** are computed by the backend in a **background job** (e.g. every few hours, and when a new event is published) and cached in the database. Opening a feed therefore doesn't wait for the AI. The chatbot is the only feature that calls the AI provider while the student waits.
+- **Secrets are split by component.** The Core API holds its database role, the Storage key, the email key (verification email) and the internal-call secret. The Edge Functions hold the AI key, the email key and their own database roles. **The AI key never reaches the Core API.**
+- The browser uploads and downloads files **directly** from Supabase Storage, but only with a **short-lived signed URL** issued by the Core API after it checks permissions.
+- **"For you"** is a normal database query run by the Core API when the student opens it, with no AI.
+- **"Surprise me"** is computed by `surprise-me` in the **background** (every 3 hours) and stored in the `ai` schema. Opening it therefore doesn't wait for the AI. The chatbot is the only feature that calls the AI provider while the student waits.
 - Every connection uses HTTPS/TLS.
+
+---
+
+## Backend architecture
+
+
+### Components and boundaries
+
+| Component | Runtime | Deployed with | Responsibility | Triggered by |
+|---|---|---|---|---|
+| **Core API** | Docker container (Render / Railway) | GitHub Actions → container host | Everything the user waits for that needs no AI: auth, roles, events, subscriptions, friends, reports, verification, "For you", signed URLs | Frontend (REST) |
+| `assistant` | Edge Function, **synchronous** | `supabase functions deploy assistant` | AI2 chatbot: takes the question and the active events, calls the AI, stores the conversation, returns the answer and event ids | Core API |
+| `surprise-me` | Edge Function, **scheduled** | `supabase functions deploy surprise-me` | BPMN 6: creates embeddings for new or changed events and recomputes "Surprise me" picks for active students | pg_cron, every 3 hours |
+| `notify-subscribers` | Edge Function, **asynchronous** | `supabase functions deploy notify-subscribers` | BPMN 9: sends one email per `EVENT_CHANGED` / `EVENT_CANCELLED` outbox row | pg_cron, every minute |
+| `ai-cleanup` | Edge Function, **asynchronous** | `supabase functions deploy ai-cleanup` | Deletes a user's recommendations and assistant conversations on `USER_DELETED` / `USER_HISTORY_CLEARED` outbox rows, and conversations older than 6 months (rule 17) | pg_cron, every minute |
+| `expire-accounts` | Edge Function, **scheduled** | `supabase functions deploy expire-accounts` | BPMN 10: sends the 7-day reminder and asks the Core API to delete expired accounts (rule 19) | pg_cron, every night |
+
+**Why the boundary is between Core API and AI & Jobs:**
+
+- **Different runtime profiles.** The Core API answers short requests. The functions make slow, unreliable calls to the AI and email providers, or run batch work. If the two shared a process, a slow AI provider or a long batch could use up the threads the API needs.
+- **Different reasons to change.** Prompts, the AI model, embeddings and email templates change often during Sprint 3. Business rules change rarely. With the split, a prompt change redeploys only `assistant` or `surprise-me`.
+- **Different secrets.** Only the functions have the AI key, so a vulnerability in the public-facing API cannot leak it.
+- **Different failure domains.** If the AI provider or a function fails, students can still browse, filter, subscribe and organise (see [Failure handling](#failure-handling)).
+
+**Why not more services:** the Core API is not split further. Events, subscriptions, friends and moderation are small, tightly related and often change together in one transaction (for example, cancelling an event and queueing its notifications). Splitting them would add network calls and distributed transactions for no benefit at this size.
+
+### Responsibilities and data ownership
+
+Each schema has **one owner** that writes it. The other component can only read it through **read-only views**, or write through the **outbox contract**. These rules are **enforced by PostgreSQL roles**, not by convention: each component connects with its own role, and each Edge Function has its own role with only the grants in its row.
+
+| Data | Owner (writes) | Other access |
+|---|---|---|
+| `core.*`: users, universities, categories, events, subscriptions, friendships, reports, verification requests, hidden events | **Core API** (`core_api` role) | None directly |
+| `core.v_active_events` (view): published, not ended, no open report | Core API | `assistant`, `surprise-me`: `SELECT` |
+| `core.v_student_profile` (view): anonymised profile (user id, interests, subscribed categories, hidden events, departure date, personalisation flag). No name or email. | Core API | `surprise-me`: `SELECT` |
+| `core.outbox` (contract table) | Core API inserts rows | Functions: `SELECT`, and `UPDATE` only on `status`, `attempts`, `processed_at` |
+| `ai.event_embeddings` | `surprise-me` | – |
+| `ai.recommendations` | `surprise-me` | Core API: `SELECT` (to serve "Surprise me") |
+| `ai.assistant_conversations`, `ai.assistant_messages` | `assistant`; `ai-cleanup` deletes | Core API: `SELECT` (to show history) |
+| `ai.expiry_reminders` (who was reminded, when) | `expire-accounts` | – |
+
+`notify-subscribers` and `expire-accounts` also read email addresses through a narrow view, `core.v_email_recipient(user_id, email, name)`, only when they send an email. Outbox rows never store them.
+
+### Synchronous and asynchronous communication
+
+| From → To | Style | Why |
+|---|---|---|
+| Frontend → Core API | **Synchronous** (HTTPS/JSON) | The user is waiting. |
+| Core API → `assistant` | **Synchronous** (HTTPS, internal secret, **10 s timeout**) | The student is waiting for the answer. The Core API authenticates the student and rate-limits first, then sends only the user id and the question. |
+| `expire-accounts` → Core API `POST /internal/accounts/{id}/expire` | **Synchronous** (HTTPS, internal secret) | Deleting an account (rule 18) changes `core` data and cancels events, which are Core API rules. The function calls them instead of copying them. The endpoint is idempotent. |
+| Core API → functions via `core.outbox` | **Asynchronous** (transactional outbox, polled by pg_cron) | Slow external calls (email) and cross-schema clean-ups must not make the user wait, and must survive failures. |
+| pg_cron → `surprise-me`, `expire-accounts` | **Asynchronous** (schedule) | Batch work over all students. |
+
+Outbox rows are small and **versioned**, for example `{ "v": 1, "type": "EVENT_CHANGED", "eventId": …, "userId": …, "change": "TIME" }`. Each `type` has exactly one consumer.
+
+### Coupling and cohesion
+
+- **High cohesion:** the Core API holds all business rules that change data in the user's request. Each function does one job and depends on one external system (`notify-subscribers` → email, `assistant` and `surprise-me` → AI).
+- **Loose coupling:** functions never call each other. They depend on the Core API only through three **explicit contracts**: the read-only views, the outbox table and the internal expire endpoint. The Core API depends on the functions only through the `assistant` endpoint, and it has a fallback for it.
+- **Known coupling – the shared PostgreSQL:** both components use the same database instance. We accept this because the domain is small and relational, and it lets the event change and its outbox rows be saved in one transaction. It is kept under control by separate schemas, one role per component with minimal grants, views as the only read path into `core`, and migrations reviewed in pull requests (CODEOWNERS per schema).
+- **Coupling to Supabase:** Edge Functions and pg_cron are Supabase features. The functions are plain TypeScript with no framework, so they could run as a small container if needed. Everything else is standard PostgreSQL.
+
+### Deployment implications
+
+- **Independent deployment:** the Core API image and each Edge Function have their own CI job and are deployed only when their folder changes. Redeploying `assistant` doesn't touch the Core API or the other functions.
+- **Database first, backwards-compatible:** migrations run before the components are deployed. They must not break the version that is still running: add a column or view first, use it in the next deploy, and remove old ones in a later release. Views and the outbox are versioned contracts (`v` field), so a function that wasn't redeployed keeps working.
+- **Environments:** one Supabase project and one Core API service for **test** and for **production**, and Vercel preview deployments for every pull request.
+- **Limits to plan for:** Edge Functions have execution-time limits and cold starts. `surprise-me` therefore processes students in batches (a cursor in `ai.job_runs`) across several calls, and `assistant` is kept small so its cold start fits inside the 10 s timeout.
+- **Rollback:** each component is rolled back on its own by redeploying the previous image or function version from Git.
+
+### Failure handling
+
+| Failure | What happens |
+|---|---|
+| **AI provider down or slow** | `assistant`: the Core API stops waiting after 10 s and shows *"It was not possible to retrieve the events"* (BPMN 8); the feed and filters keep working. `surprise-me`: keeps the last stored picks, or uses a rule-based pick marked as fallback ([06-responsible-ai.md](06-responsible-ai.md)). |
+| **`assistant` function down** | Same as above: the Core API timeout and fallback apply. The rest of the app is not affected. |
+| **Email service down** | Outbox rows stay `PENDING` and are retried on the next run. After 3 failed attempts they are marked `FAILED` and logged. |
+| **A function crashes mid-batch** | A row is marked processed only **after** its work succeeds, so unprocessed rows are retried. Work is **idempotent**: emails are keyed by outbox row id, recomputing picks or embeddings overwrites the old result, and the expire endpoint does nothing for an already deleted account. |
+| **Core API down** | The app is unavailable to users, but already-queued notifications are still sent and scheduled jobs still run. `expire-accounts` retries the expire call the next night. |
+| **pg_cron doesn't run** | Work waits in the outbox; nothing is lost. The age of the oldest `PENDING` row is monitored. |
+| **Supabase down** | The whole app is unavailable (single provider for data). Accepted for the MVP. |
 
 ---
 
@@ -60,34 +135,61 @@ UML component notation: a **lollipop** (circle) is an interface the component **
 ![UML class diagram](diagrams/uml/domain-model.svg)
 
 - **Subscription** (User ↔ Event) and **Friendship** (User ↔ User) are **association classes**, because the link itself has data.
-- **Promotion** and **AssistantMessage** are parts of their owner (composition): deleting an event deletes its promotions, and deleting a conversation deletes its messages.
+- **AssistantMessage** is part of its conversation (composition): deleting a conversation deletes its messages.
+- **arrivalDate** and **departureDate** are the student's mobility period. They limit recommendations and set when the account expires.
 
 ### Main business rules
 
-1. A user can only register with an email whose domain belongs to a registered **University**.
+1. A user can only register with an email whose domain belongs to a registered host **University**. After verifying the email, a student must enter an **arrivalDate** and a **departureDate**: the departure must be after the arrival, and the stay can't be longer than 12 months.
 2. Only users with role **ORGANISER** can create events. A student becomes an organiser when a **VerificationRequest** is **APPROVED** by a moderator.
 3. The ID card image is deleted after the request is decided; only the decision is kept.
-4. A student association is not a separate account: a member is verified as an organiser and the association's name is stored in **organisationName**, which the moderator checks during verification and which is shown on that organiser's events.
+4. An association, the international office or a buddy programme is not a separate account: the person who publishes is verified as an organiser, and the name of what they represent is stored in **organisationName** (optional, so individual students can also organise). The moderator checks it during verification, and it is shown on that organiser's events.
 5. An event must have a title, a start and end date, a place, a category and a price in euros (**0** means free; it can't be negative). The ticket link and image are optional.
 6. A user can subscribe to an event only once, and only while the event is **PUBLISHED** and has not ended.
 7. A friendship is created as **PENDING** by the *requester* and becomes **ACCEPTED** only when the *addressee* accepts.
 8. A report targets **either** an event **or** a user, never both. When it is decided, the reviewing moderator and the date are recorded.
-9. Only events whose **Promotion** period is active are shown as promoted.
+9. An event's **going count** is its number of subscriptions. The names of other subscribers are never shown, except the student's friends.
 10. A suggested **Category** is not visible in filters until a moderator approves it.
-11. Only **PUBLISHED** events that haven't ended can be recommended or mentioned by the assistant. Events with an **OPEN** report are excluded.
-12. Every **Recommendation** has a human-readable **reason** that is shown to the student.
-13. A **SURPRISE_ME** recommendation must be for an event in a category the student is not interested in and has never subscribed to.
+11. Only **PUBLISHED** events that haven't ended can be recommended or mentioned by the assistant. Events with an **OPEN** report, and events that start after the student's **departureDate**, are excluded.
+12. Every "For you" event and every **Recommendation** has a human-readable **reason** that is shown to the student.
+13. A **Recommendation** is a "Surprise me" pick made by the AI, or by the rule-based fallback when the AI fails (then **fallback** is true). It prefers events in categories the student is not interested in and has never subscribed to. If there are none, it uses the categories the student has subscribed to least.
 14. An event a student **hides** ("Not interested") is never recommended to them again. This is stored even when personalisation is off.
-15. If **personalisationEnabled** is false, no Interactions are recorded, and "For you" uses only the student's chosen interests and popular events.
+15. Personalisation uses the student's **subscriptions**. If **personalisationEnabled** is false, "For you" ignores them and uses only the student's chosen interests and popular events.
 16. An **ASSISTANT** message can only reference events that exist. Every event it mentions is linked through *references*.
-17. Interactions and assistant conversations are deleted after **6 months**, or right away when the student clears their history.
-18. When a user deletes their account, its status becomes **DELETED**, the name and school email are replaced with anonymous values, and their subscriptions, friendships, interactions, recommendations and assistant conversations are deleted. Events they organised are cancelled.
+17. Assistant conversations are deleted after **6 months**, or right away when the student clears their history.
+18. When a user deletes their account, its status becomes **DELETED**, the name, school email and mobility dates are replaced with anonymous values, and their subscriptions, friendships, recommendations and assistant conversations are deleted. Events they organised are cancelled.
+19. **30 days after the departureDate**, the account is deleted as in rule 18 by a nightly job, and a reminder email is sent 7 days before. If the student changes their departure date, the expiry date moves with it.
 
 ---
 
 ## API outline
 
-*TBD*
+The Frontend talks only to the Core API's **Events REST API** (`/api/v1`, JSON over HTTPS). Every endpoint except the `/auth` ones needs the user's token (`Authorization: Bearer <JWT>`), and the Core API checks the role on each call.
+
+| Area | Endpoints | Who | Feature |
+|---|---|---|---|
+| **Account** | `POST /auth/signup`, `POST /auth/verify-email`, `POST /auth/resend-verification`, `POST /auth/login` | Anyone | F1 |
+| | `GET /me`, `PATCH /me` (mobility dates, interests, personalisation), `DELETE /me` (rule 18), `DELETE /me/history` (rule 17) | Student | F1, F18 |
+| **Events** | `GET /events` (filters: category, place, date, price), `GET /events/{id}` (with going count and friends going) | Student | F4, F5, F9, F17 |
+| | `POST /events`, `PATCH /events/{id}`, `POST /events/{id}/cancel`, `POST /events/{id}/image-upload-url` | Organiser of the event | F3, F16 |
+| | `PUT /events/{id}/subscription`, `DELETE /events/{id}/subscription`, `PUT /events/{id}/hidden` | Student | F6, rule 14 |
+| **Feeds** | `GET /feeds/for-you`, `GET /feeds/surprise-me` | Student | F19, AI1 |
+| **Assistant** | `POST /assistant/messages` (rate-limited), `GET /assistant/conversations`, `PATCH /assistant/messages/{id}/rating` | Student | AI2 |
+| **Friends** | `GET /friends`, `POST /friends/requests`, `POST /friends/requests/{id}/accept`, `DELETE /friends/{userId}` | Student | F8 |
+| **Categories** | `GET /categories`, `POST /categories` (suggest) | Student | F11 |
+| | `POST /categories/{id}/approve` | Moderator | F11 |
+| **Reports** | `POST /reports` (event or user) | Student | F7 |
+| | `GET /reports?status=OPEN`, `POST /reports/{id}/decision` (dismiss, remove event or suspend user) | Moderator | F7 |
+| **Verification** | `POST /verification-requests` (returns a signed upload URL for the ID card) | Student | F2 |
+| | `GET /verification-requests?status=PENDING`, `GET /verification-requests/{id}/id-card-url`, `POST /verification-requests/{id}/decision` | Moderator | F2 |
+| **Internal** | `POST /internal/accounts/{id}/expire` (internal-call secret, not reachable with a user token) | `expire-accounts` | F18 |
+
+**Conventions**
+
+- Lists are paginated (`?cursor=…&limit=…`).
+- Errors use one JSON shape, `{ "code": "...", "message": "..." }`, with the usual status codes: `400` invalid input, `401` not logged in, `403` wrong role, `404` not found, `409` rule broken (for example subscribing twice), `429` rate limit.
+- If the assistant doesn't answer within 10 s, `POST /assistant/messages` returns `503` with code `ASSISTANT_UNAVAILABLE`, and the Frontend shows the fallback message (BPMN 8).
+- The API is versioned in the path (`/api/v1`), so a breaking change becomes `/api/v2`.
 
 ## Asynchronous workflow
 
@@ -95,27 +197,27 @@ UML component notation: a **lollipop** (circle) is an interface the component **
 
 An event can have many subscribers, and sending one email each would make the organiser wait and fail if the email service is down. The work is therefore split in two:
 
-1. **Request (synchronous).** When the organiser saves a change to the time or place, or cancels the event, the backend saves the event and, **in the same database transaction**, adds one row per subscriber to a `notification_outbox` table (status `PENDING`). It then answers the organiser straight away.
-2. **Background job (asynchronous).** Every minute, a job in the backend container takes a batch of `PENDING` rows, sends each email through the email service and marks the row `SENT`.
+1. **Request (synchronous).** The organiser changes the time or place, or cancels the event. The **Core API** saves the event and, **in the same database transaction**, adds one `EVENT_CHANGED` or `EVENT_CANCELLED` row per subscriber to `core.outbox` (status `PENDING`). It then answers the organiser straight away. The same happens when an organiser's account is deleted or expires, because their events are cancelled (rule 18).
+2. **Background job (asynchronous).** Every minute, **pg_cron** calls the `notify-subscribers` Edge Function (through pg_net). The function takes a batch of `PENDING` rows, reads each recipient's email through `core.v_email_recipient`, sends the email through the email service and marks the row `SENT`.
 
-- **Retries:** if sending fails, the row stays `PENDING` and is retried on the next run. After 3 failed attempts it is marked `FAILED` and logged.
-- **No lost or duplicate emails:** because the event change and the outbox rows are saved in one transaction, a change is never saved without its notifications. A row is marked `SENT` only after the email service accepts it.
+- **Nothing lost:** the event change and its outbox rows are saved in one transaction, so a change is never saved without its notifications.
+- **No duplicates:** each email is sent with the outbox row id as its idempotency key, so a retry after a crash doesn't send it twice. Runs that overlap don't take the same rows (`FOR UPDATE SKIP LOCKED`).
+- **Retries:** if sending fails, `attempts` goes up and the row is retried on the next run. After 3 failed attempts it is marked `FAILED` and logged.
+- **Monitoring:** the age of the oldest `PENDING` row is tracked. If it grows, the job or the email service is not working.
+- **Privacy:** an outbox row only stores the user id, event id and type of change. Sent rows are deleted after 30 days.
 - **No extra infrastructure:** the queue is a table in the existing PostgreSQL database, so no message broker is needed for the MVP.
-- **Privacy:** an outbox row only stores the user id, event id and type of change. The email address is read when the email is sent, and sent rows are deleted after 30 days.
+
+The same outbox carries `USER_DELETED` and `USER_HISTORY_CLEARED` rows to `ai-cleanup`, so the AI data of a deleted account or a cleared history is removed within about a minute without the Core API writing to the `ai` schema.
 
 ## External integration
 
-*TBD*
+The system uses two external systems. Both are called only from the backend, through the ports in the logical view, and their keys are stored as secrets (see [Deployment notes](#physical-view--level-2-containers)).
 
----
+| External system | Used by | What is sent | If it fails |
+|---|---|---|---|
+| **AI provider (LLM)** | `assistant` (chat answers), `surprise-me` (embeddings and picks) | Anonymous user id, the student's question or anonymised profile, and active events only. Never name or email. | Assistant: fallback message after 10 s. "Surprise me": last stored picks or the rule-based fallback. |
+| **Email service** | Core API (verification email), `notify-subscribers` (event changed or cancelled), `expire-accounts` (7-day reminder) | Recipient email and name, and the event or account details for that email. | Verification: the student can ask for a new link. Notifications and reminders: retried from the outbox, then marked `FAILED`. |
 
-## Changes from the original sketch
+- **Swappable providers:** each provider is called through one small module in the code, so it can be changed without touching the rest of the system.
+- **Cost control:** the assistant is rate-limited per user, and "Surprise me" runs in the background every 3 hours instead of on each request.
 
-| Sketch | Change | Why |
-|---|---|---|
-| The frontend calls the **AI API** directly. | **Only the backend calls the AI API.** | The AI key would otherwise be visible in the browser. The backend must also search the database first so the chatbot answers only from real events, remove personal data before calling the AI, rate-limit requests and switch to the non-AI fallback (see [06-responsible-ai.md](06-responsible-ai.md)). None of this can be done safely in the frontend. |
-| The frontend accesses **Cloud Storage** directly. | **Storage goes through the backend.** The backend gives the frontend short-lived upload/download links. | ID card images are sensitive. Only the moderator who reviews a request should be able to see the image, and it must be deleted after the decision. |
-| **MongoDB** for the database, but the backend is hosted on **Supabase**. | **PostgreSQL**, the database Supabase provides. | Supabase does not offer MongoDB. The domain model is relational (subscriptions, friendships, reports and many-to-many links), which fits SQL well. The `pgvector` extension also stores AI embeddings for recommendations and chatbot search in the same database. |
-| Backend deployed on **Supabase**. | **Backend runs as a Docker container**. Supabase hosts only the database and file storage. | Supabase does not run a general backend service. The Sprint 1 walking skeleton also requires a containerised deployment. |
-| Only the **AI API** as an external system. | Adds an **email service**, plus a **payment provider** after the MVP. | Sign-up sends a verification email (BPMN 1 in [04-product-vision.md](04-product-vision.md)). Paid promotions (F10 in [05-product-backlog.md](05-product-backlog.md)) need a payment provider. |
-| "3 feeds" (note in the sketch) | Kept: **Events** (chronological + filters), **For you** and **Surprise me**. All three are served by the backend. | Matches features F4, AI1 and AI2. |

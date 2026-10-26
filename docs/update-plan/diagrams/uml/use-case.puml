@@ -1,0 +1,69 @@
+@startuml use-case
+!include _style.iuml
+title UML Use Case Diagram – Erasmus Events App
+left to right direction
+
+actor "Erasmus student" as Student
+actor "Organiser\n(association member)" as Organiser
+actor Moderator
+actor "Email service" as Email <<system>>
+actor "AI provider" as AI <<system>>
+
+Student <|-- Organiser
+
+rectangle "Erasmus Events App" {
+  usecase "Register with host-university\nemail and mobility dates" as UC1
+  usecase "Log in" as UC2
+  usecase "Browse event feed" as UC3
+  usecase "Search / filter events" as UC4
+  usecase "View event details\n(incl. going count)" as UC5
+  usecase "Subscribe to event" as UC6
+  usecase "Manage friends" as UC7
+  usecase "See friends' events" as UC8
+  usecase "View 'For you' feed" as UC9
+  usecase "Open 'Surprise me'" as UC10
+  usecase "Ask event assistant" as UC11
+  usecase "Report event or user" as UC12
+  usecase "Suggest category" as UC13
+  usecase "Request association verification" as UC14
+  usecase "Receive change notification" as UC15
+
+  usecase "Create / edit / cancel event" as UC20
+  usecase "Manage association members" as UC21
+
+  usecase "Review association verification" as UC30
+  usecase "Handle reports" as UC31
+  usecase "Approve suggested categories" as UC32
+}
+
+Student --> UC1
+Student --> UC2
+Student --> UC3
+Student --> UC5
+Student --> UC6
+Student --> UC7
+Student --> UC8
+Student --> UC9
+Student --> UC10
+Student --> UC11
+Student --> UC12
+Student --> UC13
+Student --> UC14
+Student --> UC15
+
+Organiser --> UC20
+Organiser --> UC21
+
+Moderator --> UC30
+Moderator --> UC31
+Moderator --> UC32
+
+UC4 .> UC3 : <<extend>>
+
+UC1 --> Email
+UC14 --> Email
+UC15 --> Email
+UC9 --> AI
+UC10 --> AI
+UC11 --> AI
+@enduml

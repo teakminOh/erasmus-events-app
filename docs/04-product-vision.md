@@ -118,7 +118,7 @@ Only verified organisers see the *Create event* option, so the flow starts with 
 
 ![BPMN 6](diagrams/bpmn/06-generate-ai-recommendations.svg)
 
-A **timer start event** (pg_cron) runs the `surprise-me` Edge Function every 3 hours. Only "Surprise me" uses the AI: "For you" is a normal database query (see BPMN 7). The AI picks events from categories the student hasn't explored. Only events before the student's departure date are considered. Only anonymised data is sent to the AI provider.
+A **timer start event** (pg_cron) runs the `surprise-me` Edge Function every 3 hours. Only "Surprise me" uses the AI: "For you" is a normal database query (see BPMN 7). The AI picks events from categories the student hasn't explored, or from the least explored ones if they have tried them all. Only events before the student's departure date are considered. Only anonymised data is sent to the AI provider.
 
 #### BPMN 7 – View "For you" / "Surprise me"
 
@@ -159,7 +159,7 @@ The MVP is the smallest product that lets the pilot association run a semester o
 | Discovery | Event feed by category (F4), search and filters by category, place, date and price (F5), subscribe (F6), going count (F17), "For you" feed with a reason for each event (F19) |
 | Keeping up to date | Email notification on change or cancellation (F16), **asynchronous** |
 | Trust | Reports and moderation (F7) |
-| AI | "Surprise me" picks from categories the student hasn't explored, each with a reason (AI1) |
+| AI | "Surprise me" picks from categories the student hasn't explored (or explored least), each with a reason (AI1) |
 
 **Not in the MVP:** the assistant (AI2), friends (F8, F9), suggested categories (F11) and support form (F12) are planned for later sprints (see the [release plan](05-product-backlog.md#initial-release-plan)). Paid promotion, group chat, ticket selling and scraping are out of scope for this release.
 

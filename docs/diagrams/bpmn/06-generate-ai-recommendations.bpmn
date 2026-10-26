@@ -3,7 +3,7 @@
   <bpmn:collaboration id="Collaboration_06_generate_ai_recommendations">
     <bpmn:participant id="Participant_06_generate_ai_recommendations" name="Student Events App" processRef="Process_06_generate_ai_recommendations" />
     <bpmn:participant id="Participant_ai" name="AI provider (LLM)" />
-    <bpmn:messageFlow id="MessageFlow_1" name="Anonymised interests + events from unexplored categories" sourceRef="tAi" targetRef="Participant_ai" />
+    <bpmn:messageFlow id="MessageFlow_1" name="Anonymised interests + events from least-explored categories" sourceRef="tAi" targetRef="Participant_ai" />
     <bpmn:messageFlow id="MessageFlow_2" name="Picked events + reasons" sourceRef="Participant_ai" targetRef="tAi" />
   </bpmn:collaboration>
   <bpmn:process id="Process_06_generate_ai_recommendations" name="BPMN 6 – Generate &apos;Surprise me&apos; picks with AI (background job)" isExecutable="false">
