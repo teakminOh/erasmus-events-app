@@ -6,13 +6,10 @@ A backlog item can enter a sprint only when **all** of the following are true:
 
 - [ ] Written as a user story: *As a \<persona\>, I want \<goal\> so that \<benefit\>.*
 - [ ] Has clear, testable **acceptance criteria** (Given / When / Then).
-- [ ] **Estimated** by the team (story points).
 - [ ] Small enough to finish within one sprint; otherwise split.
 - [ ] **Dependencies** are identified and do not block the start of work.
-- [ ] UI mock-up or flow attached, if the story has a user interface.
 - [ ] Any change to the domain model or API has been discussed by the team.
 - [ ] Prioritised by the Product Owner and understood by the whole team.
-- [ ] **AI stories only:** the data the AI will use, the expected output, the evaluation metric and the non-AI fallback are defined.
 
 ## Definition of Done (DoD)
 
@@ -23,25 +20,21 @@ A backlog item is done only when **all** of the following are true:
 - [ ] The automated build passes in CI.
 - [ ] Unit tests are written for the new logic, and all tests pass.
 - [ ] No known critical bugs remain.
-- [ ] Input validation and access control are applied (e.g. only organisers can publish, only moderators can review).
+- [ ] Input validation and access control are applied.
 - [ ] No personal data is logged or exposed unnecessarily.
 - [ ] Documentation is updated (README, API outline, diagrams) when behaviour changes.
-- [ ] **AI stories only:** the evaluation in [06-responsible-ai.md](06-responsible-ai.md#evaluation-approach) was run and meets its target, the fallback was tested with the AI service turned off, and no personal identifiers are sent to the AI provider.
-- [ ] Deployed and working in the shared test environment (container).
 - [ ] Accepted by the Product Owner.
 
 
 ## Team Roles and Work Process
 
-### Roles - TODO
+### Roles
 
-| Role | Member | Responsibilities |
-|---|---|---|
-| **Product Owner** | *\<name\>* | Owns and prioritises the backlog, writes and clarifies user stories, accepts finished work, represents students and organisers. |
-| **Scrum Master** | *\<name\>* | Facilitates ceremonies, removes blockers, makes sure DoR/DoD are followed, tracks the board. |
-| **Tech Lead / Architect** | *\<name\>* | Owns the architecture and ADRs, reviews technical decisions, sets coding standards. |
-| **Developers** | *\<names\>* | Design, implement, test and review backlog items. Everyone, including the roles above, also develops. |
-| **QA / Security champion** | *\<name\>* (rotating) | Checks tests and acceptance criteria, keeps the security and privacy assessment up to date. |
+| Role | Member                                              | Responsibilities |
+|---|-----------------------------------------------------|---|
+| **Product Owner** | *Filipa Cardoso*                                    | Owns and prioritises the backlog, writes and clarifies user stories, accepts finished work, represents students and organisers. |
+| **Tech Lead / Architect** | *Tiago Silva*                                       | Owns the architecture and ADRs, reviews technical decisions, sets coding standards. |
+| **Developers** | *Tiago Silva, Filipa Cardoso, Tomas Knepp, Teak Oh* | Design, implement, test and review backlog items. Everyone, including the roles above, also develops. |
 
 
 ### Methodology
@@ -64,7 +57,7 @@ We use **Scrum** with **three sprints**, matching the project milestones.
 | Backlog and task board | GitHub Projects (columns: Backlog → Ready → In Progress → In Review → Done) |
 | CI | GitHub Actions |
 | Communication | Discord / WhatsApp group |
-| Diagrams | PlantUML (UML / C4) and BPMN 2.0 (bpmn.io / Camunda Modeler), with SVG exports committed to the repository |
+| Diagrams | PlantUML (UML / C4) and BPMN 2.0, with SVG exports committed to the repository |
 
 ### Git workflow
 

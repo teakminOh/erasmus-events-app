@@ -35,7 +35,7 @@
 | Node | Hosts |
 |---|---|
 | **Vercel** | Static build of the frontend |
-| **Container host** (e.g. Render / Railway) | `core-api` Docker image (REST API) |
+| **Render** (container host) | `core-api` Docker image (REST API) |
 | **Supabase** | PostgreSQL + pgvector (schemas `core` and `ai`), Storage buckets (`id-cards` private, `event-images` public), **pg_cron + pg_net** (scheduler), and the **Edge Functions** runtime with the five AI & Jobs functions (BPMN 6, 9 and 10 in [04-product-vision.md](04-product-vision.md)), each deployed on its own |
 | **GitHub Actions** | CI/CD: on every merge into `main`, builds and tests everything, applies database migrations, then deploys the frontend, the Core API image and the Edge Functions that changed |
 
@@ -56,7 +56,7 @@
 
 | Component | Runtime | Deployed with | Responsibility | Triggered by |
 |---|---|---|---|---|
-| **Core API** | Docker container (Render / Railway) | GitHub Actions → container host | Everything the user waits for that needs no AI: auth, roles, events, subscriptions, friends, reports, verification, "For you", signed URLs | Frontend (REST) |
+| **Core API** | Docker container (Render) | GitHub Actions → Render | Everything the user waits for that needs no AI: auth, roles, events, subscriptions, friends, reports, verification, "For you", signed URLs | Frontend (REST) |
 | `assistant` | Edge Function, **synchronous** | `supabase functions deploy assistant` | AI2 chatbot: takes the question and the active events, calls the AI, stores the conversation, returns the answer and event ids | Core API |
 | `surprise-me` | Edge Function, **scheduled** | `supabase functions deploy surprise-me` | BPMN 6: creates embeddings for new or changed events and recomputes "Surprise me" picks for active students | pg_cron, every 3 hours |
 | `notify-subscribers` | Edge Function, **asynchronous** | `supabase functions deploy notify-subscribers` | BPMN 9: sends one email per `EVENT_CHANGED` / `EVENT_CANCELLED` outbox row | pg_cron, every minute |
