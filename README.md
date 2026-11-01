@@ -1,13 +1,14 @@
-# University Events App
+# Erasmus Events App
 
-A free, cross-platform app where university students discover campus events in one place instead of scattered group chats.
+A free web and mobile events hub for **Erasmus and exchange students**: every event organised for them in their host city, in one place, instead of scattered WhatsApp groups and Instagram pages.
 
-- Students sign up with their **school email**, browse a feed of events by **category**, filter by place and date, subscribe to events and see which **friends** are going.
-- Only **verified organisers** (ID card reviewed by a moderator) can publish events, with an optional **ticket link** and paid **promotion**.
-- A **report system** and **moderators** keep fake events and spam out.
-- **AI features**: a personalised "For you" feed, a "Surprise me" tab and an event assistant that only answers from events in the app. Every AI feature has a non-AI fallback.
+- Students sign up with their **host-university email** and mobility dates, browse a feed by **category**, filter by place, date and price, **subscribe** and see how many students are going.
+- Only **verified organisers** (international student associations, international office, buddy programmes) can publish, with an optional ticket link.
+- Subscribers are **emailed** when an event changes or is cancelled.
+- **Moderators** handle organiser verification and reports of fake events or spam.
+- A **"For you"** feed ranks events by interests; the AI **"Surprise me"** tab suggests events from categories the student hasn't explored yet. Every AI feature has a non-AI fallback.
+- Accounts expire after the student's departure date, and their personal data is removed.
 
-Out of scope for this release: event group chat, in-app ticket selling and scraping events from external sources.
 
 ---
 

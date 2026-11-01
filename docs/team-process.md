@@ -41,13 +41,11 @@ A backlog item is done only when **all** of the following are true:
 
 We use **Scrum** with **three sprints**, matching the project milestones.
 
-| Ceremony | When | Duration | Output |
-|---|---|---|---|
+| Ceremony | When | Duration | Output                         |
+|---|---|---|--------------------------------|
 | **Sprint Planning** | First day of the sprint | ~1 h | Sprint goal and sprint backlog |
-| **Daily stand-up** | Every working day (async on chat when not in class) | 15 min | What I did, what I'll do, blockers |
-| **Backlog Refinement** | Mid-sprint | ~45 min | Stories that meet the DoR |
-| **Sprint Review** | Last day of the sprint | ~1 h | Demo to stakeholders/teachers, feedback |
-| **Sprint Retrospective** | After the review | ~30 min | 1–3 improvement actions for the next sprint |
+| **Backlog Refinement** | Mid-sprint | ~45 min | Stories that meet the DoR      |
+| **Sprint Review** | Last day of the sprint | ~1 h | Demo to PO          |
 
 ### Tools
 

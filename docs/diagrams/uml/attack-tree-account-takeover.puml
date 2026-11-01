@@ -5,7 +5,7 @@ title Attack tree 2 – Account takeover
 * Attacker logs in as another user <<goal>>
 ** Guess passwords or use leaked ones (credential stuffing) (T2) <<attack>>
 *** Passwords stored only as BCrypt hashes <<done>>
-**** Rate limit login and lock the account for a while after repeated failures <<planned>>
+**** Rate limit login per IP and per account (429, NFR6) <<planned>>
 ** Find out which emails have an account (T2) <<attack>>
 *** Same 401 INVALID_CREDENTIALS and same response time for unknown email and wrong password <<done>>
 ** Forge or edit a token, e.g. change the role claim (T4) <<attack>>

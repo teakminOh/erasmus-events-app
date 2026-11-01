@@ -190,15 +190,15 @@ public class EventService {
 		if (d.categoryId() == null || categories.findById(d.categoryId()).filter(Category::approved).isEmpty()) {
 			throw ApiException.invalid("INVALID_EVENT", "The category must be an approved category");
 		}
-		if (d.ticketLink() != null && !isHttpUrl(d.ticketLink())) {
-			throw ApiException.invalid("INVALID_EVENT", "The ticket link must be an http(s) URL");
+		if (d.ticketLink() != null && !isHttpsUrl(d.ticketLink())) {
+			throw ApiException.invalid("INVALID_EVENT", "The ticket link must be an https:// URL");
 		}
 	}
 
-	private static boolean isHttpUrl(String value) {
+	private static boolean isHttpsUrl(String value) {
 		try {
 			URI uri = URI.create(value);
-			return ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme())) && uri.getHost() != null;
+			return "https".equals(uri.getScheme()) && uri.getHost() != null;
 		}
 		catch (IllegalArgumentException ex) {
 			return false;

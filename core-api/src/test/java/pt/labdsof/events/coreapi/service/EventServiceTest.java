@@ -98,11 +98,16 @@ class EventServiceTest {
 	}
 
 	@Test
-	void theTicketLinkMustBeAWebAddress() {
-		EventDetails d = new EventDetails("Party", null, inDays(3), inDays(3).plusSeconds(3600), BAR, parties,
-				BigDecimal.ZERO, "javascript:alert(1)");
+	void theTicketLinkMustBeAnHttpsAddress() {
+		for (String link : new String[] { "javascript:alert(1)", "http://tickets.example.com/party" }) {
+			EventDetails d = new EventDetails("Party", null, inDays(3), inDays(3).plusSeconds(3600), BAR, parties,
+					BigDecimal.ZERO, link);
 
-		assertError(() -> service.create(organiser, d), HttpStatus.BAD_REQUEST, "INVALID_EVENT");
+			assertError(() -> service.create(organiser, d), HttpStatus.BAD_REQUEST, "INVALID_EVENT");
+		}
+		EventDetails https = new EventDetails("Party", null, inDays(3), inDays(3).plusSeconds(3600), BAR, parties,
+				BigDecimal.ZERO, "https://tickets.example.com/party");
+		assertThat(service.create(organiser, https).event().ticketLink()).isEqualTo("https://tickets.example.com/party");
 	}
 
 	// ---------- update and cancel ----------
