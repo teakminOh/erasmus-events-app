@@ -1,0 +1,33 @@
+# Render Blueprint for the Core API (ADR-018). One service per environment.
+# Deploys are triggered by GitHub Actions through each service's deploy hook, after the tests pass,
+# so autoDeploy is off.
+services:
+  - type: web
+    name: core-api-test
+    runtime: docker
+    region: frankfurt     # EU region for GDPR (09-security-privacy.md)
+    plan: free            # sleeps after 15 min idle; acceptable for test only
+    dockerfilePath: ./core-api/Dockerfile
+    dockerContext: ./core-api
+    autoDeploy: false
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: JWT_SECRET
+        generateValue: true
+
+  - type: web
+    name: core-api-production
+    runtime: docker
+    region: frankfurt     # EU region for GDPR (09-security-privacy.md)
+    plan: starter         # always on
+    dockerfilePath: ./core-api/Dockerfile
+    dockerContext: ./core-api
+    autoDeploy: false
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: JWT_SECRET
+        generateValue: true

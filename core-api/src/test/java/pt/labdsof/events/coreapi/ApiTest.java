@@ -1,0 +1,200 @@
+package pt.labdsof.events.coreapi;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.web.client.RestClient;
+
+import pt.labdsof.events.coreapi.config.DemoData;
+
+/**
+ * Walking-skeleton test: the whole application on a random port, called over HTTP like the frontend would,
+ * with the demo data. Each test gets fresh in-memory data.
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
+class ApiTest {
+
+	private static final String STUDENT = "demo.student@uni-demo.pt";
+	private static final String ORGANISER = "demo.organiser@uni-demo.pt";
+	private static final String MODERATOR = "demo.moderator@uni-demo.pt";
+
+	@LocalServerPort
+	int port;
+
+	RestClient http;
+
+	@BeforeEach
+	void setUp() {
+		http = RestClient.builder().baseUrl("http://localhost:" + port).build();
+	}
+
+	@Test
+	void healthCheckIsUp() {
+		Response res = call(HttpMethod.GET, "/actuator/health", null, null);
+
+		assertThat(res.status()).isEqualTo(200);
+		assertThat(res.body()).containsEntry("status", "UP");
+	}
+
+	@Test
+	void loginReturnsATokenWithTheRole() {
+		Response res = login(ORGANISER, DemoData.DEMO_PASSWORD);
+
+		assertThat(res.status()).isEqualTo(200);
+		assertThat(res.body()).containsEntry("role", "ORGANISER").containsKey("token");
+	}
+
+	@Test
+	void loginWithAWrongPasswordIsRefused() {
+		Response res = login(STUDENT, "wrong");
+
+		assertThat(res.status()).isEqualTo(401);
+		assertThat(res.body()).containsEntry("code", "INVALID_CREDENTIALS");
+	}
+
+	@Test
+	void endpointsNeedALogin() {
+		Response res = call(HttpMethod.GET, "/api/v1/events", null, null);
+
+		assertThat(res.status()).isEqualTo(401);
+		assertThat(res.body()).containsEntry("code", "UNAUTHORIZED");
+	}
+
+	@Test
+	void meReturnsTheLoggedInUser() {
+		Response res = call(HttpMethod.GET, "/api/v1/me", null, token(STUDENT));
+
+		assertThat(res.body()).containsEntry("name", "Demo Student").containsEntry("role", "STUDENT");
+	}
+
+	@Test
+	void theFeedListsTheDemoEventsInDateOrder() {
+		Response res = call(HttpMethod.GET, "/api/v1/events", null, token(STUDENT));
+
+		assertThat(res.status()).isEqualTo(200);
+		assertThat(items(res)).extracting(e -> e.get("title"))
+			.containsExactly("Welcome Party", "Futsal Tournament", "Portuguese Movie Night");
+	}
+
+	@Test
+	void theFeedFiltersByCategory() {
+		Response res = call(HttpMethod.GET, "/api/v1/events?category=" + DemoData.SPORTS, null, token(STUDENT));
+
+		assertThat(items(res)).extracting(e -> e.get("title")).containsExactly("Futsal Tournament");
+	}
+
+	@Test
+	void organiserCreatesAnEventAndStudentsSubscribe() {
+		String organiser = token(ORGANISER);
+		String student = token(STUDENT);
+		Instant start = Instant.now().plus(5, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
+
+		Response created = call(HttpMethod.POST, "/api/v1/events", Map.of(
+				"title", "Karaoke Night",
+				"startsAt", start.toString(),
+				"endsAt", start.plus(3, ChronoUnit.HOURS).toString(),
+				"place", Map.of("name", "Student Union Bar", "address", "Building A"),
+				"categoryId", DemoData.PARTIES.toString(),
+				"price", 2.5), organiser);
+		assertThat(created.status()).isEqualTo(201);
+		assertThat(created.body()).containsEntry("status", "PUBLISHED").containsEntry("goingCount", 0);
+		String path = "/api/v1/events/" + created.body().get("id");
+
+		Response subscribed = call(HttpMethod.PUT, path + "/subscription", null, student);
+		assertThat(subscribed.status()).isEqualTo(200);
+		assertThat(subscribed.body()).containsEntry("goingCount", 1).containsEntry("subscribed", true);
+
+		Response again = call(HttpMethod.PUT, path + "/subscription", null, student);
+		assertThat(again.status()).isEqualTo(409);
+		assertThat(again.body()).containsEntry("code", "ALREADY_SUBSCRIBED");
+
+		Response cancelled = call(HttpMethod.POST, path + "/cancel", null, organiser);
+		assertThat(cancelled.body()).containsEntry("status", "CANCELLED");
+	}
+
+	@Test
+	void aStudentCannotCreateEvents() {
+		Response res = call(HttpMethod.POST, "/api/v1/events", Map.of(
+				"title", "Party",
+				"startsAt", Instant.now().plus(1, ChronoUnit.DAYS).toString(),
+				"endsAt", Instant.now().plus(2, ChronoUnit.DAYS).toString(),
+				"place", Map.of("name", "Bar"),
+				"categoryId", DemoData.PARTIES.toString(),
+				"price", 0), token(STUDENT));
+
+		assertThat(res.status()).isEqualTo(403);
+		assertThat(res.body()).containsEntry("code", "NOT_ORGANISER");
+	}
+
+	@Test
+	void invalidInputGetsTheErrorShape() {
+		Response res = call(HttpMethod.POST, "/api/v1/events", Map.of("title", ""), token(ORGANISER));
+
+		assertThat(res.status()).isEqualTo(400);
+		assertThat(res.body()).containsEntry("code", "INVALID_INPUT");
+	}
+
+	@Test
+	void unknownEventIsNotFound() {
+		Response res = call(HttpMethod.GET, "/api/v1/events/00000000-0000-0000-0000-000000000999", null,
+				token(STUDENT));
+
+		assertThat(res.status()).isEqualTo(404);
+		assertThat(res.body()).containsEntry("code", "NOT_FOUND");
+	}
+
+	@Test
+	void moderatorApprovesASuggestedCategory() {
+		String path = "/api/v1/categories/" + DemoData.BOARD_GAMES + "/approve";
+
+		assertThat(call(HttpMethod.POST, path, null, token(STUDENT)).status()).isEqualTo(403);
+		Response approved = call(HttpMethod.POST, path, null, token(MODERATOR));
+
+		assertThat(approved.status()).isEqualTo(200);
+		assertThat(approved.body()).containsEntry("approved", true);
+	}
+
+	// ---------- helpers ----------
+
+	record Response(int status, Map<String, Object> body) {
+	}
+
+	private String token(String email) {
+		return (String) login(email, DemoData.DEMO_PASSWORD).body().get("token");
+	}
+
+	private Response login(String email, String password) {
+		return call(HttpMethod.POST, "/api/v1/auth/login", Map.of("email", email, "password", password), null);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static List<Map<String, Object>> items(Response res) {
+		return (List<Map<String, Object>>) res.body().get("items");
+	}
+
+	@SuppressWarnings("unchecked")
+	private Response call(HttpMethod method, String path, Object body, String token) {
+		RestClient.RequestBodySpec request = http.method(method).uri(path).headers(h -> {
+			if (token != null) {
+				h.setBearerAuth(token);
+			}
+		});
+		if (body != null) {
+			request.contentType(MediaType.APPLICATION_JSON).body(body);
+		}
+		return request.exchange((req, res) -> new Response(res.getStatusCode().value(), res.bodyTo(Map.class)));
+	}
+
+}
