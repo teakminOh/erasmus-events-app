@@ -38,6 +38,39 @@ Each measure is marked as **Done** (in the walking skeleton, [10-walking-skeleto
 | T14 | **Repudiation:** a moderator's decision is disputed | "I never removed that event" | Each report and verification decision records the moderator and the date (rule 8, F2) | Planned (F2, F7) |
 | T15 | **Information disclosure:** a cross-component breach | A bug in a function reads or changes `core` data | One database role per component with minimal grants; functions read `core` only through views (ADR-005) | Planned (with the database) |
 
+### Threat maps (attack trees)
+
+Each tree starts from an attacker's **goal** (red) and shows the **attacks** that reach it (yellow) and their **mitigations** below them. The numbers (T1–T15) refer to the table above.
+
+| Colour | Meaning |
+|---|---|
+| Red | Attacker's goal |
+| Yellow | Attack |
+| Green | Mitigation already in the walking skeleton |
+| Light green, dashed border | Mitigation planned (see the sprint in the table above) |
+
+**1. Abuse of account creation**
+
+![Attack tree 1 – abuse of account creation](diagrams/uml/attack-tree-signup.svg)
+
+**2. Account takeover**
+
+![Attack tree 2 – account takeover](diagrams/uml/attack-tree-account-takeover.svg)
+
+**3. Gaining organiser or moderator powers**
+
+![Attack tree 3 – gaining organiser or moderator powers](diagrams/uml/attack-tree-privilege.svg)
+
+**4. Stealing personal data**
+
+![Attack tree 4 – stealing personal data](diagrams/uml/attack-tree-data.svg)
+
+**5. Abusing events, the AI and free-plan limits**
+
+![Attack tree 5 – abusing events, the AI and free-plan limits](diagrams/uml/attack-tree-content-ai.svg)
+
+The trees are PlantUML files in [diagrams/uml](diagrams/uml) (`attack-tree-*.puml`, with the shared style in `_attack-tree.iuml`). They are edited and exported to SVG like the other diagrams ([team-process.md](team-process.md#editing-the-diagrams)). When a planned mitigation is implemented, change its `<<planned>>` to `<<done>>` and export again.
+
 ## Sensitive data
 
 | Data | Where | Sensitivity | How it is handled |

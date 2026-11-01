@@ -1,0 +1,17 @@
+@startwbs attack-tree-privilege
+!include _attack-tree.iuml
+title Attack tree 3 – Gaining organiser or moderator powers
+
+* Attacker publishes, changes or removes content without the right role <<goal>>
+** Pose as an organiser to publish fake or scam events (T3) <<attack>>
+*** Moderator reviews an ID card before the role becomes ORGANISER (rule 2, F2) <<planned>>
+**** Students report events; moderators remove them (F7) <<planned>>
+** Call organiser or moderator endpoints directly, skipping the UI (T5) <<attack>>
+*** Role checked by the Core API on every call; everything denied by default <<done>>
+** Edit or cancel another organiser's event (T5) <<attack>>
+*** Ownership check: only the event's organiser can change it <<done>>
+** Call the internal expire endpoint (T6) <<attack>>
+*** Separate internal-call secret; user tokens refused on /internal (ADR-012) <<planned>>
+** Keep acting after being suspended or demoted (AC4) <<attack>>
+*** Check the account status and role in the database on every request <<planned>>
+@endwbs

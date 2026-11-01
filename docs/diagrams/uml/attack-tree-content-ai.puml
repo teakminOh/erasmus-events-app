@@ -1,0 +1,17 @@
+@startwbs attack-tree-content-ai
+!include _attack-tree.iuml
+title Attack tree 5 – Abusing events, the AI and free-plan limits
+
+* Attacker misleads students or makes the service fail <<goal>>
+** Hide instructions to the AI in an event description (T11) <<attack>>
+*** Event text passed as data; AI output only shows existing events, never triggers actions <<planned>>
+** Make the assistant invent events (T11) <<attack>>
+*** Every returned event checked against the active events sent to the AI (06, AI2) <<planned>>
+** Put a phishing ticket link or a script in an event (T12) <<attack>>
+*** Ticket link must be an http(s) URL; length limits on all fields <<done>>
+**** React escapes all output; students report events, moderators remove them (F7) <<planned>>
+** Flood the assistant to use up the AI quota (T13) <<attack>>
+*** Rate limit per user (429); fallback message when the AI is unavailable <<planned>>
+** Trigger mass emails to use up the 100/day email limit (T13) <<attack>>
+*** Daily email volume monitored; only verified organisers create events (ADR-017) <<planned>>
+@endwbs
