@@ -57,7 +57,7 @@ jobs:
           bash ../scripts/smoke.sh http://localhost:8080
       - name: Container logs
         if: failure()
-        run: docker logs core-api
+        run: docker logs core-api || echo "No container: the job failed before it started"
 
   deploy:
     needs: core-api
