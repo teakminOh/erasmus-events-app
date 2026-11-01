@@ -24,6 +24,7 @@ One section per decision, numbered in order (ADR-001, ADR-002, …). The archite
 | [ADR-016](#adr-016--java-and-spring-boot-for-the-core-api) | Java and Spring Boot for the Core API | Accepted |
 | [ADR-017](#adr-017--resend-as-the-email-service) | Resend as the email service | Accepted |
 | [ADR-018](#adr-018--render-as-the-container-host) | Render as the container host | Accepted |
+| [ADR-019](#adr-019--gemini-as-the-ai-provider) | Gemini as the AI provider | Accepted |
 
 ---
 
@@ -608,11 +609,38 @@ The Core API runs on **Render** as a Docker web service. GitHub Actions builds a
 
 ---
 
-## Not decided yet
+## ADR-019 – Gemini as the AI provider
 
-These choices are not made in [01–07](../README.md#sprint-1-deliverables) and will get their own ADR when the team decides:
+**Status:** Accepted
 
-- AI provider and model.
+**Context**
+
+`assistant` needs a language model that answers from a list of events and returns their ids (ADR-008). `surprise-me` needs a model to pick events and write a reason, and an embedding model for `ai.event_embeddings` (ADR-004). Both are Edge Functions written in TypeScript (ADR-002). The team has little or no budget.
+**Decision**
+
+- Use the **Google Gemini API**: a Flash or Flash-Lite model for the assistant and "Surprise me", and `gemini-embedding-001` for embeddings.
+- The model name is configuration, not code, so it can change without a code change.
+- The Edge Functions call the Gemini REST API with `fetch` through one provider module (ADR-009), and ask for **structured JSON output** (answer text and event ids) so the ids can be checked against the list.
+
+**Alternatives considered**
+
+- **OpenAI** (GPT models): mature API, but no free tier for development.
+- **Anthropic** (Claude models): strong at following instructions, but no free tier for development.
+
+**Decision rationale**
+
+- The free tier lets the team build and run the AI evaluation (about 50 test questions, [06-responsible-ai.md](06-responsible-ai.md)) at no cost.
+- One provider covers both the language model and the embeddings.
+- Flash models have a large context window, so all active events fit in one prompt (ADR-008), and they are fast enough for the 10 s timeout (ADR-007).
+- Structured output makes the grounding check simple: the function reads the returned ids instead of parsing free text.
+- Gemini has configurable safety settings, which provide the provider safety filters that [06-responsible-ai.md](06-responsible-ai.md) relies on for harmful answers.
+- On the paid tier, Google doesn't use prompts or responses to improve its products, which supports the privacy rules in [06-responsible-ai.md](06-responsible-ai.md).
+
+**Consequences and trade-offs**
+
+- **Free-tier limits are low and can change**. Development and test may hit them, especially when `surprise-me` processes many students. When a limit is hit, the normal fallbacks apply (ADR-007).
+- Test data sent on the free tier may be read by Google's reviewers, so it must never contain real student data.
+- Changing provider means changing the provider module and re-creating all embeddings, because embeddings from different models can't be compared.
 
 ---
 
