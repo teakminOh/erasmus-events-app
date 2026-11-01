@@ -35,7 +35,7 @@
 | Node | Hosts |
 |---|---|
 | **Vercel** | Static build of the frontend |
-| **Container host** (e.g. Render / Railway) | `core-api` Docker image (REST API) |
+| **Render** (container host) | `core-api` Docker image (REST API) |
 | **Supabase** | PostgreSQL + pgvector (schemas `core` and `ai`), Storage buckets (`id-cards` private, `event-images` public), **pg_cron + pg_net** (scheduler), and the **Edge Functions** runtime with the five AI & Jobs functions (BPMN 6, 9 and 10 in [04-product-vision.md](04-product-vision.md)), each deployed on its own |
 | **GitHub Actions** | CI/CD: on every merge into `main`, builds and tests everything, applies database migrations, then deploys the frontend, the Core API image and the Edge Functions that changed |
 
@@ -56,7 +56,7 @@
 
 | Component | Runtime | Deployed with | Responsibility | Triggered by |
 |---|---|---|---|---|
-| **Core API** | Docker container (Render / Railway) | GitHub Actions → container host | Everything the user waits for that needs no AI: auth, roles, events, subscriptions, friends, reports, verification, "For you", signed URLs | Frontend (REST) |
+| **Core API** | Docker container (Render) | GitHub Actions → Render | Everything the user waits for that needs no AI: auth, roles, events, subscriptions, friends, reports, verification, "For you", signed URLs | Frontend (REST) |
 | `assistant` | Edge Function, **synchronous** | `supabase functions deploy assistant` | AI2 chatbot: takes the question and the active events, calls the AI, stores the conversation, returns the answer and event ids | Core API |
 | `surprise-me` | Edge Function, **scheduled** | `supabase functions deploy surprise-me` | BPMN 6: creates embeddings for new or changed events and recomputes "Surprise me" picks for active students | pg_cron, every 3 hours |
 | `notify-subscribers` | Edge Function, **asynchronous** | `supabase functions deploy notify-subscribers` | BPMN 9: sends one email per `EVENT_CHANGED` / `EVENT_CANCELLED` outbox row | pg_cron, every minute |
@@ -144,7 +144,7 @@ Outbox rows are small and **versioned**, for example `{ "v": 1, "type": "EVENT_C
 2. Only users with role **ORGANISER** can create events. A student becomes an organiser when a **VerificationRequest** is **APPROVED** by a moderator.
 3. The ID card image is deleted after the request is decided; only the decision is kept.
 4. An association, the international office or a buddy programme is not a separate account: the person who publishes is verified as an organiser, and the name of what they represent is stored in **organisationName** (optional, so individual students can also organise). The moderator checks it during verification, and it is shown on that organiser's events.
-5. An event must have a title, a start and end date, a place, a category and a price in euros (**0** means free; it can't be negative). The ticket link and image are optional.
+5. An event must have a title, a start and end date, a place, a category and a price in euros (**0** means free; it can't be negative). The ticket link and image are optional; the ticket link must be an `https://` URL.
 6. A user can subscribe to an event only once, and only while the event is **PUBLISHED** and has not ended.
 7. A friendship is created as **PENDING** by the *requester* and becomes **ACCEPTED** only when the *addressee* accepts.
 8. A report targets **either** an event **or** a user, never both. When it is decided, the reviewing moderator and the date are recorded.
@@ -221,3 +221,56 @@ The system uses two external systems. Both are called only from the backend, thr
 - **Swappable providers:** each provider is called through one small module in the code, so it can be changed without touching the rest of the system.
 - **Cost control:** the assistant is rate-limited per user, and "Surprise me" runs in the background every 3 hours instead of on each request.
 
+
+---
+
+## Non-functional requirements
+
+Targets are for the pilot (~300 active students, ~100 active events, see [Operating costs](#operating-costs)). They are checked in Sprint 3, as the assignment asks for performance, accessibility and resilience evidence.
+
+| # | Quality | Requirement | Why | How we check it |
+|---|---|---|---|---|
+| NFR1 | Performance | Feed, filters, event page and "For you" answer in **≤ 1 s (p95)** with 50 concurrent users. "Surprise me" opens just as fast. | The student is waiting. These are database queries, and "Surprise me" picks are precomputed, so the AI never adds latency (ADR-007). 50 users ≈ welcome-week peak. | Load test on the test environment |
+| NFR2 | Performance | The assistant answers in **≤ 10 s**, otherwise the fallback message is shown. | Longest a user waits for a chat answer; it fits the Edge Function cold start (BPMN 8). | Timeout test with a slow AI stub |
+| NFR3 | Reliability | **≥ 99 %** of change/cancel emails sent **within 5 min**. None lost or sent twice. | Success criterion in [04](04-product-vision.md#success-criteria-mvp). A moved event the student never hears about is the problem we solve. | Outbox: same transaction, idempotency key, 3 retries ([Asynchronous workflow](#asynchronous-workflow)); integration test that crashes the job mid-batch |
+| NFR4 | Availability | **≥ 99 %** monthly uptime of the Core API during the semester. Browsing, filtering, subscribing and publishing keep working when the AI or email provider is down. | Events happen at fixed times; an outage before an event hurts most. The Render Starter plan doesn't sleep (ADR-018). | Uptime check on `/health`; degraded-mode demo with AI and email disabled ([Failure handling](#failure-handling)) |
+| NFR5 | Scalability | Handles the pilot with **no plan change** except Render. The assistant prompt holds up to **500 active events**; above that it moves to pgvector retrieval. | Keeps cost at ≈ €57–169/month; upgrade paths are known (ADR-008, Supabase Pro). | Load test; Supabase usage dashboard |
+| NFR6 | Security | Only host-university emails can sign up. Every endpoint except `/auth` needs a JWT, and the role is checked **on the server** on each call. All traffic uses HTTPS. The AI key exists only in the Edge Functions. Files are accessed only through short-lived signed URLs. Passwords are stored only as bcrypt hashes. Login attempts are rate-limited per IP and per account (`429`). | Trust is the product: only verified organisers can publish (ADR-009, ADR-010, ADR-011). | API tests for wrong role → `403` and for the login limit; dependency and secret scanning in CI; threat model in [09](09-security-privacy.md) |
+| NFR7 | Security | Assistant rate limit of **5 questions per student per day** (`429` beyond that). | Prevents abuse and caps the worst-case AI cost. | API test |
+| NFR8 | Privacy (GDPR) | No name or email is sent to the AI provider. ID card images are deleted once the decision is made. Accounts are anonymised **30 days after departure**, conversations deleted after **6 months**, sent outbox rows after **30 days**. Verification decisions and reports are anonymised after **1 year**, logs kept **30 days** (no emails or tokens) and backups **7 days**. Personalisation can be turned off. | Students are EU users, and these rules are needed for data minimisation (business rules 3, 17–19). | Tests on the nightly expiry job; review of AI request payloads |
+| NFR9 | Usability | Mobile-first responsive UI from **360 px** wide, in English. Subscribe to an event in **≤ 2 taps** from the feed. Each recommendation shows its reason. | Students use their phones, come from many countries and have little time (personas in [04](04-product-vision.md#personas)). | Usability test with 5 Erasmus students (task success, SUS ≥ 70) |
+| NFR10 | Accessibility | **WCAG 2.1 AA**: keyboard navigation, labels, 4.5:1 contrast. | Required by the assignment (§6.1); React accessible components (ADR-015). | Lighthouse accessibility ≥ 90 + manual keyboard/screen-reader check |
+| NFR11 | Observability | Structured JSON logs with a request id. A `/health` endpoint on the Core API. Metrics: latency, error rate, age of the oldest `PENDING` outbox row (alert at > 5 min), AI fallback rate. | Required by the assignment (§6.7). The outbox age is the first sign of a broken email job. | Operational dashboard (Sprint 2) |
+| NFR12 | Maintainability | Each component is deployed on its own by CI after tests, static analysis and dependency checks pass. Migrations are backwards-compatible. Rollback = redeploy the previous version. | Small team, frequent changes to prompts (ADR-002, ADR-014). | GitHub Actions pipeline |
+| NFR13 | AI trustworthiness | **0 invented events**, dates or places on the 50-question test set. The app works fully without AI. | Responsible AI ([06](06-responsible-ai.md#evaluation-approach)). | Offline evaluation before release |
+
+---
+
+## Operating costs
+
+Monthly estimate for the **pilot**: one host university, **~300 active students** (≥ 30 % of incoming students, [04-product-vision.md](04-product-vision.md)) and **~100 active events** at a time. Prices are the providers' public list prices, checked in November 2026 ([Vercel](https://vercel.com/pricing), [Render](https://render.com/pricing), [Supabase](https://supabase.com/pricing), [Resend](https://resend.com/pricing), [Gemini](https://ai.google.dev/gemini-api/docs/pricing)). The **test** environment runs entirely on free plans, so only production is costed.
+
+### Breakdown (production)
+
+| Item | Plan | €/month | Why this plan |
+|---|---|---|---|
+| **Frontend** (Vercel) | Hobby | 0 | Static build; Hobby is free for non-commercial use, which covers a university pilot. Pro (€18/user) only if the app is commercialised. |
+| **Core API** (Render) | Starter, 512 MB | 6 | The free plan sleeps after 15 min, which breaks the assistant's 10 s timeout and the nightly expire call (ADR-018). |
+| **Database, Storage, Edge Functions** (Supabase) | Free | 0 | Usage fits the free limits: ~0.1 GB of data (500 MB), < 100 MB of images (1 GB), ~90 k function calls/month from the every-minute jobs (500 k), and ~2–3 GB of egress (5 GB) if event images are compressed to ≤ 50 KB. Free projects pause after a week without activity; the app's traffic and a daily GitHub Actions ping (for semester breaks) prevent it. The two free projects are used by test and production. |
+| **Email** (Resend) | Pro, 50 k emails | 18 | Monthly volume (~800: 300 sign-ups, ~200 change notices, 300 expiry reminders) fits the free 3,000, but sign-ups in welcome week, expiry reminders at the end of the semester and one cancelled event with > 100 subscribers each exceed the **100/day** free limit (ADR-017). |
+| **AI – "Surprise me"** (Gemini 3.1 Flash-Lite, €0.22 / €1.34 per 1 M input/output tokens) | Paid tier | 128 | 300 students × 8 runs/day × 30 days = 72 k calls × (~6.5 k input + ~250 output tokens) ≈ €0.0018/call. |
+| **AI – assistant** (same model) | Paid tier | 16 | 300 students × 10 questions/month = 3 k calls × (~21 k input tokens, i.e. all active events, + ~400 output) ≈ €0.005/call. Not in the MVP (release 2). |
+| **AI – embeddings** (`gemini-embedding-001`, €0.13 / 1 M tokens) | Paid tier | < 0.01 | ~60 new or changed events/month × ~200 tokens. |
+| **CI/CD** (GitHub Actions) | Free | 0 | ~60 merges × ~10 min, plus the daily Supabase ping and backup (~3 min/day) = ~700 min/month, under the 2,000 free minutes. |
+| **Total** | | **≈ €169** | **≈ €0.56 per active student per month** |
+
+The AI uses the **paid tier** in production because data sent on the free tier may be reviewed by Google, and real student data must not be (ADR-019).
+
+### Cost drivers and controls
+
+- **"Surprise me" is three-quarters of the bill.** Recomputing every student every 3 hours mostly repeats work, since only ~15 events are published per week. Recomputing a student only when their inputs change (new event in their candidate categories, new subscription or "not interested") would cut it to ~1 run/day: **≈ €16**, and the **total to ≈ €57/month (≈ €0.19 per student)**. Gemini's Batch API (−50 %) fits this background job too.
+- **The assistant grows with the number of events**, because the prompt holds all active events (ADR-008). Above ~500 events, switch to retrieval with pgvector, as planned in ADR-008.
+- **Worst case is capped:** a per-user rate limit (5 questions/day → at most 45 k calls, ≈ €240) and a **budget alert** in Google Cloud. When the quota is used up, the normal AI fallbacks apply, so the app keeps working ([Failure handling](#failure-handling)).
+- **Fixed vs variable:** hosting, email and domain (~€25) are fixed. Only AI grows with students: roughly **+€0.11 per extra student per month** with the optimisation above.
+- **When to upgrade Supabase:** Pro (€22/month) when moving beyond the pilot, or when egress or storage approaches the free limits; it adds daily backups and removes pausing.
+- **Who pays:** the app is free for students; at ≈ €57–169/month (≈ €342–1,014 per semester), the pilot can be funded by the international office or the student association.
