@@ -33,14 +33,14 @@ A backlog item is done only when **all** of the following are true:
 
 ## Team Roles and Work Process
 
-### Roles - TODO
+### Roles
 
 | Role | Member | Responsibilities |
 |---|---|---|
 | **Product Owner** | *\<name\>* | Owns and prioritises the backlog, writes and clarifies user stories, accepts finished work, represents students and organisers. |
-| **Scrum Master** | *\<name\>* | Facilitates ceremonies, removes blockers, makes sure DoR/DoD are followed, tracks the board. |
-| **Tech Lead / Architect** | *\<name\>* | Owns the architecture and ADRs, reviews technical decisions, sets coding standards. |
-| **Developers** | *\<names\>* | Design, implement, test and review backlog items. Everyone, including the roles above, also develops. |
+| **Scrum Master** | Tiago Silva | Facilitates ceremonies, removes blockers, makes sure DoR/DoD are followed, tracks the board. |
+| **Tech Lead / Architect** | Tiago and Thomas | Owns the architecture and ADRs, reviews technical decisions, sets coding standards. |
+| **Developers** | Tiago, Filipa, Thomas, Taek | Design, implement, test and review backlog items. Everyone, including the roles above, also develops. |
 | **QA / Security champion** | *\<name\>* (rotating) | Checks tests and acceptance criteria, keeps the security and privacy assessment up to date. |
 
 
