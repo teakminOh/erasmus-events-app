@@ -1,78 +1,198 @@
 # 9. Security and Privacy Assessment
 
-Based on the architecture in [07-technical-design.md](07-technical-design.md) and the decisions in [08-adrs.md](08-adrs.md).
+This assessment covers the architecture in [07-technical-design.md](07-technical-design.md), its security and privacy requirements (NFR6–NFR8, NFR11 in [Non-functional requirements](07-technical-design.md#non-functional-requirements)) and the decisions in [08-adrs.md](08-adrs.md). The users are mostly Erasmus students at a university in the EU, so the **GDPR** applies. The app processes personal data of students, and identity documents of organisers.
+
+Each measure is marked as **Done** (in the walking skeleton, [10-walking-skeleton.md](10-walking-skeleton.md)) or **Planned** (with the sprint or feature that adds it). The [last section](#status-in-the-walking-skeleton) lists the open items.
 
 ## Initial threat model
 
-**Assets:** student accounts and personal data, ID card images, the trust in "verified organiser" events, the AI and email keys, and the AI budget.
+**Assets**
 
-| STRIDE | Threat | Mitigation |
-|---|---|---|
-| **Spoofing** | A non-student signs up | Only host-university email domains, with email verification (rule 1, ADR-010) |
-| | Someone poses as an organiser to publish fake events | ID card checked by a moderator before the ORGANISER role is given (rule 2) |
-| | Stolen session token | HTTPS only, short-lived JWT |
-| **Tampering** | An organiser edits or cancels another organiser's event | Ownership checked on the server for every `/events/{id}` write |
-| | SQL injection | Parameterised queries (Spring Data JPA); input validated on the server |
-| | XSS through an event description | React escapes output by default; no raw HTML rendering |
-| **Repudiation** | A moderator denies a decision | Reviewer and date stored on reports and verification requests (rule 8); structured logs with request id |
-| **Information disclosure** | ID card image leaked | Private `id-cards` bucket, short-lived signed URL for moderators only, image deleted after the decision (rule 3, ADR-011) |
-| | Who is going to an event is exposed | Only the going count is shown; names only for friends (rule 9) |
-| | Personal data sent to the AI provider | Functions read only views with no name or email (ADR-005, ADR-009) |
-| | AI or email key leaked | Keys only in backend secrets; AI key only in the Edge Functions; secret scanning in CI |
-| **Denial of service** | Assistant abuse drains the AI budget | 5 questions per student per day (`429`), budget alert, non-AI fallback (NFR7) |
-| | Password brute force on `/auth/login` | Rate limit per account (NFR6) |
-| **Elevation of privilege** | A student calls moderator or organiser endpoints | Role checked on the server on every call; API tests for `403` (NFR6) |
-| | A user token reaches `/internal/*` | Internal endpoints accept only the internal-call secret (ADR-012) |
-| | Prompt injection in an event description | Event text passed as data; AI output only displays events; returned ids checked against the list (ADR-008) |
-| **Abuse** | Spam, fake events or phishing ticket links | Reports and moderator review (F7); ticket links must be `https://` URLs (rule 5) |
+| Asset | Why it matters |
+|---|---|
+| Accounts and tokens (JWT) | Whoever has them acts as the student, organiser or moderator |
+| ID card images (F2) | Identity documents: the most sensitive data in the system |
+| Personal data of students | Name, school email, mobility dates, interests, subscriptions, friends, assistant conversations |
+| The organiser and moderator roles | Publishing events and removing content; the trust in "verified organiser" is the product's value ([01-problem-opportunity.md](01-problem-opportunity.md)) |
+| Secrets | JWT signing secret, database roles, Storage key, email key, AI key, internal-call secret |
+| Availability and cost | The AI budget and the email limits can be used up by abuse |
+
+**Trust boundaries:** the browser ↔ the Core API (public internet), the Core API ↔ the Edge Functions (internal secret), the components ↔ the database (one role each), and the backend ↔ external providers (AI, email).
+
+**Threats** (STRIDE)
+
+| # | Threat | Example | Mitigation | Status |
+|---|---|---|---|---|
+| T1 | **Spoofing:** someone who isn't a student signs up | A user registers with a personal email | Only emails from a registered university domain, verified by email link (rule 1, ADR-010) | Planned (F1, Sprint 2) |
+| T2 | **Spoofing:** stolen or guessed password | Credential stuffing on `POST /auth/login` | BCrypt password hashes; the same error, `401 INVALID_CREDENTIALS`, whether the email exists or not, with the same response time; login rate-limited per IP and per account (`429`, NFR6) | Hashes and generic error: Done. Rate limit: Planned (Sprint 2) |
+| T3 | **Spoofing:** fake organiser publishes fake or paid-scam events | A student pretends to represent an association | Moderator checks the ID card before the role becomes `ORGANISER` (rule 2, F2); reports and removal (F7) | Role check: Done. Verification: Planned (F2) |
+| T4 | **Tampering:** a user changes a token to raise their role | Editing the `role` claim | The JWT is signed (HS256) with a server-only secret of at least 32 bytes; signature and expiry are checked on every request | Done |
+| T5 | **Elevation of privilege:** calling an endpoint the role doesn't allow | A student calls `POST /events` or `/categories/{id}/approve` directly | Role and ownership checked in the Core API on every call, never only in the frontend (F2, F3 acceptance criteria); deny by default | Done |
+| T6 | **Elevation of privilege:** the internal endpoint is called from outside | `POST /internal/accounts/{id}/expire` with a user token | Separate internal-call secret; the endpoint rejects user tokens (ADR-012) | Planned (F18) |
+| T7 | **Information disclosure:** an ID card image leaks | Guessing or sharing a file URL | Private `id-cards` bucket; only the reviewing moderator gets a short-lived signed URL; image deleted after the decision (rule 3, ADR-011) | Planned (F2) |
+| T8 | **Information disclosure:** who goes to which event | Listing the subscribers of an event to find a person | The API returns only the going count; names only of the student's own friends (rule 9, F17) | Done (count only) |
+| T9 | **Information disclosure:** personal data sent to the AI provider | The prompt contains a name or email | Only anonymous ids, the question, anonymised profile views and active events are sent; functions read only views with no name or email; one provider module for Gemini (ADR-005, ADR-009, ADR-019, NFR8) | Planned (AI1, AI2) |
+| T10 | **Information disclosure:** secrets in the code or the frontend | The AI key in the JavaScript bundle | Secrets only in environment variables of the component that needs them; the AI key only in the Edge Functions; nothing secret in Git or the frontend; secret scanning in CI (ADR-009, NFR6) | Env vars: Done. Secret scanning: Planned |
+| T11 | **Tampering:** prompt injection in event text | An organiser writes instructions to the AI in a description | Event text passed as data; AI output only displays events, and the returned ids are checked against the list sent; reported events excluded (ADR-008, [06-responsible-ai.md](06-responsible-ai.md#risks-and-mitigations)) | Planned (AI2) |
+| T12 | **Tampering:** injection and malicious content | SQL injection in filters; a script in an event title; a phishing ticket link | Parameterised queries only; React escapes text by default, no raw HTML rendering; ticket links must be `https://` URLs (rule 5); input length limits | Validation and URL check: Done. Others with the database and frontend |
+| T13 | **Denial of service / cost:** abuse of expensive features | Flooding the assistant, or creating many events with many subscribers to exhaust the email quota | Assistant limited to 5 questions per student per day (`429`, NFR7); AI budget alert and non-AI fallback; request size limits; daily email volume monitored (ADR-017) | Planned (AI2, F16) |
+| T14 | **Repudiation:** a moderator's decision is disputed | "I never removed that event" | Each report and verification decision records the moderator and the date (rule 8, F2); structured logs with a request id (NFR11) | Planned (F2, F7) |
+| T15 | **Information disclosure:** a cross-component breach | A bug in a function reads or changes `core` data | One database role per component with minimal grants; functions read `core` only through views (ADR-005) | Planned (with the database) |
+
+### Threat maps (attack trees)
+
+Each tree starts from an attacker's **goal** (red) and shows the **attacks** that reach it (yellow) and their **mitigations** below them. The numbers (T1–T15) refer to the table above.
+
+| Colour | Meaning |
+|---|---|
+| Red | Attacker's goal |
+| Yellow | Attack |
+| Green | Mitigation already in the walking skeleton |
+| Light green, dashed border | Mitigation planned (see the sprint in the table above) |
+
+**1. Abuse of account creation**
+
+![Attack tree 1 – abuse of account creation](diagrams/uml/attack-tree-signup.svg)
+
+**2. Account takeover**
+
+![Attack tree 2 – account takeover](diagrams/uml/attack-tree-account-takeover.svg)
+
+**3. Gaining organiser or moderator powers**
+
+![Attack tree 3 – gaining organiser or moderator powers](diagrams/uml/attack-tree-privilege.svg)
+
+**4. Stealing personal data**
+
+![Attack tree 4 – stealing personal data](diagrams/uml/attack-tree-data.svg)
+
+**5. Abusing events, the AI and free-plan limits**
+
+![Attack tree 5 – abusing events, the AI and free-plan limits](diagrams/uml/attack-tree-content-ai.svg)
+
+The trees are PlantUML files in [diagrams/uml](diagrams/uml) (`attack-tree-*.puml`, with the shared style in `_attack-tree.iuml`). They are edited and exported to SVG like the other diagrams ([team-process.md](team-process.md#editing-the-diagrams)). When a planned mitigation is implemented, change its `<<planned>>` to `<<done>>` and export again.
 
 ## Sensitive data
 
-| Data | Where | Handling |
-|---|---|---|
-| Name, school email | `core.users` | Read by email functions only through `core.v_email_recipient`; never in outbox rows or AI requests |
-| Password | `core.users` | Stored only as a bcrypt hash (Spring Security, NFR6) |
-| Arrival and departure dates | `core.users` | Used for expiry and to filter recommendations |
-| ID card image | Supabase Storage, `id-cards` (private) | Moderators only, via signed URL; deleted after the decision |
-| Subscriptions, interests, hidden events, friendships | `core.*` | Shown only to the user (and friends, for going); anonymised profile view for the AI |
-| Assistant conversations | `ai.assistant_*` | Visible only to the student; deleted after 6 months or on request |
-| Secrets (DB roles, AI, email, internal secret) | Render and Supabase secrets | Split by component; never in the frontend or the repository |
+| Data | Where | Sensitivity | How it is handled |
+|---|---|---|---|
+| **ID card image** | Supabase Storage, `id-cards` (private) | **Very high** (identity document) | Uploaded directly with a signed URL, seen only by the reviewing moderator, deleted when the request is decided. Only the decision is kept (rule 3, ADR-011) |
+| **Password** | `core.users.password_hash` | High | Stored only as a BCrypt hash. Never logged or returned by the API |
+| **School email, name** | `core.users` | Personal data | Used for login and emails only. Read by the email functions through the narrow view `core.v_email_recipient`, never stored in outbox rows (07, [Asynchronous workflow](07-technical-design.md#asynchronous-workflow)). Not shown to other students |
+| **Arrival and departure dates** | `core.users` | Personal data | Used to filter recommendations and to set the account expiry (rule 19) |
+| **Interests, subscriptions, hidden events, friends** | `core` | Personal data (behaviour, social graph) | Shown only to the student, except the going count and friends going (rule 9). The AI sees them only through `core.v_student_profile`, without name or email |
+| **Assistant conversations** | `ai` schema | Personal data (free text may contain anything) | Deleted after 6 months or when the student clears the history (rule 17). Not logged |
+| **Recommendations, embeddings** | `ai` schema | Derived data | Linked to the anonymous user id only. Deleted with the account |
+| **Reports** | `core.reports` | Personal data of reporter and target | Visible only to moderators. The reporter's identity is not shown to the reported user |
+| **Secrets** (DB roles, AI, email, internal secret, JWT) | Render and Supabase secrets | High | Split by component; never in the frontend or the repository |
+| **Organisation name** | `core.users` | Public by design | Shown on the organiser's events (rule 4) |
+| **Event data** | `core.events`, public `event-images` bucket | Public | Meant to be seen by all students |
+| **Survey answers** | [`University Events Survey.csv`](../University%20Events%20Survey.csv) | None | Anonymous, no personal data collected ([03-user-research.md](03-user-research.md)) |
 
-**Data processors** (to list in the privacy notice): Supabase, Render, Vercel, Resend (email and name), Google Gemini (anonymised data only, paid tier in production, ADR-019). **Assumption to confirm:** Supabase project hosted in an EU region.
+The app collects **no** nationality, home university, phone number, photo, home address, location tracking, payment data (tickets are only external links) or special categories of data (GDPR art. 9).
+
+**Legal basis and processors (GDPR)**
+
+- **Legal basis:** the account data is needed to provide the service the student signs up for (contract, art. 6(1)(b)). Personalisation of "For you" and "Surprise me" can be turned off (`personalisationEnabled`). ID card verification is only for students who choose to become organisers.
+- **Processors:** Supabase (database, storage, functions), Render (Core API), Vercel (static frontend, no personal data stored), Resend (email address and name, ADR-017), and Google Gemini (anonymised data only, paid tier in production, ADR-019). Each needs a data processing agreement. Render runs in Frankfurt (EU, set in [`render.yaml`](../render.yaml)). **Assumption to confirm:** the Supabase project is hosted in an EU region.
+- **Privacy notice:** shown at sign-up. It says what is collected, why, for how long, who the processors are, and how to delete the account. It must exist before the pilot.
+- **Data subject rights:** see (`GET /me`), correct (`PATCH /me`), delete (`DELETE /me`, rule 18) and clear history (`DELETE /me/history`, rule 17), all in the app itself.
+
+**Handling rules for the team**
+
+- No personal data in logs: log user ids and error codes, never emails, names, passwords, tokens, questions or ID card references. The Core API's error handler returns a generic message for unexpected errors and logs the details on the server only.
+- No real personal data in test environments: tests and the test environment use demo accounts only.
+- Every connection uses HTTPS/TLS. Render, Vercel and Supabase provide it, and data at rest is encrypted by the providers.
 
 ## Access-control requirements
 
-| Role | Can |
-|---|---|
-| **Anyone** | Sign up, verify email, log in |
-| **STUDENT** | Browse, filter, subscribe, hide, use feeds and assistant, manage friends, suggest categories, report, request verification, edit or delete own account |
-| **ORGANISER** | Student rights + create, edit and cancel **own** events |
-| **MODERATOR** | Review reports and verification requests, view ID cards, approve categories, remove events, suspend users |
-| **Internal** (`expire-accounts`) | `POST /internal/accounts/{id}/expire` only |
+**Principles** (NFR6): deny by default, so a new endpoint is closed until a role is assigned. Every request is checked in the Core API (the frontend only hides buttons). There are two layers: the **role** (what kind of user) and **ownership** (whose data).
 
-- Every endpoint except `/auth` needs a JWT; role and ownership are checked on the server.
-- Default deny: a new endpoint is closed until a role is assigned.
-- Database: one role per component and per Edge Function, minimal grants (ADR-005).
-- Files: only through signed URLs issued after a permission check (ADR-011).
+| Action | Student | Organiser | Moderator | Internal (secret) |
+|---|---|---|---|---|
+| Log in, see the feed and event details, subscribe, suggest categories | ✅ | ✅ | ✅ | – |
+| See and change **own** profile, delete own account, clear own history | ✅ | ✅ | ✅ | – |
+| Create events | – | ✅ | – | – |
+| Change or cancel an event | – | Only **their own**, while published and not ended | – | – |
+| Report an event or user | ✅ | ✅ | ✅ | – |
+| See report and verification queues, decide | – | – | ✅ | – |
+| See an ID card image | – | – | Only the **reviewing** moderator, through a short-lived signed URL | – |
+| Approve categories | – | – | ✅ | – |
+| Expire an account | – | – | – | `expire-accounts` only |
+| Call the `assistant` function | – | – | – | Core API only |
+
+**Requirements**
+
+1. **AC1 – Authentication.** All `/api/v1` endpoints except `POST /auth/*` require a valid, unexpired JWT (`401 UNAUTHORIZED` otherwise). Tokens expire after 1 hour. *Done.*
+2. **AC2 – Roles.** The role comes from the user's account and is checked on every call (`403` otherwise). *Done.*
+3. **AC3 – Ownership.** Organisers change only their own events. Users read and change only their own profile, subscriptions and conversations. *Done for events.*
+4. **AC4 – Account status.** Only `ACTIVE` accounts can log in. A **suspended or deleted** account, or a **role change**, must take effect on the next request, not only when the token expires. *Login: Done. Next-request check: Planned (Sprint 2, when users are in the database).*
+5. **AC5 – No enumeration.** Login and sign-up give the same answer whether or not an email is registered. Other users' data is never returned by id unless the role allows it (`404`, not `403`, for data the user may not know exists). *Login: Done.*
+6. **AC6 – Service-to-service.** The internal-call secret is separate from user tokens, different per environment, and accepted only on `/internal/*` and by the `assistant` function. User tokens are refused there (ADR-012). *Planned.*
+7. **AC7 – Database.** One PostgreSQL role per component and per Edge Function, with only the grants in the [data ownership table](07-technical-design.md#responsibilities-and-data-ownership) (ADR-005). The Core API never connects as the database owner. *Planned.*
+8. **AC8 – Files.** Signed URLs only after a permission check, short-lived (minutes). The `id-cards` bucket is private (ADR-011). *Planned.*
+9. **AC9 – Browser.** CORS allows only the app's own frontend origins. No cookies, so no CSRF; the token is sent in the `Authorization` header. *Done.*
+10. **AC10 – Operations.** Only team members have access to the hosting dashboards, with two-factor authentication. Production deploys need a reviewer's approval in the GitHub `production` environment. Secrets are rotated if a member leaves or a secret leaks.
 
 ## Data-minimization measures
 
-- No nationality, phone, photo or home address is collected.
-- The ID card image is kept only until the decision; only the decision is stored.
-- The AI receives anonymous ids, interests and active events, never name or email.
-- Outbox rows store only user id, event id and change type.
-- Other subscribers' names are never shown, only the count (except friends).
-- Personalisation can be turned off (rule 15).
+| Measure | Where |
+|---|---|
+| Only the data each feature needs: no nationality, phone, photo, home address, home university, location tracking or payment data | Domain model ([07](07-technical-design.md#data-model-uml-class-diagram)) |
+| ID card images deleted as soon as the request is decided; only the decision and the reason are kept | Rule 3, F2 |
+| The AI provider receives anonymous ids, the question, anonymised profiles and active events only, never name or email | ADR-009, [06-responsible-ai.md](06-responsible-ai.md) |
+| Functions read personal data through narrow views: `v_student_profile` without name or email, `v_email_recipient` only when sending an email | ADR-005 |
+| Outbox rows hold only ids and the type of change, never emails or names; sent rows deleted after 30 days | [Asynchronous workflow](07-technical-design.md#asynchronous-workflow) |
+| Other students see only the going count; names only of the student's friends | Rule 9, F17 |
+| Personalisation can be turned off; "For you" then ignores the subscription history | Rule 15 |
+| The Core API sends the `assistant` function only the user id and the question | ADR-009 |
+| Logs hold ids and error codes, not personal data | [Sensitive data](#sensitive-data) |
+| Accounts are automatically deleted after the mobility period, so data isn't kept "just in case" | Rule 19, F18 |
+| The user-research survey was anonymous | [03-user-research.md](03-user-research.md) |
 
 ## Retention considerations
 
-| Data | Kept for | How |
+The periods are set by NFR8 in [07-technical-design.md](07-technical-design.md#non-functional-requirements).
+
+| Data | Kept for | Then |
 |---|---|---|
-| Account and personal data | Until 30 days after departure (reminder at 7 days) | Nightly `expire-accounts` → anonymised (rules 18–19) |
-| Account deleted by the user | Removed right away | `DELETE /me` + `ai-cleanup` |
-| ID card image | Until the decision | Deleted by the Core API (rule 3) |
-| Assistant conversations | 6 months, or until cleared | `ai-cleanup` (rule 17) |
-| Sent outbox rows | 30 days | Cleanup job |
-| Verification decisions, reports | 1 year, then anonymised | Cleanup job |
-| Logs | 30 days; emails and tokens are never logged | Log retention setting of each host |
-| Backups | 7 days; a deleted account remains in backups until they rotate | Daily backup job keeps only the last 7 |
+| **Account** (name, school email, mobility dates, interests) | Until **30 days after the departure date** (reminder 7 days before) | Nightly `expire-accounts` anonymises it: name, email and dates replaced; subscriptions, friendships, recommendations and conversations deleted; events they organised cancelled (rules 18, 19) |
+| **Account deleted by the user** | Removed right away | `DELETE /me` + `ai-cleanup` (rule 18) |
+| **ID card image** | Until the moderator decides | Deleted by the Core API (rule 3) |
+| **Assistant conversations** | **6 months**, or until the student clears the history | Deleted by `ai-cleanup` (rule 17) |
+| **Recommendations, embeddings** | Until recomputed (every 3 hours) or the event ends | Overwritten or deleted; deleted with the account |
+| **Outbox rows** | Until sent; sent rows **30 days** | Deleted by a cleanup job |
+| **Expiry reminders** (`ai.expiry_reminders`) | Until the account is deleted | Deleted |
+| **Verification decisions, reports** | **1 year** | Anonymised by a cleanup job |
+| **Events** | As long as the organiser's account; ended events stay for subscribers' history | Cancelled when the organiser's account is deleted |
+| **Logs** | **30 days**; emails and tokens are never logged | Log retention setting of each host |
+| **Backups** | **7 days** | Daily backup job keeps only the last 7. A deleted account remains in backups until they rotate; this is stated in the privacy notice |
+
+## Status in the walking skeleton
+
+The walking skeleton is only the Core API, with data in memory ([10-walking-skeleton.md](10-walking-skeleton.md)).
+
+**Done**
+
+- BCrypt password hashes. Login gives the same error, with the same timing, for an unknown email and a wrong password.
+- Signed JWTs (HS256) with a 1-hour expiry. The secret comes from the environment, must be at least 32 bytes, and Render generates one per environment.
+- Deny-by-default access, role checks, and the organiser-ownership check on events.
+- Input validation and length limits on every request body, and `https://`-only ticket links (rule 5).
+- CORS limited to configured origins, no cookies, and stateless sessions.
+- Generic `500` answers. No personal data in logs.
+- Only `/actuator/health` and `/actuator/info` are public, without details.
+- The container runs as a non-root user.
+
+**To do before real users** (Sprint 2 unless noted)
+
+| Item | Requirement |
+|---|---|
+| Re-check the role and status from the database on every request, so a suspension takes effect immediately | AC4 |
+| Rate-limit login per IP and per account (`429`) | T2, NFR6 |
+| Sign-up restricted to university domains, with email verification | T1, F1 |
+| Database roles and grants per component | AC7 |
+| Remove the demo accounts and their shared password from the production environment | – |
+| Organiser verification with the private ID card bucket and signed URLs | T7, AC8, F2 |
+| Assistant limit of 5 questions per day and the internal-call secret (Sprint 3) | T6, T13, AC6, NFR7 |
+| Data processing agreements, Supabase in an EU region, and the privacy notice (before the pilot) | [Sensitive data](#sensitive-data) |
+| Dependency and secret scanning in CI (for example GitHub Dependabot and secret scanning) | NFR6, NFR12 |

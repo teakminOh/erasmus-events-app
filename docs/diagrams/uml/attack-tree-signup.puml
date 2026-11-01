@@ -1,0 +1,16 @@
+@startwbs attack-tree-signup
+!include _attack-tree.iuml
+title Attack tree 1 – Abuse of account creation
+
+* Attacker abuses the account creation process <<goal>>
+** Sign up with a fake or non-student email (T1) <<attack>>
+*** Only registered university email domains; account ACTIVE only after the email link (rule 1, F1) <<planned>>
+** XSS in the name or other text fields (T12) <<attack>>
+*** Length limits and validation on every field; React escapes all output <<planned>>
+** SQL injection through the sign-up form (T12) <<attack>>
+*** Parameterised queries only, no SQL built from strings <<planned>>
+** Mass registration with bots (T13) <<attack>>
+*** Rate limit sign-up per IP; email verification needed before any use <<planned>>
+** Send a role in the request to become organiser or moderator (T5) <<attack>>
+*** Role always set to STUDENT by the server; ORGANISER only after moderator approval (rule 2, F2) <<planned>>
+@endwbs

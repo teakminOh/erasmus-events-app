@@ -1,0 +1,268 @@
+package pt.labdsof.events.coreapi.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+
+import pt.labdsof.events.coreapi.common.ApiException;
+import pt.labdsof.events.coreapi.domain.Category;
+import pt.labdsof.events.coreapi.domain.CurrentUser;
+import pt.labdsof.events.coreapi.domain.Event;
+import pt.labdsof.events.coreapi.domain.EventStatus;
+import pt.labdsof.events.coreapi.domain.Place;
+import pt.labdsof.events.coreapi.domain.Role;
+import pt.labdsof.events.coreapi.service.EventService.EventDetails;
+import pt.labdsof.events.coreapi.service.EventService.EventView;
+import pt.labdsof.events.coreapi.service.EventService.FeedFilter;
+import pt.labdsof.events.coreapi.store.InMemoryStores;
+
+/** Business rules 2, 5, 6 and 9 and the feed (F4, F5), with a fixed clock. */
+class EventServiceTest {
+
+	private static final Instant NOW = Instant.parse("2026-10-28T12:00:00Z");
+	private static final Place BAR = new Place("Student Union Bar", "Building A");
+
+	private final CurrentUser student = new CurrentUser(UUID.randomUUID(), Role.STUDENT);
+	private final CurrentUser organiser = new CurrentUser(UUID.randomUUID(), Role.ORGANISER);
+	private final CurrentUser otherOrganiser = new CurrentUser(UUID.randomUUID(), Role.ORGANISER);
+	private final UUID parties = UUID.randomUUID();
+	private final UUID suggested = UUID.randomUUID();
+
+	private InMemoryStores.Events events;
+	private EventService service;
+
+	@BeforeEach
+	void setUp() {
+		events = new InMemoryStores.Events();
+		InMemoryStores.Categories categories = new InMemoryStores.Categories();
+		categories.save(new Category(parties, "Parties", true));
+		categories.save(new Category(suggested, "Board games", false));
+		service = new EventService(events, categories, new InMemoryStores.Subscriptions(),
+				Clock.fixed(NOW, ZoneOffset.UTC));
+	}
+
+	// ---------- create (rules 2 and 5) ----------
+
+	@Test
+	void anOrganiserCreatesAPublishedEvent() {
+		EventView created = service.create(organiser, details("Welcome Party", inDays(3), "5.00"));
+
+		assertThat(created.event().status()).isEqualTo(EventStatus.PUBLISHED);
+		assertThat(created.event().organiserId()).isEqualTo(organiser.id());
+		assertThat(created.categoryName()).isEqualTo("Parties");
+		assertThat(created.goingCount()).isZero();
+	}
+
+	@Test
+	void aStudentCannotCreateEvents() {
+		assertError(() -> service.create(student, details("Party", inDays(3), "0")), HttpStatus.FORBIDDEN,
+				"NOT_ORGANISER");
+	}
+
+	@Test
+	void theEndMustBeAfterTheStart() {
+		EventDetails d = new EventDetails("Party", null, inDays(3), inDays(3).minusSeconds(60), BAR, parties,
+				BigDecimal.ZERO, null);
+
+		assertError(() -> service.create(organiser, d), HttpStatus.BAD_REQUEST, "INVALID_EVENT");
+	}
+
+	@Test
+	void thePriceCannotBeNegative() {
+		assertError(() -> service.create(organiser, details("Party", inDays(3), "-1")), HttpStatus.BAD_REQUEST,
+				"INVALID_EVENT");
+	}
+
+	@Test
+	void theCategoryMustBeApproved() {
+		EventDetails d = new EventDetails("Games night", null, inDays(3), inDays(3).plusSeconds(3600), BAR,
+				suggested, BigDecimal.ZERO, null);
+
+		assertError(() -> service.create(organiser, d), HttpStatus.BAD_REQUEST, "INVALID_EVENT");
+	}
+
+	@Test
+	void anEventCannotStartInThePast() {
+		assertError(() -> service.create(organiser, details("Party", NOW.minusSeconds(60), "0")),
+				HttpStatus.BAD_REQUEST, "INVALID_EVENT");
+	}
+
+	@Test
+	void theTicketLinkMustBeAnHttpsAddress() {
+		for (String link : new String[] { "javascript:alert(1)", "http://tickets.example.com/party" }) {
+			EventDetails d = new EventDetails("Party", null, inDays(3), inDays(3).plusSeconds(3600), BAR, parties,
+					BigDecimal.ZERO, link);
+
+			assertError(() -> service.create(organiser, d), HttpStatus.BAD_REQUEST, "INVALID_EVENT");
+		}
+		EventDetails https = new EventDetails("Party", null, inDays(3), inDays(3).plusSeconds(3600), BAR, parties,
+				BigDecimal.ZERO, "https://tickets.example.com/party");
+		assertThat(service.create(organiser, https).event().ticketLink()).isEqualTo("https://tickets.example.com/party");
+	}
+
+	// ---------- update and cancel ----------
+
+	@Test
+	void onlyTheEventsOrganiserCanChangeIt() {
+		UUID id = service.create(organiser, details("Party", inDays(3), "0")).event().id();
+		EventDetails rename = new EventDetails("Renamed", null, null, null, null, null, null, null);
+
+		assertError(() -> service.update(otherOrganiser, id, rename), HttpStatus.FORBIDDEN, "NOT_EVENT_ORGANISER");
+		assertThat(service.update(organiser, id, rename).event().title()).isEqualTo("Renamed");
+	}
+
+	@Test
+	void aPartialUpdateKeepsTheOtherFields() {
+		UUID id = service.create(organiser, details("Party", inDays(3), "5")).event().id();
+
+		Event updated = service
+			.update(organiser, id, new EventDetails(null, null, null, null, null, null, new BigDecimal("7.50"), null))
+			.event();
+
+		assertThat(updated.title()).isEqualTo("Party");
+		assertThat(updated.price()).isEqualByComparingTo("7.50");
+	}
+
+	@Test
+	void aCancelledEventCannotBeChangedOrCancelledAgain() {
+		UUID id = service.create(organiser, details("Party", inDays(3), "0")).event().id();
+
+		assertThat(service.cancel(organiser, id).event().status()).isEqualTo(EventStatus.CANCELLED);
+		assertError(() -> service.cancel(organiser, id), HttpStatus.CONFLICT, "EVENT_NOT_EDITABLE");
+	}
+
+	// ---------- subscriptions (rules 6 and 9) ----------
+
+	@Test
+	void subscribingCountsTowardsTheGoingCount() {
+		UUID id = service.create(organiser, details("Party", inDays(3), "0")).event().id();
+
+		EventView view = service.subscribe(student, id);
+
+		assertThat(view.goingCount()).isEqualTo(1);
+		assertThat(view.subscribed()).isTrue();
+		assertThat(service.get(organiser, id).subscribed()).isFalse();
+	}
+
+	@Test
+	void aStudentCanSubscribeOnlyOnce() {
+		UUID id = service.create(organiser, details("Party", inDays(3), "0")).event().id();
+		service.subscribe(student, id);
+
+		assertError(() -> service.subscribe(student, id), HttpStatus.CONFLICT, "ALREADY_SUBSCRIBED");
+		assertThat(service.get(student, id).goingCount()).isEqualTo(1);
+	}
+
+	@Test
+	void cannotSubscribeToACancelledEvent() {
+		UUID id = service.create(organiser, details("Party", inDays(3), "0")).event().id();
+		service.cancel(organiser, id);
+
+		assertError(() -> service.subscribe(student, id), HttpStatus.CONFLICT, "EVENT_NOT_OPEN");
+	}
+
+	@Test
+	void cannotSubscribeToAnEventThatHasEnded() {
+		Event ended = saved("Yesterday", NOW.minus(Duration.ofDays(1)), EventStatus.PUBLISHED);
+
+		assertError(() -> service.subscribe(student, ended.id()), HttpStatus.CONFLICT, "EVENT_NOT_OPEN");
+	}
+
+	@Test
+	void unsubscribingIsIdempotent() {
+		UUID id = service.create(organiser, details("Party", inDays(3), "0")).event().id();
+		service.subscribe(student, id);
+
+		service.unsubscribe(student, id);
+		EventView view = service.unsubscribe(student, id);
+
+		assertThat(view.goingCount()).isZero();
+		assertThat(view.subscribed()).isFalse();
+	}
+
+	// ---------- feed (F4, F5) ----------
+
+	@Test
+	void theFeedShowsOnlyActiveEventsInDateOrder() {
+		saved("Later", inDays(10), EventStatus.PUBLISHED);
+		saved("Sooner", inDays(2), EventStatus.PUBLISHED);
+		saved("Cancelled", inDays(3), EventStatus.CANCELLED);
+		saved("Removed", inDays(4), EventStatus.REMOVED);
+		saved("Ended", NOW.minus(Duration.ofDays(2)), EventStatus.PUBLISHED);
+
+		assertThat(titles(service.feed(student, FeedFilter.NONE, null, 20))).containsExactly("Sooner", "Later");
+	}
+
+	@Test
+	void theFeedIsPaginatedWithACursor() {
+		saved("A", inDays(1), EventStatus.PUBLISHED);
+		saved("B", inDays(2), EventStatus.PUBLISHED);
+		saved("C", inDays(3), EventStatus.PUBLISHED);
+
+		EventService.Page first = service.feed(student, FeedFilter.NONE, null, 2);
+		EventService.Page second = service.feed(student, FeedFilter.NONE, first.nextCursor(), 2);
+
+		assertThat(titles(first)).containsExactly("A", "B");
+		assertThat(titles(second)).containsExactly("C");
+		assertThat(second.nextCursor()).isNull();
+	}
+
+	@Test
+	void theFeedFiltersByPriceDateAndPlace() {
+		service.create(organiser, details("Free party", inDays(2), "0"));
+		service.create(organiser, details("Paid party", inDays(2), "10"));
+		service.create(organiser, details("Far away party", inDays(20), "0"));
+
+		FeedFilter freeThisWeek = new FeedFilter(null, "union", NOW, inDays(7), BigDecimal.ZERO);
+
+		assertThat(titles(service.feed(student, freeThisWeek, null, 20))).containsExactly("Free party");
+	}
+
+	@Test
+	void removedEventsAreNotFound() {
+		Event removed = saved("Removed", inDays(3), EventStatus.REMOVED);
+
+		assertError(() -> service.get(student, removed.id()), HttpStatus.NOT_FOUND, "NOT_FOUND");
+	}
+
+	// ---------- helpers ----------
+
+	private static Instant inDays(int days) {
+		return NOW.plus(Duration.ofDays(days));
+	}
+
+	private EventDetails details(String title, Instant startsAt, String price) {
+		return new EventDetails(title, "", startsAt, startsAt.plus(Duration.ofHours(3)), BAR, parties,
+				new BigDecimal(price), null);
+	}
+
+	/** Saves an event directly, for states that the service would not allow to create (ended, removed). */
+	private Event saved(String title, Instant startsAt, EventStatus status) {
+		Event event = new Event(UUID.randomUUID(), organiser.id(), parties, BAR, title, "", startsAt,
+				startsAt.plus(Duration.ofHours(3)), BigDecimal.ZERO, null, status);
+		events.save(event);
+		return event;
+	}
+
+	private static java.util.List<String> titles(EventService.Page page) {
+		return page.items().stream().map(v -> v.event().title()).toList();
+	}
+
+	private static void assertError(Runnable action, HttpStatus status, String code) {
+		assertThatThrownBy(action::run).isInstanceOfSatisfying(ApiException.class, ex -> {
+			assertThat(ex.status()).isEqualTo(status);
+			assertThat(ex.code()).isEqualTo(code);
+		});
+	}
+
+}

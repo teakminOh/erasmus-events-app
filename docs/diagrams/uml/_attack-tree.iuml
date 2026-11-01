@@ -1,0 +1,36 @@
+' Shared style for the attack trees in 09-security-privacy.md.
+' <<goal>> attacker's goal (red), <<attack>> how (yellow),
+' <<done>> mitigation in the walking skeleton (green), <<planned>> mitigation planned (light green, dashed).
+!include _style.iuml
+<style>
+wbsDiagram {
+  Padding 10
+  LineColor #333333
+  RoundCorner 6
+  node {
+    FontSize 13
+    LineColor black
+    LineThickness 1.5
+    HorizontalAlignment center
+    MaximumWidth 210
+  }
+  arrow {
+    LineColor #333333
+  }
+  .goal {
+    BackgroundColor #FF0000
+    FontStyle bold
+    MaximumWidth 320
+  }
+  .attack {
+    BackgroundColor #F0C830
+  }
+  .done {
+    BackgroundColor #8DC96B
+  }
+  .planned {
+    BackgroundColor #D9EFCB
+    LineStyle 4
+  }
+}
+</style>

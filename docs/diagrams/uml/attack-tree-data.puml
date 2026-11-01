@@ -1,0 +1,16 @@
+@startwbs attack-tree-data
+!include _attack-tree.iuml
+title Attack tree 4 – Stealing personal data
+
+* Attacker obtains students' personal data <<goal>>
+** Get an organiser's ID card image (T7) <<attack>>
+*** Private bucket; short-lived signed URL only for the reviewing moderator; image deleted after the decision (rule 3, ADR-011) <<planned>>
+** Find out who goes to which event (T8) <<attack>>
+*** API returns only the going count; names only of the student's own friends (rule 9) <<done>>
+** Read data sent to the AI provider (T9) <<attack>>
+*** Only anonymous ids, the question and anonymised profiles are sent; never name or email (ADR-009) <<planned>>
+** Find secrets in the code, the frontend or the logs (T10) <<attack>>
+*** Secrets only in environment variables of the component that needs them; no personal data in logs <<done>>
+** Use a bug in one component to read another's data (T15) <<attack>>
+*** One database role per component with minimal grants; functions read core only through views (ADR-005) <<planned>>
+@endwbs
