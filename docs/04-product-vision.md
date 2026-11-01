@@ -85,6 +85,22 @@ Measured **per semester**, starting with the first semester of the pilot (one ho
 - *Search / filter events* **extends** *Browse event feed*.
 - Event group chat and paid promotion aren't shown because they are out of scope for this release (MoSCoW: Won't).
 
+### Main user journey (end to end)
+
+![Main user journey](diagrams/bpmn/00-main-journey.svg)
+
+The success case for the two main personas in one diagram: **Rui** (organiser) publishes an event, **Inês** (student) finds it and subscribes, Rui changes the time, and Inês gets an email and attends at the new time. The organiser and the student are separate pools that talk to the app only through message flows; the app pool shows which component does each step. It is also the main journey planned for Sprint 2.
+
+| Step | Who | What happens | Detailed flow | Features |
+|---|---|---|---|---|
+| 1 | Organiser → Core API | Creates the event; the Core API validates and publishes it | BPMN 4 | F3 |
+| 2 | Student → Core API | Browses and filters the feed, opens the event and sees the going count | BPMN 2 | F4, F5, F17 |
+| 3 | Student → Core API | Taps "I'm going"; the subscription is saved and the going count increases | BPMN 2 | F6, F17 |
+| 4 | Organiser → Core API | Changes the time; the Core API saves it and queues one outbox row per subscriber in the same transaction, and answers straight away | BPMN 9 | F3, F16 |
+| 5 | `notify-subscribers` → Email service → Student | Every minute, the job takes the pending rows and sends the change email | BPMN 9 | F16 |
+| 6 | Student | Receives the email and goes to the event at the new time | – | F16 |
+
+Sign-up (BPMN 1) and organiser verification (BPMN 3) happen before this journey and are left out to keep it readable. The flows below detail each step.
 
 #### BPMN 1 – Sign up with host-university email and log in
 
