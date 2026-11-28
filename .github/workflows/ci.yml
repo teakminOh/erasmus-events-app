@@ -83,6 +83,16 @@ jobs:
             -e DB_USERNAME=ci_app -e DB_PASSWORD=ci-app -e JWT_SECRET="ci-secret-ci-secret-ci-secret-1234" core-api:${{ github.sha }}
           for i in $(seq 1 60); do curl -fs localhost:8080/actuator/health >/dev/null && break; sleep 2; done
           bash ../scripts/smoke.sh http://localhost:8080
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Verify the event notification worker with PostgreSQL and a fake email provider
+        working-directory: supabase/functions/notify-subscribers
+        run: |
+          psql postgresql://postgres:ci-only@localhost:5432/postgres -v ON_ERROR_STOP=1 \
+            -c "create user ci_notifier password 'ci-only' in role notify_subscribers"
+          deno check index.ts
+          deno test --allow-env --allow-net=127.0.0.1:5432 worker_test.ts
       - name: Verify subscriptions survive an API restart
         working-directory: .
         run: bash scripts/verify-restart.sh
