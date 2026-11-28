@@ -123,7 +123,7 @@ scripts/smoke.sh http://localhost:8080     # against a running Core API
 
 **Results on 28 October 2026 (local machine):** 34/34 tests passed (`EventServiceTest` 19, `ApiTest` 12, `CategoryServiceTest` 3). Then, against the packaged jar, `smoke.sh` passed 8/8 twice in a row, and an unknown path, a wrong method and an invalid id returned `404`, `405` and `400` in the API's error shape.
 
-> *To add after the first pipeline run on `main`: a link to the green GitHub Actions run.*
+[CI/CD run #2](https://github.com/teakminOh/erasmus-events-app/actions/runs/46153070411) ran manually on `main` at `7e3c919`. GitHub Actions built and tested the Core API, triggered the Render test deployment, waited for it to go live, and passed all eight smoke checks against the deployed API.
 
 ## Containerized deployment
 
@@ -145,7 +145,7 @@ scripts/smoke.sh http://localhost:8080
 
 Both services use `/actuator/health` as the health check, so Render only switches traffic to a new deploy once it is healthy. Auto-deploy is off: Render deploys only when CI calls the deploy hook after the tests pass. Because the data is in memory, **every deploy or restart resets it to the demo data.**
 
-> *To add after the first deploy: the Core API URL of the test environment.*
+The [test Core API](https://core-api-test-refs.onrender.com) exposes a public [health check](https://core-api-test-refs.onrender.com/actuator/health).
 
 **Rollback:** Render dashboard → *Deploys* → *Rollback* on the previous deploy, or revert the commit on `main`, which redeploys through CI.
 
