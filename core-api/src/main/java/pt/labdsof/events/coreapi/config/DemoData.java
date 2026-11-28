@@ -9,6 +9,10 @@ import java.util.UUID;
 
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -28,6 +32,7 @@ import pt.labdsof.events.coreapi.store.UserStore;
  * All demo accounts use the password {@value #DEMO_PASSWORD}.
  */
 @Component
+@Profile("!postgres | demo")
 public class DemoData implements ApplicationRunner {
 
 	public static final String DEMO_PASSWORD = "skeleton-demo";
@@ -46,21 +51,35 @@ public class DemoData implements ApplicationRunner {
 	private final EventStore events;
 	private final PasswordEncoder passwordEncoder;
 	private final Clock clock;
+	private final ObjectProvider<JdbcClient> database;
 
 	DemoData(UserStore users, CategoryStore categories, EventStore events, PasswordEncoder passwordEncoder,
-			Clock clock) {
+			Clock clock, ObjectProvider<JdbcClient> database) {
 		this.users = users;
 		this.categories = categories;
 		this.events = events;
 		this.passwordEncoder = passwordEncoder;
 		this.clock = clock;
+		this.database = database;
 	}
 
 	@Override
+	@Transactional
 	public void run(ApplicationArguments args) {
+		JdbcClient jdbc = database.getIfAvailable();
+		if (jdbc != null) {
+			// Concurrent test-service starts must either seed the whole fixture or skip it.
+			int inserted = jdbc.sql("insert into core.demo_seed (version) values (1) on conflict do nothing").update();
+			if (inserted == 0) {
+				return;
+			}
+		}
 		String hash = passwordEncoder.encode(DEMO_PASSWORD);
 		users.save(new User(STUDENT_ID, "Demo Student", "demo.student@uni-demo.pt", hash, Role.STUDENT, null,
 				AccountStatus.ACTIVE, LocalDate.of(2026, 9, 1), LocalDate.of(2027, 7, 31)));
+		users.save(new User(UUID.fromString("00000000-0000-0000-0000-000000000104"), "Test Student",
+				"acceptance.student@uni-demo.pt", hash, Role.STUDENT, null, AccountStatus.ACTIVE,
+				LocalDate.of(2026, 9, 1), LocalDate.of(2027, 7, 31)));
 		users.save(new User(ORGANISER_ID, "Demo Organiser", "demo.organiser@uni-demo.pt", hash, Role.ORGANISER,
 				"Erasmus Student Network", AccountStatus.ACTIVE, null, null));
 		users.save(new User(MODERATOR_ID, "Demo Moderator", "demo.moderator@uni-demo.pt", hash, Role.MODERATOR, null,

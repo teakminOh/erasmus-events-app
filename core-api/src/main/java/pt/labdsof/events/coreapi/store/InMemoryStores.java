@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Component;
+import org.springframework.context.annotation.Profile;
 
 import pt.labdsof.events.coreapi.domain.Category;
 import pt.labdsof.events.coreapi.domain.Event;
@@ -24,6 +25,7 @@ public final class InMemoryStores {
 	}
 
 	@Component
+	@Profile("!postgres")
 	public static class Users implements UserStore {
 
 		private final Map<UUID, User> byId = new ConcurrentHashMap<>();
@@ -46,6 +48,7 @@ public final class InMemoryStores {
 	}
 
 	@Component
+	@Profile("!postgres")
 	public static class Categories implements CategoryStore {
 
 		private final Map<UUID, Category> byId = new ConcurrentHashMap<>();
@@ -74,6 +77,7 @@ public final class InMemoryStores {
 	}
 
 	@Component
+	@Profile("!postgres")
 	public static class Events implements EventStore {
 
 		private final Map<UUID, Event> byId = new ConcurrentHashMap<>();
@@ -96,6 +100,7 @@ public final class InMemoryStores {
 	}
 
 	@Component
+	@Profile("!postgres")
 	public static class Subscriptions implements SubscriptionStore {
 
 		private final Map<UUID, Set<UUID>> usersByEvent = new ConcurrentHashMap<>();

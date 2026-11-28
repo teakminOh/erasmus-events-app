@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import pt.labdsof.events.coreapi.common.ApiException;
 import pt.labdsof.events.coreapi.domain.Category;
@@ -106,6 +107,7 @@ public class EventService {
 	}
 
 	/** Partial update: fields left null keep their current value. */
+	@Transactional
 	public EventView update(CurrentUser user, UUID eventId, EventDetails changes) {
 		Event event = ownEditableEvent(user, eventId);
 		EventDetails details = new EventDetails(
@@ -125,6 +127,7 @@ public class EventService {
 		return view(updated, user);
 	}
 
+	@Transactional
 	public EventView cancel(CurrentUser user, UUID eventId) {
 		Event cancelled = ownEditableEvent(user, eventId).cancel();
 		events.save(cancelled);
@@ -135,8 +138,9 @@ public class EventService {
 	// ---------- subscriptions ----------
 
 	/** A user can subscribe only once, and only while the event is published and has not ended (rule 6). */
+	@Transactional
 	public EventView subscribe(CurrentUser user, UUID eventId) {
-		Event event = visibleEvent(eventId);
+		Event event = lockVisibleEvent(eventId);
 		if (!event.isActive(clock.instant())) {
 			throw ApiException.conflict("EVENT_NOT_OPEN", "You can only subscribe to published events that have not ended");
 		}
@@ -147,8 +151,9 @@ public class EventService {
 	}
 
 	/** Idempotent: unsubscribing when not subscribed does nothing. */
+	@Transactional
 	public EventView unsubscribe(CurrentUser user, UUID eventId) {
-		Event event = visibleEvent(eventId);
+		Event event = lockVisibleEvent(eventId);
 		subscriptions.remove(eventId, user.id());
 		return view(event, user);
 	}
@@ -162,8 +167,13 @@ public class EventService {
 			.orElseThrow(() -> ApiException.notFound("Event"));
 	}
 
+	private Event lockVisibleEvent(UUID eventId) {
+		return events.findForUpdate(eventId).filter(event -> event.status() != EventStatus.REMOVED)
+			.orElseThrow(() -> ApiException.notFound("Event"));
+	}
+
 	private Event ownEditableEvent(CurrentUser user, UUID eventId) {
-		Event event = visibleEvent(eventId);
+		Event event = lockVisibleEvent(eventId);
 		if (!event.isOrganisedBy(user.id())) {
 			throw ApiException.forbidden("NOT_EVENT_ORGANISER", "Only the organiser of this event can change it");
 		}

@@ -1,0 +1,4 @@
+project_id = "erasmus-events"
+
+[db]
+major_version = 17
