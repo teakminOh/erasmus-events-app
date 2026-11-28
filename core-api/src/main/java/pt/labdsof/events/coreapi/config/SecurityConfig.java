@@ -50,6 +50,7 @@ public class SecurityConfig {
 				.requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
 				.requestMatchers("/api/v1/**").hasAnyRole("STUDENT", "ORGANISER", "MODERATOR")
+				.requestMatchers("/actuator/prometheus").hasRole("MODERATOR")
 				.anyRequest().denyAll())
 			.oauth2ResourceServer(oauth -> oauth
 				.jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter()))
@@ -99,7 +100,8 @@ public class SecurityConfig {
 		CorsConfiguration cors = new CorsConfiguration();
 		cors.setAllowedOrigins(allowedOrigins);
 		cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-		cors.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+		cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Request-Id"));
+		cors.setExposedHeaders(List.of("X-Request-Id"));
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 		source.registerCorsConfiguration("/**", cors);
 		return source;

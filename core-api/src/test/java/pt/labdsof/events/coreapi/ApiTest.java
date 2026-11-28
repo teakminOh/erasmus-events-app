@@ -49,6 +49,26 @@ class ApiTest {
 	}
 
 	@Test
+	void requestIdsSurviveSecurityErrorsAndInvalidHeadersAreReplaced() {
+		String id = java.util.UUID.randomUUID().toString();
+		String echoed = http.get().uri("/api/v1/events").header("X-Request-Id", id)
+				.exchange((req, res) -> res.getHeaders().getFirst("X-Request-Id"));
+		assertThat(echoed).isEqualTo(id);
+		String replaced = http.get().uri("/actuator/health").header("X-Request-Id", "not-an-id")
+				.exchange((req, res) -> res.getHeaders().getFirst("X-Request-Id"));
+		assertThat(java.util.UUID.fromString(replaced).toString()).isEqualTo(replaced);
+	}
+
+	@Test
+	void onlyModeratorCanReadPrometheusMetrics() {
+		String endpoint = "/actuator/prometheus";
+		assertThat(call(HttpMethod.GET, endpoint, null, null).status()).isEqualTo(401);
+		assertThat(call(HttpMethod.GET, endpoint, null, token(STUDENT)).status()).isEqualTo(403);
+		String metrics = http.get().uri(endpoint).headers(h -> h.setBearerAuth(token(MODERATOR))).retrieve().body(String.class);
+		assertThat(metrics).contains("http_server_requests_seconds_count", "http_server_requests_seconds_bucket");
+	}
+
+	@Test
 	void loginReturnsATokenWithTheRole() {
 		Response res = login(ORGANISER, DemoData.DEMO_PASSWORD);
 

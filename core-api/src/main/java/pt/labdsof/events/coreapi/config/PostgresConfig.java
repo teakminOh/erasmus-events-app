@@ -1,6 +1,10 @@
 package pt.labdsof.events.coreapi.config;
 
 import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.SQLException;
+import org.springframework.boot.health.contributor.Health;
+import org.springframework.boot.health.contributor.HealthIndicator;
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
@@ -25,7 +29,19 @@ public class PostgresConfig {
 		config.setUsername(username);
 		config.setPassword(password);
 		config.setMaximumPoolSize(4);
+		config.setConnectionTimeout(3000);
 		return new HikariDataSource(config);
+	}
+
+	@Bean
+	HealthIndicator postgresHealthIndicator(DataSource source) {
+		return () -> {
+			try (Connection connection = source.getConnection()) {
+				return connection.isValid(2) ? Health.up().build() : Health.down().build();
+			} catch (SQLException ex) {
+				return Health.down().build();
+			}
+		};
 	}
 
 	@Bean
