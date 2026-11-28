@@ -218,6 +218,18 @@ class EventServiceTest {
 	}
 
 	@Test
+	void aPageKeepsItsOwnUnmodifiableCopyOfTheItems() {
+		EventView party = service.create(organiser, details("Welcome Party", inDays(3), "0"));
+		java.util.List<EventView> source = new java.util.ArrayList<>(java.util.List.of(party));
+
+		EventService.Page page = new EventService.Page(source, null);
+		source.clear();
+
+		assertThat(page.items()).containsExactly(party);
+		assertThatThrownBy(() -> page.items().clear()).isInstanceOf(UnsupportedOperationException.class);
+	}
+
+	@Test
 	void theFeedFiltersByPriceDateAndPlace() {
 		service.create(organiser, details("Free party", inDays(2), "0"));
 		service.create(organiser, details("Paid party", inDays(2), "10"));
