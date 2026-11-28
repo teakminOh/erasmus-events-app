@@ -102,6 +102,19 @@ jobs:
       - name: Verify stored recommendations and role boundaries
         working-directory: .
         run: bash scripts/verify-recommendations.sh
+      - name: Check the deployed container's API contract
+        run: |
+          curl -fsS http://localhost:8080/v3/api-docs > "$RUNNER_TEMP/openapi.json"
+          jq -e '.components.securitySchemes.bearerAuth.scheme == "bearer" and
+            .paths["/api/v1/auth/signup"].post.security == [] and
+            .paths["/api/v1/auth/signup"].post.responses["400"] != null and
+            .paths["/api/v1/me"].patch != null and .paths["/api/v1/me/surprise-me"].get != null and
+            ([.paths["/api/v1/events"].get.parameters[].name] | index("q") != null and index("user") == null)' "$RUNNER_TEMP/openapi.json"
+          curl -fsS http://localhost:8080/swagger-ui/index.html > /dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-api-openapi
+          path: ${{ runner.temp }}/openapi.json
       - name: Container logs
         if: failure()
         run: docker logs core-api || echo "No container, the job failed before it started"
