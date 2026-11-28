@@ -3,8 +3,8 @@
 ## Last verified checkpoint · 28 November 2026
 
 - [CI/CD run #2](https://github.com/teakminOh/erasmus-events-app/actions/runs/46153070411) deployed commit `7e3c919` from `main`. The Docker build, test deployment and eight live smoke checks passed. [Test API health](https://core-api-test-refs.onrender.com/actuator/health).
-- [PR #1](https://github.com/teakminOh/erasmus-events-app/pull/1) merged the deployment evidence into `main` at `66768ed`. The walking skeleton serves seeded users and events from memory. Its data resets on restart.
-- The first milestone covers a student signing in through a browser, finding an event, subscribing, and seeing the same subscription after an API restart. Supabase test and Vercel projects still need provisioning.
+- The hosted student journey passed. The [Vercel website](https://erasmus-events-app.vercel.app) uses the [Render test API](https://core-api-test-refs.onrender.com/actuator/health). The API accepted the website's exact origin for sign-in. The hosted Supabase migration passed on commit `b8201e7`. [Run #17, attempt 2](https://github.com/teakminOh/erasmus-events-app/actions/runs/46189014041/attempts/2)
+- Welcome Party began at **0 going**. Teak joined through the website. A fresh API sign-in showed the dedicated acceptance student subscribed with **1 going**, both before and after Teak reported the Render restart. Leaving through the API restored **0 going**, and a final read confirmed the student was unsubscribed. The provider dashboards' running commit IDs were not independently checked.
 
 ## Starting backlog
 
@@ -13,8 +13,8 @@ Teak approved the Sprint 2 goal: a verified organiser publishes an event, a stud
 | Issue | Acceptance and next action |
 |---|---|
 | [#2 Sprint kickoff](https://github.com/teakminOh/erasmus-events-app/issues/2) | At the next team meeting, record one thing to keep and one thing to improve from Sprint 1. Record other story owners as people take work. Arrange the organiser interviews described in [user research](03-user-research.md) when participants are available. Interview dates and retrospective feedback remain open. |
-| [#3 Persistent subscriptions](https://github.com/teakminOh/erasmus-events-app/issues/3) | Implement the four store interfaces with PostgreSQL. Test against a real database, restart the API, and verify a student's subscription and count survive. |
-| [#4 Student website](https://github.com/teakminOh/erasmus-events-app/issues/4) | Connect a React client to the existing login, events and subscription endpoints. Verify login, details, join, leave and expired-session handling. |
+| [#3 Persistent subscriptions](https://github.com/teakminOh/erasmus-events-app/issues/3) | Closed. The hosted subscription and count survived the reported restart. |
+| [#4 Student website](https://github.com/teakminOh/erasmus-events-app/issues/4) | Closed. The hosted browser join and API leave passed. Browser CI also covers leave and session expiry. |
 
 ## Architecture and remaining work
 
@@ -23,7 +23,7 @@ Teak approved the Sprint 2 goal: a verified organiser publishes an event, a stud
 - [PostgreSQL CI at `9f60e08`](https://github.com/teakminOh/erasmus-events-app/actions/runs/46158833915) passed the unit/API suite, SQL migration, container smoke test and restart check. Two simultaneous joins produced one success and one duplicate rejection. The student signed in after restart, still saw exactly one subscription, and could unsubscribe.
 
 - Teak owns issues #3 and #4. [Database PR #6](https://github.com/teakminOh/erasmus-events-app/pull/6) contains the SQL migration, PostgreSQL stores, deployment instructions and a real-database restart check. [Student website PR #7](https://github.com/teakminOh/erasmus-events-app/pull/7) contains the React client and Vercel setup. [Browser CI](https://github.com/teakminOh/erasmus-events-app/actions/runs/46158683010) passed login, event discovery, join, page reload, leave and expired-session handling against the Core API.
-- **Next hosted checkpoint:** obtain teammate review, provision the free Supabase test project and follow `docs/postgres-test.md` in #6. Import the website in Vercel using `web/README.md` in #7. Configure the deployed origin on Render, then sign in with the dedicated acceptance student, subscribe, restart the test API and check the same count. Record the URLs, commit and result here after observing it.
+- **Next product story** is [#9, host-university email sign-up and login](https://github.com/teakminOh/erasmus-events-app/issues/9). Confirm the pilot university and its accepted student email domain with Teak, then start with the [database task #10](https://github.com/teakminOh/erasmus-events-app/issues/10).
 
 React on Vercel calls the Spring Boot Core API on Render. The API owns authentication, event rules and the PostgreSQL `core` schema on Supabase. Supabase Edge Functions handle background work. The event change and each subscriber email job are saved in one transaction. Resend delivers email. Gemini powers the first recommendation with a non-AI fallback.
 
