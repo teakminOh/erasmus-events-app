@@ -35,4 +35,6 @@ Team roles, Definition of Ready / Done, tools and the Git workflow are in [docs/
 
 ## Code
 
+[Sprint 2 handoff and next tasks](docs/agent-handoff.md)
+
 The walking skeleton is the **Core API** in [core-api/](core-api) (Java, Spring Boot, Docker), with data kept in memory for now. Run it with `cd core-api && ./mvnw spring-boot:run` (on Windows: `.\mvnw.cmd spring-boot:run`) and open http://localhost:8080/actuator/health. Endpoints, tests, CI/CD and deployment are described in [docs/10-walking-skeleton.md](docs/10-walking-skeleton.md).
