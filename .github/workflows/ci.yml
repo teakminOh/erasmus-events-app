@@ -77,9 +77,6 @@ jobs:
             -e DB_USERNAME=ci_app -e DB_PASSWORD=ci-app -e JWT_SECRET="ci-secret-ci-secret-ci-secret-1234" core-api:${{ github.sha }}
           for i in $(seq 1 60); do curl -fs localhost:8080/actuator/health >/dev/null && break; sleep 2; done
           bash ../scripts/smoke.sh http://localhost:8080
-      - name: Verify subscriptions survive an API restart
-        working-directory: .
-        run: bash scripts/verify-restart.sh
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
@@ -90,6 +87,9 @@ jobs:
             -c "create user ci_notifier password 'ci-only' in role notify_subscribers"
           deno check index.ts
           deno test --allow-env --allow-net=127.0.0.1:5432 worker_test.ts
+      - name: Verify subscriptions survive an API restart
+        working-directory: .
+        run: bash scripts/verify-restart.sh
       - name: Container logs
         if: failure()
         run: docker logs core-api || echo "No container, the job failed before it started"
