@@ -10,6 +10,10 @@ public interface EventStore {
 
 	Optional<Event> findById(UUID id);
 
+	default Optional<Event> findForUpdate(UUID id) {
+		return findById(id);
+	}
+
 	List<Event> findAll();
 
 	void save(Event event);

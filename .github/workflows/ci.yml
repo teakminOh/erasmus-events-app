@@ -30,6 +30,14 @@ env:
 jobs:
   core-api:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     defaults:
       run:
         working-directory: core-api
@@ -50,11 +58,25 @@ jobs:
           path: core-api/target/surefire-reports/
       - name: Build the Docker image
         run: docker build -t core-api:${{ github.sha }} .
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.75.0
+      - name: Apply migrations to disposable PostgreSQL
+        working-directory: .
+        run: |
+          supabase db push --db-url postgresql://postgres:ci-only@localhost:5432/postgres
+          psql postgresql://postgres:ci-only@localhost:5432/postgres -v ON_ERROR_STOP=1 \
+            -c "create user ci_app password 'ci-app' in role core_api"
       - name: Smoke test the container
         run: |
-          docker run -d --name core-api -p 8080:8080 -e JWT_SECRET="ci-secret-ci-secret-ci-secret-1234" core-api:${{ github.sha }}
+          docker run -d --name core-api --network host \
+            -e SPRING_PROFILES_ACTIVE=postgres,demo -e DB_JDBC_URL=jdbc:postgresql://localhost:5432/postgres \
+            -e DB_USERNAME=ci_app -e DB_PASSWORD=ci-app -e JWT_SECRET="ci-secret-ci-secret-ci-secret-1234" core-api:${{ github.sha }}
           for i in $(seq 1 60); do curl -fs localhost:8080/actuator/health >/dev/null && break; sleep 2; done
           bash ../scripts/smoke.sh http://localhost:8080
+      - name: Verify subscriptions survive an API restart
+        working-directory: .
+        run: bash scripts/verify-restart.sh
       - name: Container logs
         if: failure()
         run: docker logs core-api || echo "No container, the job failed before it started"
@@ -69,8 +91,16 @@ jobs:
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
       RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
       API_URL: ${{ vars.API_URL }}
+      MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
     steps:
       - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        if: env.RENDER_DEPLOY_HOOK_URL != '' && env.MIGRATION_DATABASE_URL != ''
+        with:
+          version: 2.75.0
+      - name: Apply database migrations before deploy
+        if: env.RENDER_DEPLOY_HOOK_URL != '' && env.MIGRATION_DATABASE_URL != ''
+        run: supabase db push --db-url "$MIGRATION_DATABASE_URL"
       - name: Skip when the environment is not configured
         if: env.RENDER_DEPLOY_HOOK_URL == ''
         run: echo "::warning::RENDER_DEPLOY_HOOK_URL is not set for ${{ env.TARGET_ENV }}; deploy skipped"
