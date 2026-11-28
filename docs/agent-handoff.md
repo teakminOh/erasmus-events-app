@@ -23,7 +23,7 @@ Teak approved the Sprint 2 goal: a verified organiser publishes an event, a stud
 - [PostgreSQL CI at `9f60e08`](https://github.com/teakminOh/erasmus-events-app/actions/runs/46158833915) passed the unit/API suite, SQL migration, container smoke test and restart check. Two simultaneous joins produced one success and one duplicate rejection. The student signed in after restart, still saw exactly one subscription, and could unsubscribe.
 
 - Teak owns issues #3 and #4. [Database PR #6](https://github.com/teakminOh/erasmus-events-app/pull/6) contains the SQL migration, PostgreSQL stores, deployment instructions and a real-database restart check. [Student website PR #7](https://github.com/teakminOh/erasmus-events-app/pull/7) contains the React client and Vercel setup. [Browser CI](https://github.com/teakminOh/erasmus-events-app/actions/runs/46158683010) passed login, event discovery, join, page reload, leave and expired-session handling against the Core API.
-- **Next product story** is [#9, host-university email sign-up and login](https://github.com/teakminOh/erasmus-events-app/issues/9). The pilot is Instituto Superior de Engenharia do Porto (ISEP). Accept the exact email domain `isep.ipp.pt`, comparing it case-insensitively. Start with [database task #10](https://github.com/teakminOh/erasmus-events-app/issues/10) to seed ISEP and store hashed, expiring, single-use verification tokens. [API task #11](https://github.com/teakminOh/erasmus-events-app/issues/11) activates the account when the student opens the emailed link.
+- The pilot is Instituto Superior de Engenharia do Porto (ISEP). Sign-up accepts its exact email domain `isep.ipp.pt` case-insensitively. Hosted acceptance of [student sign-up #9](https://github.com/teakminOh/erasmus-events-app/issues/9) needs teammate review, deployment, the frontend verification screen and receipt in an ISEP inbox.
 
 ### Sprint 2 issue review · 28 November 2026
 
@@ -34,7 +34,18 @@ Teak approved the Sprint 2 goal: a verified organiser publishes an event, a stud
 
 ### Sprint 2 work split
 
-Teak opened [PR #91 for the ISEP registration migration](https://github.com/teakminOh/erasmus-events-app/pull/91). [PR CI](https://github.com/teakminOh/erasmus-events-app/actions/runs/46195295036) passed the migration and registration SQL checks on disposable PostgreSQL, the existing container smoke checks and the restart test. Teammate approval and merge are pending. The hosted migration runs after merge. [Issue #11](https://github.com/teakminOh/erasmus-events-app/issues/11) now contains the proposed JSON contract for Tomas to mock in #13.
+Teak's backend work is on review branches. #26 is closed with hosted evidence. Use the table below to review and deploy the new work; feature CI uses a disposable database. Merge in the listed order to preserve the Supabase migration sequence. The branches share commits, so preserving the original commits when merging avoids duplicate diffs. The team requires another member's approval.
+
+| PR | Implemented and ready for integration |
+|---|---|
+| [#91](https://github.com/teakminOh/erasmus-events-app/pull/91), [#92](https://github.com/teakminOh/erasmus-events-app/pull/92), [#93](https://github.com/teakminOh/erasmus-events-app/pull/93) | ISEP schema, sign-up, verification, resend, mobility dates and approved interests. Issues #11 and #12 give Tomas the JSON contracts for #13 and #14. |
+| [#94](https://github.com/teakminOh/erasmus-events-app/pull/94), [#95](https://github.com/teakminOh/erasmus-events-app/pull/95) | Combined text/category/place/date/price search in PostgreSQL, cursor pagination, per-student hide and undo. Tomas can build #34 and #38 against these routes. |
+| [#96](https://github.com/teakminOh/erasmus-events-app/pull/96) | Restricted profile and candidate views, worker-owned `ai.recommendations` per ADR-004/007, and `GET /me/surprise-me`. #51 and #54 specify the database and frontend contracts. Tomas owns generation, fallback and UI. Connect the report exclusion to the candidate view when #47 lands. |
+| [#97](https://github.com/teakminOh/erasmus-events-app/pull/97) | Transactional per-subscriber jobs, a restricted notifier role and a scheduled-function implementation. CI tests provider failure, repeat delivery and isolation. The hosted function, secrets, cron schedule and delivery within five minutes still need verification. |
+| [#98](https://github.com/teakminOh/erasmus-events-app/pull/98) | Database readiness, correlation IDs, structured request logs, protected Prometheus metrics and SLI queries. |
+| [#99](https://github.com/teakminOh/erasmus-events-app/pull/99) | Integrates the preceding branches, generates the OpenAPI contract and exercises it in CI. [Combined backend CI](https://github.com/teakminOh/erasmus-events-app/actions/runs/46198083346) and [browser CI](https://github.com/teakminOh/erasmus-events-app/actions/runs/46198083421) passed. Merge last. |
+
+For a free first email check, use a Resend account associated with the consenting ISEP recipient and its test sender. Sending to other recipients requires DNS verification of a team-controlled domain or subdomain. Credentials belong in Render or Supabase secrets. The approved architecture uses Resend's HTTP API. [Resend test sender restrictions](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)
 
 The [Sprint 2 milestone](https://github.com/teakminOh/erasmus-events-app/milestone/1) had 50 open issues on 28 November. The table includes parent stories. Their owners verify the complete journey and link the evidence from the implementation tickets. Each person gathers evidence for their own stories and reviews the other's PRs.
 
@@ -47,8 +58,8 @@ The [Sprint 2 milestone](https://github.com/teakminOh/erasmus-events-app/milesto
 | AI suggestions and fallback | #51, #54 | #50, #52, #53, #55, #56 |
 | Delivery, tests and operations | #63, #71, #75, #76, #77, #78, #79, #80 | #66, #68, #69, #70, #72, #73, #74 |
 
-- **Start in parallel.** Teak starts #10 (ISEP migration), then #11. Tomas starts #25 (organiser form) against the existing event endpoints using the seeded organiser. Both branch from `main`.
-- **Agree on shared interfaces early.** Teak posts the sign-up request, response and error examples in #11 so Tomas can build #13 with mock responses. For recommendations, Teak shares the #51 view and #54 response shape. Tomas can prepare #56 while #51 and #12 are in progress. Integrate #52 with real data once both prerequisites land.
+- **Next for Teak.** Support review and live acceptance, then implement private organiser verification storage and decisions (#20/#21). Branch protection (#63), dedicated PostgreSQL integration test infrastructure (#71), and evidence for all background jobs (#79) also remain open.
+- **Next for Tomas.** Review the feature PRs. #25 can use the seeded organiser immediately. Use the contracts on #11/#12 for registration screens and #51/#54 for the recommendation workflow. Each person records their own demo evidence.
 - **Keep shared-file changes small.** Teak owns the database migrations. Tomas coordinates edits to the shared CI workflow under #66/#70. If a Teak-owned task needs a CI change, agree which PR carries that change. Each person links their own demo or test result to the relevant story. For #26/#27, compare existing evidence with the acceptance criteria before writing more code.
 
 React on Vercel calls the Spring Boot Core API on Render. The API owns authentication, event rules and the PostgreSQL `core` schema on Supabase. Supabase Edge Functions handle background work. The event change and each subscriber email job are saved in one transaction. Resend delivers email. Gemini powers the first recommendation with a non-AI fallback.
