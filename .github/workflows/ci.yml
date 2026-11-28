@@ -84,6 +84,9 @@ jobs:
       - name: Verify PostgreSQL event search
         working-directory: .
         run: bash scripts/verify-search.sh
+      - name: Verify stored recommendations and role boundaries
+        working-directory: .
+        run: bash scripts/verify-recommendations.sh
       - name: Container logs
         if: failure()
         run: docker logs core-api || echo "No container, the job failed before it started"
