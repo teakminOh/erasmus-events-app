@@ -48,14 +48,18 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - name: Unit and API tests
+      # verify runs the unit/API tests, then Checkstyle and SpotBugs (#67); any finding fails the job.
+      - name: Tests and static analysis
         run: ./mvnw -B verify
-      - name: Upload test reports
+      - name: Upload test and analysis reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: core-api-test-reports
-          path: core-api/target/surefire-reports/
+          path: |
+            core-api/target/surefire-reports/
+            core-api/target/checkstyle-result.xml
+            core-api/target/spotbugsXml.xml
       - name: Build the Docker image
         run: docker build -t core-api:${{ github.sha }} .
       - name: Apply migrations to disposable PostgreSQL

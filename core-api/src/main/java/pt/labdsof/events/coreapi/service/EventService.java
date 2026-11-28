@@ -63,6 +63,9 @@ public class EventService {
 	}
 
 	public record Page(List<EventView> items, UUID nextCursor) {
+		public Page {
+			items = List.copyOf(items);
+		}
 	}
 
 	// ---------- feed ----------
