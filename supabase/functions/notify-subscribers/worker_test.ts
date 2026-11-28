@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import postgres from "npm:postgres@3.4.5";
+import { drain } from "./worker.ts";
+
+// These credentials belong only to the disposable CI service and its seeded fixtures.
+Deno.test("event changes commit with their jobs; deliveries retry, deduplicate and stop", async () => {
+  const db = postgres("postgres://postgres:ci-only@127.0.0.1:5432/postgres", { max: 1 });
+  const notifier = postgres("postgres://ci_notifier:ci-only@127.0.0.1:5432/postgres", { max: 2 });
+  const student = "00000000-0000-0000-0000-000000000104";
+  const event = crypto.randomUUID();
+  try {
+    await db`
+      insert into core.events (id, organiser_id, category_id, place_name, title, starts_at, ends_at, price, status)
+      select ${event}, organiser_id, category_id, 'Fixture venue', 'Notification fixture', starts_at, ends_at, price, status
+      from core.events where id = '00000000-0000-0000-0000-000000000401'`;
+    await db`insert into core.subscriptions(user_id,event_id) values (${student},${event}) on conflict do nothing`;
+    await db`update core.events set title = 'Fixture title', description = 'new description' where id = ${event}`;
+    assert.equal((await db`select id from core.outbox where payload->>'eventId' = ${event}`).length, 0);
+
+    await assert.rejects(db.begin(async (tx) => {
+      await tx`set local role core_api`;
+      await tx`update core.events set place_name = 'Rolled back' where id = ${event}`;
+      throw new Error("rollback fixture");
+    }), /rollback fixture/);
+    assert.equal((await db`select id from core.outbox where payload->>'eventId' = ${event}`).length, 0);
+
+    await db.begin(async (tx) => {
+      await tx`set local role core_api`;
+      await tx`update core.events set place_name = 'New venue' where id = ${event}`;
+    });
+    const jobs = await db`select * from core.outbox where payload->>'eventId' = ${event}`;
+    assert.equal(jobs.length, 1);
+    assert.equal(jobs[0].recipient_id, student);
+    assert.equal(jobs[0].payload.v, 1);
+    assert.equal(jobs[0].payload.place.startsWith("New venue"), true);
+    assert.equal(JSON.stringify(jobs[0].payload).includes("@"), false);
+    await assert.rejects(notifier`select * from core.users`, /permission denied/);
+
+    // The provider accepted the first delivery but its reply was lost. Retry must reuse the same key.
+    const delivered = new Set<string>();
+    let calls = 0;
+    const provider = async (id: string, email: string, _subject: string, text: string) => {
+      assert.equal(email, "acceptance.student@uni-demo.pt");
+      assert.match(text, /New venue/);
+      delivered.add(id);
+      calls++;
+      if (calls === 1) throw new Error("lost response");
+    };
+    const first = await Promise.all([drain(notifier, provider), drain(notifier, provider)]);
+    assert.equal(first.reduce((n, run) => n + run.retried, 0), 1);
+    assert.equal(calls, 1);
+    await db`update core.outbox set next_attempt_at = now() where status = 'PENDING'`;
+    assert.equal((await drain(notifier, provider)).sent, 1);
+    assert.equal(delivered.size, 1);
+    assert.equal(calls, 2);
+
+    await db`update core.events set status = 'CANCELLED' where id = ${event}`;
+    const failing = () => Promise.reject(new Error("test provider unavailable"));
+    for (let i = 0; i < 3; i++) {
+      await db`update core.outbox set next_attempt_at = now() where status = 'PENDING'`;
+      const run = await drain(notifier, failing);
+      assert.equal(i === 2 ? run.failed : run.retried, 1);
+    }
+    const [cancelled] = await db`select status, attempts from core.outbox
+      where type = 'EVENT_CANCELLED' and payload->>'eventId' = ${event}`;
+    assert.equal(cancelled.status, "FAILED");
+    assert.equal(cancelled.attempts, 3);
+    assert.equal((await drain(notifier, failing)).processed, 0);
+  } finally {
+    await Promise.all([db.end(), notifier.end()]);
+  }
+});

@@ -126,7 +126,6 @@ public class EventService {
 		Event updated = event.withDetails(details.categoryId(), details.place(), details.title().trim(),
 				description(details), details.startsAt(), details.endsAt(), details.price(), details.ticketLink());
 		events.save(updated);
-		// Later: in the same transaction, add EVENT_CHANGED outbox rows for the subscribers (ADR-006).
 		return view(updated, user);
 	}
 
@@ -134,7 +133,6 @@ public class EventService {
 	public EventView cancel(CurrentUser user, UUID eventId) {
 		Event cancelled = ownEditableEvent(user, eventId).cancel();
 		events.save(cancelled);
-		// Later: in the same transaction, add EVENT_CANCELLED outbox rows for the subscribers (ADR-006).
 		return view(cancelled, user);
 	}
 

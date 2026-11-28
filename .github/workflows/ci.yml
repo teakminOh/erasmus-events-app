@@ -80,6 +80,16 @@ jobs:
       - name: Verify subscriptions survive an API restart
         working-directory: .
         run: bash scripts/verify-restart.sh
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Verify the event notification worker with PostgreSQL and a fake email provider
+        working-directory: supabase/functions/notify-subscribers
+        run: |
+          psql postgresql://postgres:ci-only@localhost:5432/postgres -v ON_ERROR_STOP=1 \
+            -c "create user ci_notifier password 'ci-only' in role notify_subscribers"
+          deno check index.ts
+          deno test --allow-env --allow-net=127.0.0.1:5432 worker_test.ts
       - name: Container logs
         if: failure()
         run: docker logs core-api || echo "No container, the job failed before it started"
