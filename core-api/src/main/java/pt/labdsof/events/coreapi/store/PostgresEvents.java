@@ -52,7 +52,7 @@ class PostgresEvents implements EventStore {
 					exists (select from core.subscriptions s where s.event_id = e.id and s.user_id = :viewer) as subscribed
 				from core.events e join core.categories c on c.id = e.category_id
 				where e.status = 'PUBLISHED' and e.ends_at > :now
-				  and not exists (select from core.hidden_events h where h.event_id = e.id and h.user_id = :viewer)
+				and not exists (select from core.hidden_events h where h.event_id = e.id and h.user_id = :viewer)
 				""");
 		Map<String, Object> params = new HashMap<>(Map.of("viewer", viewer, "now", Timestamp.from(now), "limit", limit));
 		if (!filter.categories().isEmpty()) {
