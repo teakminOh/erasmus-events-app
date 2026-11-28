@@ -36,7 +36,9 @@ public class ApiExceptionHandler {
 			HttpStatus status = HttpStatus.valueOf(error.getStatusCode().value());
 			return ResponseEntity.status(status).body(new ApiError(status.name(), status.getReasonPhrase()));
 		}
-		log.error("Unexpected error", ex);
+		// Database and conversion exception messages can contain request values.
+		StackTraceElement[] frames = ex.getStackTrace();
+		log.error("Unexpected {} at {}", ex.getClass().getName(), frames.length == 0 ? "unknown" : frames[0]);
 		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
 			.body(new ApiError("INTERNAL_ERROR", "Something went wrong"));
 	}
