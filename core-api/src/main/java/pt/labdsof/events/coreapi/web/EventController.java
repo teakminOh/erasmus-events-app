@@ -32,8 +32,8 @@ import pt.labdsof.events.coreapi.domain.Event;
 import pt.labdsof.events.coreapi.domain.Place;
 import pt.labdsof.events.coreapi.service.EventService;
 import pt.labdsof.events.coreapi.service.EventService.EventDetails;
-import pt.labdsof.events.coreapi.service.EventService.EventView;
-import pt.labdsof.events.coreapi.service.EventService.FeedFilter;
+import pt.labdsof.events.coreapi.domain.EventView;
+import pt.labdsof.events.coreapi.domain.FeedFilter;
 
 /** Events (F3, F4, F5, F17) and subscriptions (F6), as in the API outline of 07-technical-design.md. */
 @RestController
@@ -98,11 +98,12 @@ class EventController {
 	}
 
 	@GetMapping
-	EventPage feed(CurrentUser user, @RequestParam(required = false) UUID category,
+	EventPage feed(CurrentUser user, @RequestParam(required = false) List<UUID> category,
+			@RequestParam(required = false) String q,
 			@RequestParam(required = false) String place, @RequestParam(required = false) Instant from,
 			@RequestParam(required = false) Instant to, @RequestParam(required = false) BigDecimal maxPrice,
 			@RequestParam(required = false) UUID cursor, @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit) {
-		EventService.Page page = events.feed(user, new FeedFilter(category, place, from, to, maxPrice), cursor, limit);
+		EventService.Page page = events.feed(user, new FeedFilter(category, q, place, from, to, maxPrice), cursor, limit);
 		return new EventPage(page.items().stream().map(EventResponse::of).toList(), page.nextCursor());
 	}
 

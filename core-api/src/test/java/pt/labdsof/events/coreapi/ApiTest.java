@@ -73,6 +73,16 @@ class ApiTest {
 	}
 
 	@Test
+	void searchesDescriptionsWithinMultipleCategoriesAndOtherFilters() {
+		String student = token(STUDENT);
+		String path = "/api/v1/events?category=" + DemoData.CULTURE + "&category=" + DemoData.SPORTS
+				+ "&q=SUBTITLES&place=Union&maxPrice=0";
+		assertThat(items(call(HttpMethod.GET, path, null, student))).extracting(row -> row.get("title"))
+				.containsExactly("Portuguese Movie Night");
+		assertThat(items(call(HttpMethod.GET, "/api/v1/events?q=unknown-event", null, student))).isEmpty();
+	}
+
+	@Test
 	void meReturnsTheLoggedInUser() {
 		Response res = call(HttpMethod.GET, "/api/v1/me", null, token(STUDENT));
 
