@@ -32,6 +32,23 @@ Teak approved the Sprint 2 goal: a verified organiser publishes an event, a stud
 - Align the release table in the product backlog with the milestone. The assignment requires the first AI capability and fallback this sprint. The table puts AI1 in Sprint 3 and moderation (F7) in Sprint 2, while GitHub places #50 in Sprint 2 and #47 in Sprint 3. Agree moderation scope before accepting #50, which excludes reported events. Its hidden-event exclusion also depends on #35.
 - Assign someone to collect evidence for the 6 December review as stories finish. Include the live journey, failure demonstration, initial metrics, test results, current architecture and backlog, burndown, working method, one completed story per member, retrospective actions and next-sprint backlog with one ready story per member. The assignment lists the engineering deliverables in §7.2.2 and the course presentation brief is in `lectures-and-assignment-info/info.pdf`.
 
+### Sprint 2 work split
+
+The [Sprint 2 milestone](https://github.com/teakminOh/erasmus-events-app/milestone/1) had 50 open issues on 28 November. The table includes parent stories. Their owners verify the complete journey and link the evidence from the implementation tickets. Each person gathers evidence for their own stories and reviews the other's PRs.
+
+| Area | Teak (`teakminOh`) | Tomas (`TK-dev-ptfl`) |
+|---|---|---|
+| Student sign-up and mobility | #9, #10, #11, #12 | #13, #14 |
+| Organiser approval and publishing | #20, #21 | #19, #22, #24, #25 |
+| Discover, subscribe and hide | #26, #33, #35, #36, #37 | #27, #30, #31, #32, #34, #38 |
+| Event-change email | #41, #42, #43, #44 | #45 |
+| AI suggestions and fallback | #51, #54 | #50, #52, #53, #55, #56 |
+| Delivery, tests and operations | #63, #71, #75, #76, #77, #78, #79, #80 | #66, #68, #69, #70, #72, #73, #74 |
+
+- **Start in parallel.** Teak starts #10 (ISEP migration), then #11. Tomas starts #25 (organiser form) against the existing event endpoints using the seeded organiser. Both branch from `main`.
+- **Agree on shared interfaces early.** Teak posts the sign-up request, response and error examples in #11 so Tomas can build #13 with mock responses. For recommendations, Teak shares the #51 view and #54 response shape. Tomas can prepare #56 while #51 and #12 are in progress. Integrate #52 with real data once both prerequisites land.
+- **Keep shared-file changes small.** Teak owns the database migrations. Tomas coordinates edits to the shared CI workflow under #66/#70. If a Teak-owned task needs a CI change, agree which PR carries that change. Each person links their own demo or test result to the relevant story. For #26/#27, compare existing evidence with the acceptance criteria before writing more code.
+
 React on Vercel calls the Spring Boot Core API on Render. The API owns authentication, event rules and the PostgreSQL `core` schema on Supabase. Supabase Edge Functions handle background work. The event change and each subscriber email job are saved in one transaction. Resend delivers email. Gemini powers the first recommendation with a non-AI fallback.
 
 Use the [technical design](07-technical-design.md), [architecture decisions](08-adrs.md), [product backlog](05-product-backlog.md) and [team process](team-process.md). Sprint 2 also covers verification, organiser publishing, search, moderation, notifications, failure recovery and the first AI capability. The course review on 6 December requires actual per-member demo evidence, a burndown, retrospective and next-sprint backlog.
