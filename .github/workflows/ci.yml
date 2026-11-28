@@ -37,7 +37,7 @@ jobs:
           POSTGRES_PASSWORD: ci-only
         ports:
           - 5432:5432
-        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
     defaults:
       run:
         working-directory: core-api
@@ -64,7 +64,7 @@ jobs:
       - name: Apply migrations to disposable PostgreSQL
         working-directory: .
         run: |
-          supabase db push --db-url postgresql://postgres:ci-only@localhost:5432/postgres
+          supabase db push --db-url 'postgresql://postgres:ci-only@localhost:5432/postgres?sslmode=disable'
           psql postgresql://postgres:ci-only@localhost:5432/postgres -v ON_ERROR_STOP=1 \
             -c "create user ci_app password 'ci-app' in role core_api"
       - name: Smoke test the container
