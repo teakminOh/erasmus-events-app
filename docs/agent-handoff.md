@@ -34,6 +34,8 @@ Teak approved the Sprint 2 goal: a verified organiser publishes an event, a stud
 
 ### Sprint 2 work split
 
+Teak opened [PR #91 for the ISEP registration migration](https://github.com/teakminOh/erasmus-events-app/pull/91). [PR CI](https://github.com/teakminOh/erasmus-events-app/actions/runs/46195295036) passed the migration and registration SQL checks on disposable PostgreSQL, the existing container smoke checks and the restart test. Teammate approval and merge are pending. The hosted migration runs after merge. [Issue #11](https://github.com/teakminOh/erasmus-events-app/issues/11) now contains the proposed JSON contract for Tomas to mock in #13.
+
 The [Sprint 2 milestone](https://github.com/teakminOh/erasmus-events-app/milestone/1) had 50 open issues on 28 November. The table includes parent stories. Their owners verify the complete journey and link the evidence from the implementation tickets. Each person gathers evidence for their own stories and reviews the other's PRs.
 
 | Area | Teak (`teakminOh`) | Tomas (`TK-dev-ptfl`) |
