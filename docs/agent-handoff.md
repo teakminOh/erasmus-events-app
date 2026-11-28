@@ -8,9 +8,11 @@
 
 ## Starting backlog
 
+Teak approved the Sprint 2 goal: a verified organiser publishes an event, a student finds and subscribes to it, and an event change triggers a subscriber email. The sprint also includes a first AI recommendation with a non-AI fallback. Teak owns the first milestone (#3 and #4): persist subscriptions first, then connect the React client. Use free test resources and separate pull requests. Other contributors can take stories later.
+
 | Issue | Acceptance and next action |
 |---|---|
-| [#2 Sprint kickoff](https://github.com/teakminOh/erasmus-events-app/issues/2) | At the next team meeting, record one thing to keep and one thing to improve from Sprint 1. Agree on one demonstrable story per person. Arrange the organiser interviews described in [user research](03-user-research.md). Owners, estimates, interview times, and retrospective decisions await the team. |
+| [#2 Sprint kickoff](https://github.com/teakminOh/erasmus-events-app/issues/2) | At the next team meeting, record one thing to keep and one thing to improve from Sprint 1. Record other story owners as people take work. Arrange the organiser interviews described in [user research](03-user-research.md) when participants are available. Interview dates and retrospective feedback remain open. |
 | [#3 Persistent subscriptions](https://github.com/teakminOh/erasmus-events-app/issues/3) | Implement the four store interfaces with PostgreSQL. Test against a real database, restart the API, and verify a student's subscription and count survive. |
 | [#4 Student website](https://github.com/teakminOh/erasmus-events-app/issues/4) | Connect a React client to the existing login, events and subscription endpoints. Verify login, details, join, leave and expired-session handling. |
 
