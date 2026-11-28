@@ -9,6 +9,10 @@ import jakarta.validation.constraints.NotNull;
 import pt.labdsof.events.coreapi.common.ApiException;
 
 public record MobilityUpdate(LocalDate arrivalDate, LocalDate departureDate, List<@NotNull UUID> interests) {
+	public MobilityUpdate {
+		interests = interests == null ? null : List.copyOf(interests);
+	}
+
 	/** Omitted fields keep their current value. An empty interests list clears the choices. */
 	public StudentProfile apply(StudentProfile current) {
 		LocalDate arrival = arrivalDate == null ? current.arrivalDate() : arrivalDate;
