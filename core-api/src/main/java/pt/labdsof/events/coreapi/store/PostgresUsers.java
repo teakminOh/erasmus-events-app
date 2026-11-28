@@ -2,6 +2,12 @@ package pt.labdsof.events.coreapi.store;
 
 import java.util.UUID;
 import java.util.Optional;
+import java.util.List;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import pt.labdsof.events.coreapi.common.ApiException;
+import pt.labdsof.events.coreapi.domain.MobilityUpdate;
+import pt.labdsof.events.coreapi.domain.StudentProfile;
 import pt.labdsof.events.coreapi.domain.User;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -26,6 +32,47 @@ class PostgresUsers implements UserStore {
 	public Optional<User> findByEmail(String email) {
 		return jdbc.sql("select * from core.users where lower(school_email) = lower(?)")
 				.param(email).query(User.class).optional();
+	}
+
+	@Override
+	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+	public StudentProfile profile(UUID id) {
+		User user = findById(id).orElseThrow(() -> ApiException.notFound("User"));
+		return withInterests(user);
+	}
+
+	private StudentProfile withInterests(User user) {
+		List<UUID> interests = jdbc.sql("select category_id from core.student_interests where user_id = ?")
+				.param(user.id()).query(UUID.class).list().stream().sorted().toList();
+		return StudentProfile.of(user, interests);
+	}
+
+	@Override
+	@Transactional
+	public StudentProfile updateProfile(UUID id, MobilityUpdate changes) {
+		User user = jdbc.sql("select * from core.users where id = ? for update")
+				.param(id).query(User.class).optional().orElseThrow(() -> ApiException.notFound("User"));
+		if (!user.isActive()) {
+			throw ApiException.forbidden("ACCOUNT_NOT_ACTIVE", "This account is not active");
+		}
+		StudentProfile next = changes.apply(withInterests(user));
+		if (changes.interests() != null) {
+			jdbc.sql("delete from core.student_interests where user_id = ?").param(id).update();
+			if (!next.interests().isEmpty()) {
+				int added = jdbc.sql("""
+						insert into core.student_interests (user_id, category_id)
+						select :student, id from core.categories where approved and id in (:ids)
+						""").param("student", id).param("ids", next.interests()).update();
+				if (added != next.interests().size()) {
+					throw MobilityUpdate.invalidInterest();
+				}
+			}
+		}
+		if (changes.arrivalDate() != null || changes.departureDate() != null) {
+			jdbc.sql("update core.users set arrival_date = ?, departure_date = ? where id = ?")
+					.params(next.arrivalDate(), next.departureDate(), id).update();
+		}
+		return next;
 	}
 
 	@Override
