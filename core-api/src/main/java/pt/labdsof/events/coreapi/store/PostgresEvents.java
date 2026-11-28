@@ -48,8 +48,8 @@ class PostgresEvents implements EventStore {
 	public List<EventView> feed(UUID viewer, FeedFilter filter, Instant now, Event after, int limit) {
 		StringBuilder query = new StringBuilder("""
 				select e.*, c.name as category_name,
-				    (select count(*) from core.subscriptions s where s.event_id = e.id) as going_count,
-				    exists (select from core.subscriptions s where s.event_id = e.id and s.user_id = :viewer) as subscribed
+					(select count(*) from core.subscriptions s where s.event_id = e.id) as going_count,
+					exists (select from core.subscriptions s where s.event_id = e.id and s.user_id = :viewer) as subscribed
 				from core.events e join core.categories c on c.id = e.category_id
 				where e.status = 'PUBLISHED' and e.ends_at > :now
 				""");
