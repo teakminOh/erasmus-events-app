@@ -52,6 +52,7 @@ class PostgresEvents implements EventStore {
 					exists (select from core.subscriptions s where s.event_id = e.id and s.user_id = :viewer) as subscribed
 				from core.events e join core.categories c on c.id = e.category_id
 				where e.status = 'PUBLISHED' and e.ends_at > :now
+				  and not exists (select from core.hidden_events h where h.event_id = e.id and h.user_id = :viewer)
 				""");
 		Map<String, Object> params = new HashMap<>(Map.of("viewer", viewer, "now", Timestamp.from(now), "limit", limit));
 		if (!filter.categories().isEmpty()) {
@@ -86,6 +87,16 @@ class PostgresEvents implements EventStore {
 		query.append(" order by e.starts_at, e.id limit :limit");
 		return jdbc.sql(query.toString()).params(params).query((rs, row) -> new EventView(EVENT.mapRow(rs, row),
 				rs.getString("category_name"), rs.getInt("going_count"), rs.getBoolean("subscribed"))).list();
+	}
+
+	@Override
+	public void setHidden(UUID viewer, UUID event, boolean hidden) {
+		if (hidden) {
+			jdbc.sql("insert into core.hidden_events (user_id, event_id) values (?, ?) on conflict do nothing")
+					.params(viewer, event).update();
+		} else {
+			jdbc.sql("delete from core.hidden_events where user_id = ? and event_id = ?").params(viewer, event).update();
+		}
 	}
 
 	@Override

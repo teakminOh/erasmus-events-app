@@ -97,6 +97,20 @@ class EventController {
 	record EventPage(List<EventResponse> items, UUID nextCursor) {
 	}
 
+	record HiddenState(boolean hidden) { }
+
+	@PutMapping("/{id}/hidden")
+	HiddenState hide(CurrentUser user, @PathVariable UUID id) {
+		events.setHidden(user, id, true);
+		return new HiddenState(true);
+	}
+
+	@DeleteMapping("/{id}/hidden")
+	HiddenState unhide(CurrentUser user, @PathVariable UUID id) {
+		events.setHidden(user, id, false);
+		return new HiddenState(false);
+	}
+
 	@GetMapping
 	EventPage feed(CurrentUser user, @RequestParam(required = false) List<UUID> category,
 			@RequestParam(required = false) String q,

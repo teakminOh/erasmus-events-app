@@ -87,6 +87,8 @@ public final class InMemoryStores {
 				.thenComparing(event -> event.id().toString());
 		private final CategoryStore categories;
 		private final SubscriptionStore subscriptions;
+		private record Hidden(UUID viewer, UUID event) { }
+		private final Set<Hidden> hiddenEvents = ConcurrentHashMap.newKeySet();
 
 		public Events(CategoryStore categories, SubscriptionStore subscriptions) {
 			this.categories = categories;
@@ -103,10 +105,21 @@ public final class InMemoryStores {
 		@Override
 		public List<EventView> feed(UUID viewer, FeedFilter filter, Instant now, Event after, int limit) {
 			return byId.values().stream().filter(event -> event.isActive(now)).filter(filter::matches)
+					.filter(event -> !hiddenEvents.contains(new Hidden(viewer, event.id())))
 					.filter(event -> after == null || ORDER.compare(event, after) > 0)
 					.sorted(ORDER).limit(limit).map(event -> new EventView(event,
 							categories.findById(event.categoryId()).map(Category::name).orElse(null),
 							subscriptions.countByEvent(event.id()), subscriptions.exists(event.id(), viewer))).toList();
+		}
+
+		@Override
+		public void setHidden(UUID viewer, UUID event, boolean hidden) {
+			Hidden choice = new Hidden(viewer, event);
+			if (hidden) {
+				hiddenEvents.add(choice);
+			} else {
+				hiddenEvents.remove(choice);
+			}
 		}
 
 		@Override
