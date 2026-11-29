@@ -112,7 +112,7 @@ public class VerificationService {
 		}
 		db.sql("""
 				update core.verification_requests set status=?, reviewer_id=?, rejection_reason=?, decided_at=now(),
-				    cleanup_pending=true where id=?
+				cleanup_pending=true where id=?
 				""").param(decision.name()).param(moderator.id())
 				.param(decision == Decision.REJECTED ? reason.trim() : null).param(id).update();
 	}
@@ -127,7 +127,8 @@ public class VerificationService {
 
 	@Scheduled(fixedDelay = 60000, initialDelay = 60000)
 	public void retryCleanup() {
-		for (UUID id : db.sql("select id from core.verification_requests where cleanup_pending order by decided_at").query(UUID.class).list()) {
+		var pending = db.sql("select id from core.verification_requests where cleanup_pending order by decided_at");
+		for (UUID id : pending.query(UUID.class).list()) {
 			try {
 				cleanup(id);
 			} catch (ApiException ex) {
