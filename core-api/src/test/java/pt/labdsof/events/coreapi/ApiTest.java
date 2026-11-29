@@ -10,6 +10,7 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -23,6 +24,7 @@ import pt.labdsof.events.coreapi.config.DemoData;
  * with the demo data. Each test gets fresh in-memory data.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureMetrics
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class ApiTest {
 
@@ -46,6 +48,26 @@ class ApiTest {
 
 		assertThat(res.status()).isEqualTo(200);
 		assertThat(res.body()).containsEntry("status", "UP");
+	}
+
+	@Test
+	void requestIdsSurviveSecurityErrorsAndInvalidHeadersAreReplaced() {
+		String id = java.util.UUID.randomUUID().toString();
+		String echoed = http.get().uri("/api/v1/events").header("X-Request-Id", id)
+				.exchange((req, res) -> res.getHeaders().getFirst("X-Request-Id"));
+		assertThat(echoed).isEqualTo(id);
+		String replaced = http.get().uri("/actuator/health").header("X-Request-Id", "not-an-id")
+				.exchange((req, res) -> res.getHeaders().getFirst("X-Request-Id"));
+		assertThat(java.util.UUID.fromString(replaced).toString()).isEqualTo(replaced);
+	}
+
+	@Test
+	void onlyModeratorCanReadPrometheusMetrics() {
+		String endpoint = "/actuator/prometheus";
+		assertThat(call(HttpMethod.GET, endpoint, null, null).status()).isEqualTo(401);
+		assertThat(call(HttpMethod.GET, endpoint, null, token(STUDENT)).status()).isEqualTo(403);
+		String metrics = http.get().uri(endpoint).headers(h -> h.setBearerAuth(token(MODERATOR))).retrieve().body(String.class);
+		assertThat(metrics).contains("http_server_requests_seconds_count", "http_server_requests_seconds_bucket");
 	}
 
 	@Test
@@ -73,10 +95,32 @@ class ApiTest {
 	}
 
 	@Test
+	void searchesDescriptionsWithinMultipleCategoriesAndOtherFilters() {
+		String student = token(STUDENT);
+		String path = "/api/v1/events?category=" + DemoData.CULTURE + "&category=" + DemoData.SPORTS
+				+ "&q=SUBTITLES&place=Union&maxPrice=0";
+		assertThat(items(call(HttpMethod.GET, path, null, student))).extracting(row -> row.get("title"))
+				.containsExactly("Portuguese Movie Night");
+		assertThat(items(call(HttpMethod.GET, "/api/v1/events?q=unknown-event", null, student))).isEmpty();
+	}
+
+	@Test
 	void meReturnsTheLoggedInUser() {
 		Response res = call(HttpMethod.GET, "/api/v1/me", null, token(STUDENT));
 
 		assertThat(res.body()).containsEntry("name", "Demo Student").containsEntry("role", "STUDENT");
+	}
+
+	@Test
+	void mobilityDatesMustBeOrderedAndOnlyTheSignedInStudentChanges() {
+		String student = token(STUDENT);
+		Map<String, String> invalid = Map.of("arrivalDate", "2027-09-01", "departureDate", "2027-08-31");
+		assertThat(call(HttpMethod.PATCH, "/api/v1/me", invalid, student).body())
+				.containsEntry("code", "INVALID_MOBILITY_DATES");
+		Map<String, String> valid = Map.of("arrivalDate", "2027-09-01", "departureDate", "2028-02-01");
+		assertThat(call(HttpMethod.PATCH, "/api/v1/me", valid, null).status()).isEqualTo(401);
+		assertThat(call(HttpMethod.PATCH, "/api/v1/me", valid, student).body()).containsAllEntriesOf(valid);
+		assertThat(call(HttpMethod.GET, "/api/v1/me", null, student).body()).containsAllEntriesOf(valid);
 	}
 
 	@Test

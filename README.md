@@ -1,5 +1,7 @@
 # Erasmus Events App
 
+The Core API serves [Swagger UI](https://core-api-test-refs.onrender.com/swagger-ui/index.html) and the [OpenAPI JSON](https://core-api-test-refs.onrender.com/v3/api-docs) after the API documentation release reaches test. CI also saves the contract from the tested PostgreSQL container as the `core-api-openapi` artifact.
+
 A free web and mobile events hub for **Erasmus and exchange students**: every event organised for them in their host city, in one place, instead of scattered WhatsApp groups and Instagram pages.
 
 - Students sign up with their **host-university email** and mobility dates, browse a feed by **category**, filter by place, date and price, **subscribe** and see how many students are going.
