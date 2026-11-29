@@ -24,6 +24,8 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      # ESLint incl. react-hooks rules (#68); any error or warning fails the job.
+      - run: npm run lint
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Start the Core API

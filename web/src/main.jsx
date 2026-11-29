@@ -1,10 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { request } from './api.js';
 import './style.css';
 
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const price = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'EUR' });
+// Checked when the event is fetched, not while rendering, so render stays pure.
+const withEnded = event => ({ ...event, ended: Date.parse(event.endsAt) <= Date.now() });
 
 function Login({ onLogin, notice }) {
   const [error, setError] = useState('');
@@ -66,13 +68,29 @@ function Feed({ token, onExpire }) {
       setFailed(false);
     });
   }
+  // First page: state is only set once the request settles, and onExpire is read without re-running the effect.
+  const showFirstPage = useEffectEvent((controller, result, err) => {
+    if (controller.signal.aborted) return;
+    setBusy(false);
+    if (result) {
+      setItems(result.items);
+      setNext(result.nextCursor);
+      return;
+    }
+    setFailed(true);
+    if (err.status === 401) onExpire();
+    else setError(err.message);
+  });
   useEffect(() => {
-    load(null);
-    return () => active.current?.abort();
+    const controller = new AbortController();
+    active.current = controller;
+    request('/events', { token, signal: controller.signal })
+      .then(result => showFirstPage(controller, result), err => showFirstPage(controller, null, err));
+    return () => controller.abort();
   }, [token]);
 
   function update(item) {
-    setDetail(item);
+    setDetail(withEnded(item));
     setItems(previous => previous.map(old => old.id === item.id ? item : old));
   }
   function toggle() {
@@ -95,7 +113,7 @@ function Feed({ token, onExpire }) {
       <dt>Price</dt><dd>{Number(detail.price) ? price.format(detail.price) : 'Free'}</dd>
     </dl>
     <p aria-live="polite">{detail.goingCount} going</p>
-    <button disabled={busy || (!detail.subscribed && (detail.status !== 'PUBLISHED' || Date.parse(detail.endsAt) <= Date.now()))} onClick={toggle}>
+    <button disabled={busy || (!detail.subscribed && (detail.status !== 'PUBLISHED' || detail.ended))} onClick={toggle}>
       {detail.subscribed ? 'Not going anymore' : 'I’m going'}</button>
     {feedback}
   </main>;
