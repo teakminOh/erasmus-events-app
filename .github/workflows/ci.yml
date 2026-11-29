@@ -62,6 +62,9 @@ jobs:
             core-api/target/spotbugsXml.xml
       - name: Build the Docker image
         run: docker build -t core-api:${{ github.sha }} .
+      - name: Check organiser ID-card storage policies
+        working-directory: .
+        run: psql postgresql://postgres:ci-only@localhost:5432/postgres -v ON_ERROR_STOP=1 -f scripts/test-verification-storage.sql
       - name: Apply migrations to disposable PostgreSQL
         working-directory: .
         run: |
