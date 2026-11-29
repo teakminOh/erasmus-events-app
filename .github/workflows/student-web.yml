@@ -25,6 +25,8 @@ jobs:
       - run: npm ci
       # ESLint incl. react-hooks rules (#68); any error or warning fails the job.
       - run: npm run lint
+      # Component tests with Vitest and React Testing Library (#73).
+      - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Start the Core API
