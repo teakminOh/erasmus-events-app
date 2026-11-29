@@ -29,7 +29,9 @@ class RequestIdFilter extends OncePerRequestFilter {
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 			throws ServletException, IOException {
 		String supplied = request.getHeader(HEADER);
-		String id = supplied != null && ID.matcher(supplied).matches() ? supplied : UUID.randomUUID().toString();
+		// Echo a parsed UUID, never the raw header, so nothing else can be written into the response headers.
+		String id = (supplied != null && ID.matcher(supplied).matches() ? UUID.fromString(supplied) : UUID.randomUUID())
+				.toString();
 		long start = System.nanoTime();
 		response.setHeader(HEADER, id);
 		try (MDC.MDCCloseable ignored = MDC.putCloseable("requestId", id)) {
