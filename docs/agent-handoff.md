@@ -1,5 +1,11 @@
 # Sprint 2 handoff
 
+## Organiser verification storage (#20)
+
+The migration adds `core.verification_requests` and a private Supabase `id-cards` bucket. Use the request UUID as the object key. A pending request may have an assigned reviewer before the final decision. #21 owns the signed URLs, moderator checks, role change and deletion of the image after a decision.
+
+Merge this migration after the earlier numbered Sprint 2 migrations through `20261128000500` have reached the shared database. CI exercises the privacy policies with disposable tables and synthetic records. After deployment, verify a signed upload and moderator-only read with a synthetic image when #21 is available.
+
 ## Last verified checkpoint · 28 November 2026
 
 - [CI/CD run #2](https://github.com/teakminOh/erasmus-events-app/actions/runs/46153070411) deployed commit `7e3c919` from `main`. The Docker build, test deployment and eight live smoke checks passed. [Test API health](https://core-api-test-refs.onrender.com/actuator/health).
