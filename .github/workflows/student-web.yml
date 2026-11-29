@@ -37,3 +37,16 @@ jobs:
           docker logs events-api
           exit 1
       - run: npm run test:e2e
+
+  # Known vulnerabilities in the web client's dependencies (#69); high or critical findings fail the build.
+  dependency-audit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm audit --audit-level=high
