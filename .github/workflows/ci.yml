@@ -68,6 +68,7 @@ jobs:
           for migration in supabase/migrations/*.sql; do
             psql postgresql://postgres:ci-only@localhost:5432/postgres -v ON_ERROR_STOP=1 -1 -f "$migration"
           done
+          psql postgresql://postgres:ci-only@localhost:5432/postgres -v ON_ERROR_STOP=1 -f supabase/tests/student_registration.sql
           psql postgresql://postgres:ci-only@localhost:5432/postgres -v ON_ERROR_STOP=1 \
             -c "create user ci_app password 'ci-app' in role core_api"
       - name: Smoke test the container
