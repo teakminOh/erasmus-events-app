@@ -11,8 +11,11 @@ type Job = {
   payload: { v: number; title: string; startsAt?: string; endsAt?: string; place?: string };
 };
 
-export async function drain(sql: Database, deliver: Delivery, limit = 25) {
-  const counts = { processed: 0, sent: 0, retried: 0, failed: 0, skipped: 0 };
+export function emptyCounts() {
+  return { processed: 0, sent: 0, retried: 0, failed: 0, skipped: 0 };
+}
+
+export async function drain(sql: Database, deliver: Delivery, limit = 25, counts = emptyCounts()) {
   // A crashed final attempt or a retry beyond Resend's 24-hour deduplication window needs review.
   const abandoned = await sql`
     update core.outbox set status = 'FAILED', processed_at = now()

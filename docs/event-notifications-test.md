@@ -22,3 +22,5 @@ select net.http_post(
 Each invocation logs counts for processed, sent, retried, failed and skipped jobs. A lease lasts one minute. Concurrent runs skip claimed jobs. Resend gets the job UUID as its idempotency key. After three attempts, or when the provider's deduplication window is nearly over, an uncertain job becomes `FAILED`. Check provider delivery history before any manual retry. A deactivated recipient is skipped.
 
 To pause delivery, disable the Cron job. Pending rows remain in PostgreSQL. Rolling back the app can leave the additive schema in place.
+
+In Edge Function logs, match the response's `runId` to the JSON record for `notify-subscribers`. Each authenticated run that enters the worker records its elapsed milliseconds, status and delivery counters, including partial progress when a database call fails. Record those fields with the deployed commit for #79. For #41 also record the inbox arrival time relative to the edit and the number of emails received. Use counts and timestamps for review evidence and keep addresses, provider payloads and signed links private.
