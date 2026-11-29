@@ -4,11 +4,8 @@ import java.math.BigDecimal;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +14,8 @@ import pt.labdsof.events.coreapi.common.ApiException;
 import pt.labdsof.events.coreapi.domain.Category;
 import pt.labdsof.events.coreapi.domain.CurrentUser;
 import pt.labdsof.events.coreapi.domain.Event;
+import pt.labdsof.events.coreapi.domain.EventView;
+import pt.labdsof.events.coreapi.domain.FeedFilter;
 import pt.labdsof.events.coreapi.domain.EventStatus;
 import pt.labdsof.events.coreapi.domain.Place;
 import pt.labdsof.events.coreapi.domain.Role;
@@ -30,9 +29,6 @@ import pt.labdsof.events.coreapi.store.SubscriptionStore;
  */
 @Service
 public class EventService {
-
-	private static final Comparator<Event> FEED_ORDER = Comparator.comparing(Event::startsAt)
-		.thenComparing(Event::id);
 
 	private final EventStore events;
 	private final CategoryStore categories;
@@ -51,17 +47,6 @@ public class EventService {
 			UUID categoryId, BigDecimal price, String ticketLink) {
 	}
 
-	/** Feed filters (F5); every field is optional. */
-	public record FeedFilter(UUID categoryId, String place, Instant from, Instant to, BigDecimal maxPrice) {
-
-		public static final FeedFilter NONE = new FeedFilter(null, null, null, null, null);
-
-	}
-
-	/** An event as the API shows it, with the going count and whether the current user is going (rule 9). */
-	public record EventView(Event event, String categoryName, int goingCount, boolean subscribed) {
-	}
-
 	public record Page(List<EventView> items, UUID nextCursor) {
 		public Page {
 			items = List.copyOf(items);
@@ -72,19 +57,11 @@ public class EventService {
 
 	/** Chronological feed of active events (F4), with filters (F5) and cursor pagination. */
 	public Page feed(CurrentUser user, FeedFilter filter, UUID cursor, int limit) {
-		Instant now = clock.instant();
-		Stream<Event> active = events.findAll().stream().filter(e -> e.isActive(now)).filter(e -> matches(e, filter));
-		List<Event> sorted = active.sorted(FEED_ORDER).toList();
-
-		int start = 0;
-		if (cursor != null) {
-			Event after = events.findById(cursor).orElseThrow(() -> ApiException.invalid("INVALID_CURSOR", "Unknown cursor"));
-			start = (int) sorted.stream().filter(e -> FEED_ORDER.compare(e, after) <= 0).count();
-		}
-		List<Event> page = sorted.subList(start, Math.min(start + limit, sorted.size()));
-		boolean hasMore = start + limit < sorted.size();
-		return new Page(page.stream().map(e -> view(e, user)).toList(),
-				hasMore ? page.get(page.size() - 1).id() : null);
+		Event after = cursor == null ? null : events.findById(cursor)
+				.orElseThrow(() -> ApiException.invalid("INVALID_CURSOR", "Unknown cursor"));
+		List<EventView> rows = events.feed(user.id(), filter, clock.instant(), after, limit + 1);
+		boolean more = rows.size() > limit;
+		return new Page(more ? rows.subList(0, limit) : rows, more ? rows.get(limit - 1).event().id() : null);
 	}
 
 	public EventView get(CurrentUser user, UUID eventId) {
@@ -161,6 +138,12 @@ public class EventService {
 
 	// ---------- helpers ----------
 
+	@Transactional
+	public void setHidden(CurrentUser user, UUID eventId, boolean hidden) {
+		visibleEvent(eventId);
+		events.setHidden(user.id(), eventId, hidden);
+	}
+
 	/** Removed events are hidden from everyone; cancelled ones stay visible so subscribers can see the change. */
 	private Event visibleEvent(UUID eventId) {
 		return events.findById(eventId)
@@ -218,14 +201,6 @@ public class EventService {
 
 	private static String description(EventDetails d) {
 		return d.description() == null ? "" : d.description().trim();
-	}
-
-	private static boolean matches(Event e, FeedFilter f) {
-		return (f.categoryId() == null || f.categoryId().equals(e.categoryId()))
-				&& (f.place() == null || e.place().name().toLowerCase(Locale.ROOT).contains(f.place().toLowerCase(Locale.ROOT)))
-				&& (f.from() == null || !e.endsAt().isBefore(f.from()))
-				&& (f.to() == null || !e.startsAt().isAfter(f.to()))
-				&& (f.maxPrice() == null || e.price().compareTo(f.maxPrice()) <= 0);
 	}
 
 	private EventView view(Event event, CurrentUser user) {

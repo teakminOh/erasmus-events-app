@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.UUID;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,8 +23,8 @@ import pt.labdsof.events.coreapi.domain.EventStatus;
 import pt.labdsof.events.coreapi.domain.Place;
 import pt.labdsof.events.coreapi.domain.Role;
 import pt.labdsof.events.coreapi.service.EventService.EventDetails;
-import pt.labdsof.events.coreapi.service.EventService.EventView;
-import pt.labdsof.events.coreapi.service.EventService.FeedFilter;
+import pt.labdsof.events.coreapi.domain.EventView;
+import pt.labdsof.events.coreapi.domain.FeedFilter;
 import pt.labdsof.events.coreapi.store.InMemoryStores;
 
 /** Business rules 2, 5, 6 and 9 and the feed (F4, F5), with a fixed clock. */
@@ -43,11 +44,12 @@ class EventServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		events = new InMemoryStores.Events();
 		InMemoryStores.Categories categories = new InMemoryStores.Categories();
+		InMemoryStores.Subscriptions subscriptions = new InMemoryStores.Subscriptions();
+		events = new InMemoryStores.Events(categories, subscriptions);
 		categories.save(new Category(parties, "Parties", true));
 		categories.save(new Category(suggested, "Board games", false));
-		service = new EventService(events, categories, new InMemoryStores.Subscriptions(),
+		service = new EventService(events, categories, subscriptions,
 				Clock.fixed(NOW, ZoneOffset.UTC));
 	}
 
@@ -235,7 +237,7 @@ class EventServiceTest {
 		service.create(organiser, details("Paid party", inDays(2), "10"));
 		service.create(organiser, details("Far away party", inDays(20), "0"));
 
-		FeedFilter freeThisWeek = new FeedFilter(null, "union", NOW, inDays(7), BigDecimal.ZERO);
+		FeedFilter freeThisWeek = new FeedFilter(List.of(), null, "union", NOW, inDays(7), BigDecimal.ZERO);
 
 		assertThat(titles(service.feed(student, freeThisWeek, null, 20))).containsExactly("Free party");
 	}
