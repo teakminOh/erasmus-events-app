@@ -1,6 +1,8 @@
 package pt.labdsof.events.coreapi.store;
 
 import java.util.List;
+import java.util.Comparator;
+import java.time.Instant;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -13,6 +15,8 @@ import org.springframework.context.annotation.Profile;
 
 import pt.labdsof.events.coreapi.domain.Category;
 import pt.labdsof.events.coreapi.domain.Event;
+import pt.labdsof.events.coreapi.domain.EventView;
+import pt.labdsof.events.coreapi.domain.FeedFilter;
 import pt.labdsof.events.coreapi.domain.User;
 import pt.labdsof.events.coreapi.domain.MobilityUpdate;
 import pt.labdsof.events.coreapi.domain.StudentProfile;
@@ -111,6 +115,15 @@ public final class InMemoryStores {
 	@Component
 	@Profile("!postgres")
 	public static class Events implements EventStore {
+		private static final Comparator<Event> ORDER = Comparator.comparing(Event::startsAt)
+				.thenComparing(event -> event.id().toString());
+		private final CategoryStore categories;
+		private final SubscriptionStore subscriptions;
+
+		public Events(CategoryStore categories, SubscriptionStore subscriptions) {
+			this.categories = categories;
+			this.subscriptions = subscriptions;
+		}
 
 		private final Map<UUID, Event> byId = new ConcurrentHashMap<>();
 
@@ -120,8 +133,12 @@ public final class InMemoryStores {
 		}
 
 		@Override
-		public List<Event> findAll() {
-			return List.copyOf(byId.values());
+		public List<EventView> feed(UUID viewer, FeedFilter filter, Instant now, Event after, int limit) {
+			return byId.values().stream().filter(event -> event.isActive(now)).filter(filter::matches)
+					.filter(event -> after == null || ORDER.compare(event, after) > 0)
+					.sorted(ORDER).limit(limit).map(event -> new EventView(event,
+							categories.findById(event.categoryId()).map(Category::name).orElse(null),
+							subscriptions.countByEvent(event.id()), subscriptions.exists(event.id(), viewer))).toList();
 		}
 
 		@Override

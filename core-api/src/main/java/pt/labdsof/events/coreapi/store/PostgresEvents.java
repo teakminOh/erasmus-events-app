@@ -4,6 +4,11 @@ import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
 import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
+import pt.labdsof.events.coreapi.domain.EventView;
+import pt.labdsof.events.coreapi.domain.FeedFilter;
 import org.springframework.jdbc.core.RowMapper;
 import pt.labdsof.events.coreapi.domain.Event;
 import pt.labdsof.events.coreapi.domain.EventStatus;
@@ -40,8 +45,47 @@ class PostgresEvents implements EventStore {
 	}
 
 	@Override
-	public List<Event> findAll() {
-		return jdbc.sql("select * from core.events").query(EVENT).list();
+	public List<EventView> feed(UUID viewer, FeedFilter filter, Instant now, Event after, int limit) {
+		StringBuilder query = new StringBuilder("""
+				select e.*, c.name as category_name,
+					(select count(*) from core.subscriptions s where s.event_id = e.id) as going_count,
+					exists (select from core.subscriptions s where s.event_id = e.id and s.user_id = :viewer) as subscribed
+				from core.events e join core.categories c on c.id = e.category_id
+				where e.status = 'PUBLISHED' and e.ends_at > :now
+				""");
+		Map<String, Object> params = new HashMap<>(Map.of("viewer", viewer, "now", Timestamp.from(now), "limit", limit));
+		if (!filter.categories().isEmpty()) {
+			query.append(" and e.category_id in (:categories)");
+			params.put("categories", filter.categories());
+		}
+		if (filter.query() != null) {
+			query.append(" and (strpos(lower(e.title), lower(:q)) > 0 or strpos(lower(e.description), lower(:q)) > 0)");
+			params.put("q", filter.query());
+		}
+		if (filter.place() != null) {
+			query.append(" and strpos(lower(e.place_name), lower(:place)) > 0");
+			params.put("place", filter.place());
+		}
+		if (filter.from() != null) {
+			query.append(" and e.ends_at >= :fromTime");
+			params.put("fromTime", Timestamp.from(filter.from()));
+		}
+		if (filter.to() != null) {
+			query.append(" and e.starts_at <= :toTime");
+			params.put("toTime", Timestamp.from(filter.to()));
+		}
+		if (filter.maxPrice() != null) {
+			query.append(" and e.price <= :price");
+			params.put("price", filter.maxPrice());
+		}
+		if (after != null) {
+			query.append(" and (e.starts_at, e.id) > (:afterTime, :afterId)");
+			params.put("afterTime", Timestamp.from(after.startsAt()));
+			params.put("afterId", after.id());
+		}
+		query.append(" order by e.starts_at, e.id limit :limit");
+		return jdbc.sql(query.toString()).params(params).query((rs, row) -> new EventView(EVENT.mapRow(rs, row),
+				rs.getString("category_name"), rs.getInt("going_count"), rs.getBoolean("subscribed"))).list();
 	}
 
 	@Override
