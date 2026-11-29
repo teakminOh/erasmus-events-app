@@ -12,6 +12,15 @@ permissions:
 jobs:
   student-journey:
     runs-on: ubuntu-latest
+    # The browser tests run against the Core API on a real PostgreSQL, as in production (#72).
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
     defaults:
       run:
         working-directory: web
@@ -29,10 +38,20 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: Start the Core API
+      - name: Apply migrations to disposable PostgreSQL
+        working-directory: .
+        run: |
+          for migration in supabase/migrations/*.sql; do
+            psql postgresql://postgres:ci-only@localhost:5432/postgres -v ON_ERROR_STOP=1 -1 -f "$migration"
+          done
+          psql postgresql://postgres:ci-only@localhost:5432/postgres -v ON_ERROR_STOP=1 \
+            -c "create user ci_app password 'ci-app' in role core_api"
+      - name: Start the Core API on PostgreSQL
         run: |
           docker build -t events-api ../core-api
-          docker run -d --name events-api -p 8080:8080 events-api
+          docker run -d --name events-api --network host \
+            -e SPRING_PROFILES_ACTIVE=postgres,demo -e DB_JDBC_URL=jdbc:postgresql://localhost:5432/postgres \
+            -e DB_USERNAME=ci_app -e DB_PASSWORD=ci-app events-api
           for i in $(seq 1 60); do
             if curl -fs http://localhost:8080/actuator/health; then exit 0; fi
             sleep 2
@@ -40,6 +59,15 @@ jobs:
           docker logs events-api
           exit 1
       - run: npm run test:e2e
+      - name: API logs
+        if: failure()
+        run: docker logs events-api || true
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: web/test-results/
 
   # Known vulnerabilities in the web client's dependencies (#69); high or critical findings fail the build.
   dependency-audit:
