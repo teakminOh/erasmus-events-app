@@ -62,7 +62,10 @@ class VerificationApiTest {
 		Actor student = actor("STUDENT");
 		Actor reviewer = actor("MODERATOR");
 		Actor other = actor("MODERATOR");
-		when(storage.upload(any())).thenReturn("https://example.invalid/upload");
+		// Storage signs uploads on its own connection, so the request must already be committed.
+		when(storage.upload(any())).thenAnswer(call -> db.sql("select 1 from core.verification_requests where id=?")
+				.param(call.getArgument(0, UUID.class)).query(Integer.class).optional()
+				.map(found -> "https://example.invalid/upload").orElseThrow());
 		Map<String, Object> created = call(student, HttpMethod.POST, "").body(Map.of("organisationName", "Society"))
 				.retrieve().body(JSON);
 		UUID id = UUID.fromString((String) created.get("id"));
