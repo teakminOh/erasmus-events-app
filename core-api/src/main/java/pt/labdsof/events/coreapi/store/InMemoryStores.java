@@ -18,6 +18,9 @@ import pt.labdsof.events.coreapi.domain.Event;
 import pt.labdsof.events.coreapi.domain.EventView;
 import pt.labdsof.events.coreapi.domain.FeedFilter;
 import pt.labdsof.events.coreapi.domain.User;
+import pt.labdsof.events.coreapi.domain.MobilityUpdate;
+import pt.labdsof.events.coreapi.domain.StudentProfile;
+import pt.labdsof.events.coreapi.common.ApiException;
 
 /**
  * In-memory stores for the walking skeleton: data is lost on restart. Each store is an interface, so the
@@ -33,6 +36,12 @@ public final class InMemoryStores {
 	public static class Users implements UserStore {
 
 		private final Map<UUID, User> byId = new ConcurrentHashMap<>();
+		private final Map<UUID, List<UUID>> interests = new ConcurrentHashMap<>();
+		private final CategoryStore categories;
+
+		public Users(CategoryStore categories) {
+			this.categories = categories;
+		}
 
 		@Override
 		public Optional<User> findById(UUID id) {
@@ -45,8 +54,31 @@ public final class InMemoryStores {
 		}
 
 		@Override
-		public void save(User user) {
+		public synchronized void save(User user) {
 			byId.put(user.id(), user);
+		}
+
+		@Override
+		public synchronized StudentProfile profile(UUID id) {
+			User user = findById(id).orElseThrow(() -> ApiException.notFound("User"));
+			return StudentProfile.of(user, interests.getOrDefault(id, List.of()));
+		}
+
+		@Override
+		public synchronized StudentProfile updateProfile(UUID id, MobilityUpdate changes) {
+			User user = findById(id).orElseThrow(() -> ApiException.notFound("User"));
+			if (!user.isActive()) {
+				throw ApiException.forbidden("ACCOUNT_NOT_ACTIVE", "This account is not active");
+			}
+			StudentProfile next = changes.apply(profile(id));
+			if (changes.interests() != null && next.interests().stream()
+					.anyMatch(category -> categories.findById(category).filter(Category::approved).isEmpty())) {
+				throw MobilityUpdate.invalidInterest();
+			}
+			save(new User(id, user.name(), user.schoolEmail(), user.passwordHash(), user.role(),
+					user.organisationName(), user.status(), next.arrivalDate(), next.departureDate()));
+			interests.put(id, next.interests());
+			return next;
 		}
 
 	}
