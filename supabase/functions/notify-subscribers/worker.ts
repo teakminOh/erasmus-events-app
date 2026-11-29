@@ -1,0 +1,71 @@
+import postgres from "npm:postgres@3.4.5";
+
+type Database = ReturnType<typeof postgres>;
+type Delivery = (id: string, recipient: string, subject: string, text: string) => Promise<void>;
+
+type Job = {
+  id: string;
+  type: string;
+  attempts: number;
+  email: string | null;
+  payload: { v: number; title: string; startsAt?: string; endsAt?: string; place?: string };
+};
+
+export async function drain(sql: Database, deliver: Delivery, limit = 25) {
+  const counts = { processed: 0, sent: 0, retried: 0, failed: 0, skipped: 0 };
+  // A crashed final attempt or a retry beyond Resend's 24-hour deduplication window needs review.
+  const abandoned = await sql`
+    update core.outbox set status = 'FAILED', processed_at = now()
+    where status = 'PENDING' and next_attempt_at <= now()
+      and (attempts >= 3 or first_attempt_at < now() - interval '23 hours')
+    returning id`;
+  counts.failed += abandoned.length;
+  counts.processed += abandoned.length;
+
+  const deadline = Date.now() + 40_000;
+  for (let index = 0; index < limit && Date.now() < deadline; index++) {
+    // Commit the lease before calling the provider. Concurrent invocations skip locked work.
+    const [job] = await sql<Job[]>`
+      with due as (
+        select id from core.outbox where status = 'PENDING' and next_attempt_at <= now()
+          and attempts < 3 and (first_attempt_at is null or first_attempt_at >= now() - interval '23 hours')
+        order by next_attempt_at, id limit 1 for update skip locked
+      ), claimed as (
+        update core.outbox o set attempts = attempts + 1, next_attempt_at = now() + interval '1 minute',
+          first_attempt_at = coalesce(first_attempt_at, now())
+        from due where o.id = due.id returning o.*
+      )
+      select c.id, c.type, c.attempts, c.payload, r.email
+      from claimed c left join core.v_email_recipient r on r.user_id = c.recipient_id`;
+    if (!job) break;
+    counts.processed++;
+
+    let status: "SENT" | "FAILED" | "PENDING" | "SKIPPED";
+    if (!job.email) {
+      status = "SKIPPED";
+    } else {
+      try {
+        if (job.payload.v !== 1) throw new Error("Unsupported payload");
+        const cancelled = job.type === "EVENT_CANCELLED";
+        const subject = cancelled ? "Erasmus Events: event cancelled" : "Erasmus Events: event updated";
+        const lines = [cancelled ? `${job.payload.title} was cancelled.` : `${job.payload.title} changed.`];
+        if (job.payload.startsAt) lines.push(`New time: ${job.payload.startsAt} to ${job.payload.endsAt}`);
+        if (job.payload.place) lines.push(`New place: ${job.payload.place}`);
+        await deliver(job.id, job.email, subject, lines.join("\n"));
+        status = "SENT";
+      } catch {
+        status = job.attempts >= 3 ? "FAILED" : "PENDING";
+      }
+    }
+    const updated = await sql`
+      update core.outbox set status = ${status},
+        processed_at = case when ${status}::text = 'PENDING' then null else now() end
+      where id = ${job.id} and attempts = ${job.attempts} and status = 'PENDING' returning id`;
+    if (!updated.length) continue;
+    if (status === "SENT") counts.sent++;
+    else if (status === "SKIPPED") counts.skipped++;
+    else if (status === "FAILED") counts.failed++;
+    else counts.retried++;
+  }
+  return counts;
+}

@@ -48,7 +48,8 @@ public class SecurityConfig {
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
-				.requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+				.requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/signup",
+						"/api/v1/auth/resend-verification", "/api/v1/auth/verify-email").permitAll()
 				.requestMatchers("/api/v1/**").hasAnyRole("STUDENT", "ORGANISER", "MODERATOR")
 				.requestMatchers("/actuator/prometheus").hasRole("MODERATOR")
 				.anyRequest().denyAll())

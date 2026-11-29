@@ -48,8 +48,22 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+      - name: Apply migrations to disposable PostgreSQL
+        working-directory: .
+        run: |
+          for migration in supabase/migrations/*.sql; do
+            psql postgresql://postgres:ci-only@localhost:5432/postgres -v ON_ERROR_STOP=1 -1 -f "$migration"
+          done
+          psql postgresql://postgres:ci-only@localhost:5432/postgres -v ON_ERROR_STOP=1 -f supabase/tests/student_registration.sql
+          psql postgresql://postgres:ci-only@localhost:5432/postgres -v ON_ERROR_STOP=1 \
+            -c "create user ci_app password 'ci-app' in role core_api"
       # verify runs the unit/API tests, then Checkstyle and SpotBugs (#67); any finding fails the job.
       - name: Tests and static analysis
+        env:
+          RUN_POSTGRES_TESTS: 'true'
+          DB_JDBC_URL: jdbc:postgresql://localhost:5432/postgres
+          DB_USERNAME: ci_app
+          DB_PASSWORD: ci-app
         run: ./mvnw -B verify
       - name: Upload test and analysis reports
         if: always()
@@ -62,14 +76,6 @@ jobs:
             core-api/target/spotbugsXml.xml
       - name: Build the Docker image
         run: docker build -t core-api:${{ github.sha }} .
-      - name: Apply migrations to disposable PostgreSQL
-        working-directory: .
-        run: |
-          for migration in supabase/migrations/*.sql; do
-            psql postgresql://postgres:ci-only@localhost:5432/postgres -v ON_ERROR_STOP=1 -1 -f "$migration"
-          done
-          psql postgresql://postgres:ci-only@localhost:5432/postgres -v ON_ERROR_STOP=1 \
-            -c "create user ci_app password 'ci-app' in role core_api"
       - name: Smoke test the container
         run: |
           docker run -d --name core-api --network host \
@@ -77,9 +83,25 @@ jobs:
             -e DB_USERNAME=ci_app -e DB_PASSWORD=ci-app -e JWT_SECRET="ci-secret-ci-secret-ci-secret-1234" core-api:${{ github.sha }}
           for i in $(seq 1 60); do curl -fs localhost:8080/actuator/health >/dev/null && break; sleep 2; done
           bash ../scripts/smoke.sh http://localhost:8080
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Verify the event notification worker with PostgreSQL and a fake email provider
+        working-directory: supabase/functions/notify-subscribers
+        run: |
+          psql postgresql://postgres:ci-only@localhost:5432/postgres -v ON_ERROR_STOP=1 \
+            -c "create user ci_notifier password 'ci-only' in role notify_subscribers"
+          deno check index.ts
+          deno test --allow-env --allow-net=127.0.0.1:5432 worker_test.ts
       - name: Verify subscriptions survive an API restart
         working-directory: .
         run: bash scripts/verify-restart.sh
+      - name: Verify PostgreSQL event search
+        working-directory: .
+        run: bash scripts/verify-search.sh
+      - name: Verify stored recommendations and role boundaries
+        working-directory: .
+        run: bash scripts/verify-recommendations.sh
       - name: Container logs
         if: failure()
         run: docker logs core-api || echo "No container, the job failed before it started"

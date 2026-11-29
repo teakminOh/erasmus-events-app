@@ -95,10 +95,32 @@ class ApiTest {
 	}
 
 	@Test
+	void searchesDescriptionsWithinMultipleCategoriesAndOtherFilters() {
+		String student = token(STUDENT);
+		String path = "/api/v1/events?category=" + DemoData.CULTURE + "&category=" + DemoData.SPORTS
+				+ "&q=SUBTITLES&place=Union&maxPrice=0";
+		assertThat(items(call(HttpMethod.GET, path, null, student))).extracting(row -> row.get("title"))
+				.containsExactly("Portuguese Movie Night");
+		assertThat(items(call(HttpMethod.GET, "/api/v1/events?q=unknown-event", null, student))).isEmpty();
+	}
+
+	@Test
 	void meReturnsTheLoggedInUser() {
 		Response res = call(HttpMethod.GET, "/api/v1/me", null, token(STUDENT));
 
 		assertThat(res.body()).containsEntry("name", "Demo Student").containsEntry("role", "STUDENT");
+	}
+
+	@Test
+	void mobilityDatesMustBeOrderedAndOnlyTheSignedInStudentChanges() {
+		String student = token(STUDENT);
+		Map<String, String> invalid = Map.of("arrivalDate", "2027-09-01", "departureDate", "2027-08-31");
+		assertThat(call(HttpMethod.PATCH, "/api/v1/me", invalid, student).body())
+				.containsEntry("code", "INVALID_MOBILITY_DATES");
+		Map<String, String> valid = Map.of("arrivalDate", "2027-09-01", "departureDate", "2028-02-01");
+		assertThat(call(HttpMethod.PATCH, "/api/v1/me", valid, null).status()).isEqualTo(401);
+		assertThat(call(HttpMethod.PATCH, "/api/v1/me", valid, student).body()).containsAllEntriesOf(valid);
+		assertThat(call(HttpMethod.GET, "/api/v1/me", null, student).body()).containsAllEntriesOf(valid);
 	}
 
 	@Test
