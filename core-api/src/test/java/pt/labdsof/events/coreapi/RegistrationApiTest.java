@@ -20,7 +20,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -94,6 +96,42 @@ class RegistrationApiTest {
 		assertThat(signup(address).status).isEqualTo(503);
 		assertThat(signup(address).status).isEqualTo(202);
 		assertThat(post("/verify-email", Map.of("token", captureToken(2))).status).isEqualTo(200);
+	}
+
+	@Test
+	void verifiedStudentCanSaveAndReadMobilityDetailsAtomically() {
+		signup(address);
+		post("/verify-email", Map.of("token", captureToken(1)));
+		String bearer = (String) post("/login", credentials()).body().get("token");
+		RestClient profile = RestClient.builder().baseUrl("http://localhost:" + port + "/api/v1/me")
+				.requestFactory(new JdkClientHttpRequestFactory())
+				.defaultHeaders(h -> h.setBearerAuth(bearer)).build();
+		UUID approved = category(true);
+		UUID pending = category(false);
+		Map<String, Object> input = Map.of("arrivalDate", "2027-01-10", "departureDate", "2028-01-10",
+				"interests", java.util.List.of(approved));
+		assertThat(patch(profile, input).status).isEqualTo(200);
+		assertThat(patch(profile, Map.of("departureDate", "2028-01-11")).body)
+				.containsEntry("code", "INVALID_MOBILITY_DATES");
+		assertThat(patch(profile, Map.of("arrivalDate", "2027-02-10", "interests", java.util.List.of(pending))).body)
+				.containsEntry("code", "INVALID_INTERESTS");
+		Map<String, Object> saved = profile.get().retrieve().body(JSON);
+		assertThat(saved).containsEntry("arrivalDate", "2027-01-10").containsEntry("departureDate", "2028-01-10")
+				.containsEntry("interests", java.util.List.of(approved.toString())).doesNotContainKey("passwordHash");
+		assertThat(patch(profile, Map.of("interests", java.util.List.of())).body)
+				.containsEntry("interests", java.util.List.of()).containsEntry("departureDate", "2028-01-10");
+	}
+
+	private UUID category(boolean approved) {
+		UUID id = UUID.randomUUID();
+		jdbc.sql("insert into core.categories (id, name, approved) values (?, ?, ?)")
+				.params(id, id.toString(), approved).update();
+		return id;
+	}
+
+	private Response patch(RestClient profile, Object body) {
+		return profile.method(HttpMethod.PATCH).contentType(MediaType.APPLICATION_JSON).body(body)
+				.exchange((req, res) -> new Response(res.getStatusCode().value(), res.bodyTo(JSON)));
 	}
 
 	private Map<String, String> credentials() {
