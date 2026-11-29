@@ -140,6 +140,12 @@ public class EventService {
 
 	// ---------- helpers ----------
 
+	@Transactional
+	public void setHidden(CurrentUser user, UUID eventId, boolean hidden) {
+		visibleEvent(eventId);
+		events.setHidden(user.id(), eventId, hidden);
+	}
+
 	/** Removed events are hidden from everyone; cancelled ones stay visible so subscribers can see the change. */
 	private Event visibleEvent(UUID eventId) {
 		return events.findById(eventId)

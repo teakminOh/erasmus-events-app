@@ -19,6 +19,8 @@ public interface EventStore {
 
 	List<EventView> feed(UUID viewer, FeedFilter filter, Instant now, Event after, int limit);
 
+	void setHidden(UUID viewer, UUID event, boolean hidden);
+
 	void save(Event event);
 
 }
