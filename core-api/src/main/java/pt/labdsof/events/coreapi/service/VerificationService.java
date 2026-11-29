@@ -52,7 +52,7 @@ public class VerificationService {
 				set upload_until=excluded.upload_until, organisation_name=excluded.organisation_name
 				where verification_requests.reviewer_id is null
 				returning id
-				""").param(UUID.randomUUID()).param(user.id()).param(organisation, java.sql.Types.VARCHAR)
+				""").param(UUID.randomUUID()).param(user.id()).param(organisation)
 				.query(UUID.class).optional().orElseThrow(() -> conflict("A moderator is reviewing this request"));
 		return new Upload(id, storage.upload(id));
 	}
@@ -106,7 +106,7 @@ public class VerificationService {
 				throw conflict("View the uploaded ID card before approval");
 			}
 			if (db.sql("update core.users set role='ORGANISER', organisation_name=? where id=? and role='STUDENT' and status='ACTIVE'")
-					.param(request.organisationName(), java.sql.Types.VARCHAR).param(request.userId()).update() != 1) {
+					.param(request.organisationName()).param(request.userId()).update() != 1) {
 				throw conflict("The applicant is no longer an active student");
 			}
 		}
@@ -114,7 +114,7 @@ public class VerificationService {
 				update core.verification_requests set status=?, reviewer_id=?, rejection_reason=?, decided_at=now(),
 				    cleanup_pending=true where id=?
 				""").param(decision.name()).param(moderator.id())
-				.param(decision == Decision.REJECTED ? reason.trim() : null, java.sql.Types.VARCHAR).param(id).update();
+				.param(decision == Decision.REJECTED ? reason.trim() : null).param(id).update();
 	}
 
 	// A committed decision closes writes before Storage deletes the object. Cleanup survives an API restart.
