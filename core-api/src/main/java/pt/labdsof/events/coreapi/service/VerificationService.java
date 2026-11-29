@@ -42,7 +42,8 @@ public class VerificationService {
 		}
 	}
 
-	@Transactional
+	// Not transactional: Storage checks the upload window on its own connection while signing,
+	// so the single-statement upsert must commit before the signed URL is requested.
 	public Upload submit(CurrentUser user, String organisation) {
 		require(user, Role.STUDENT);
 		UUID id = db.sql("""
