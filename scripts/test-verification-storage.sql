@@ -4,7 +4,8 @@ begin;
 create role anon;
 create role authenticated;
 create schema storage;
-create table storage.buckets (id text primary key, name text not null, public boolean not null);
+create table storage.buckets (id text primary key, name text not null, public boolean not null,
+    allowed_mime_types text[], file_size_limit bigint);
 create table storage.objects (bucket_id text not null, name text not null);
 alter table storage.objects enable row level security;
 grant usage on schema storage to anon, authenticated;
@@ -15,6 +16,7 @@ insert into storage.objects values ('id-cards', 'sample'), ('event-images', 'sam
 
 \ir ../supabase/migrations/20261128000100_core.sql
 \ir ../supabase/migrations/20261128000600_organiser_verification.sql
+\ir ../supabase/migrations/20261129000100_verification_upload_window.sql
 
 do $$
 begin
@@ -52,6 +54,28 @@ begin
 end
 $$;
 
+reset role;
+do $$
+declare
+    pending uuid := (select id from core.verification_requests where status='PENDING');
+begin
+    update core.verification_requests set upload_until=now() + interval '5 minutes' where id=pending;
+    insert into storage.objects values ('id-cards', pending::text);
+    delete from storage.objects where name=pending::text;
+    update core.verification_requests set upload_until=now() - interval '1 second' where id=pending;
+    begin
+        insert into storage.objects values ('id-cards', pending::text);
+        raise exception 'Expired upload accepted';
+    exception when insufficient_privilege then null;
+    end;
+    begin
+        insert into storage.objects select 'id-cards', id::text from core.verification_requests where status='REJECTED';
+        raise exception 'Decided request accepted another upload';
+    exception when insufficient_privilege then null;
+    end;
+end
+$$;
+
 set local role anon;
 do $$
 begin
@@ -68,7 +92,7 @@ begin
         raise exception 'Authenticated user can read a private ID card';
     end if;
     begin
-        insert into storage.objects values ('id-cards', 'unsigned-upload');
+        insert into storage.objects values ('id-cards', gen_random_uuid()::text);
         raise exception 'Authenticated user can upload without a signed URL';
     exception when insufficient_privilege then null;
     end;
