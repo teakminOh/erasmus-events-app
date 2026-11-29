@@ -1,0 +1,40 @@
+import postgres from "npm:postgres@3.4.5";
+import { timingSafeEqual } from "node:crypto";
+import { drain } from "./worker.ts";
+
+const secret = Deno.env.get("NOTIFIER_SECRET");
+const key = Deno.env.get("RESEND_API_KEY");
+const from = Deno.env.get("NOTIFICATION_EMAIL_FROM");
+const databaseUrl = Deno.env.get("NOTIFIER_DATABASE_URL");
+const sql = databaseUrl ? postgres(databaseUrl, { max: 1, prepare: false, ssl: "require", connect_timeout: 5 }) : null;
+const bytes = new TextEncoder();
+
+Deno.serve(async (request) => {
+  if (request.method !== "POST") return new Response(null, { status: 405 });
+  if (!secret || !key || !from || !sql) return new Response(null, { status: 503 });
+  const credential = bytes.encode(request.headers.get("Authorization") ?? "");
+  const expected = bytes.encode("Bearer " + secret);
+  if (credential.length !== expected.length || !timingSafeEqual(credential, expected)) {
+    return new Response(null, { status: 401 });
+  }
+
+  const runId = crypto.randomUUID();
+  const start = Date.now();
+  try {
+    const counts = await drain(sql, async (id, recipient, subject, text) => {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", "Idempotency-Key": id },
+        body: JSON.stringify({ from, to: recipient, subject, text }),
+        signal: AbortSignal.timeout(8000),
+      });
+      await response.body?.cancel();
+      if (!response.ok) throw new Error("Delivery unsuccessful");
+    });
+    console.log(JSON.stringify({ event: "notify-subscribers", runId, durationMs: Date.now() - start, ...counts }));
+    return Response.json({ runId, ...counts });
+  } catch {
+    console.error(JSON.stringify({ event: "notify-subscribers", runId, durationMs: Date.now() - start, status: "error" }));
+    return Response.json({ runId }, { status: 503 });
+  }
+});
