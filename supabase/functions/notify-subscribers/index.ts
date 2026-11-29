@@ -1,6 +1,6 @@
 import postgres from "npm:postgres@3.4.5";
 import { timingSafeEqual } from "node:crypto";
-import { drain } from "./worker.ts";
+import { drain, emptyCounts } from "./worker.ts";
 
 const secret = Deno.env.get("NOTIFIER_SECRET");
 const key = Deno.env.get("RESEND_API_KEY");
@@ -19,9 +19,13 @@ Deno.serve(async (request) => {
   }
 
   const runId = crypto.randomUUID();
-  const start = Date.now();
+  const start = performance.now();
+  const counts = emptyCounts();
+  const summary = (status: "ok" | "error") => JSON.stringify({
+    event: "notify-subscribers", runId, status, durationMs: Math.round(performance.now() - start), ...counts,
+  });
   try {
-    const counts = await drain(sql, async (id, recipient, subject, text) => {
+    await drain(sql, async (id, recipient, subject, text) => {
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", "Idempotency-Key": id },
@@ -30,11 +34,11 @@ Deno.serve(async (request) => {
       });
       await response.body?.cancel();
       if (!response.ok) throw new Error("Delivery unsuccessful");
-    });
-    console.log(JSON.stringify({ event: "notify-subscribers", runId, durationMs: Date.now() - start, ...counts }));
+    }, 25, counts);
+    console.log(summary("ok"));
     return Response.json({ runId, ...counts });
   } catch {
-    console.error(JSON.stringify({ event: "notify-subscribers", runId, durationMs: Date.now() - start, status: "error" }));
+    console.error(summary("error"));
     return Response.json({ runId }, { status: 503 });
   }
 });
