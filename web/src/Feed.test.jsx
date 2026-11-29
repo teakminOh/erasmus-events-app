@@ -1,0 +1,90 @@
+import React from 'react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { request } from './api.js';
+import Feed from './Feed.jsx';
+
+vi.mock('./api.js', () => ({ request: vi.fn() }));
+
+const party = {
+  id: 'e1', title: 'Welcome Party', description: '', category: { name: 'Parties' },
+  startsAt: '2099-12-10T20:00:00Z', endsAt: '2099-12-10T23:00:00Z', place: { name: 'Student Union Bar', address: '' },
+  price: '0', status: 'PUBLISHED', goingCount: 2, subscribed: false
+};
+
+function apiError(status, message) {
+  return Object.assign(new Error(message), { status });
+}
+
+describe('Feed', () => {
+  beforeEach(() => { request.mockReset(); });
+
+  it('lists upcoming events with their going count', async () => {
+    request.mockResolvedValue({ items: [party], nextCursor: null });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+
+    expect(await screen.findByRole('button', { name: /Welcome Party/ })).toHaveTextContent('2 going');
+    expect(request).toHaveBeenCalledWith('/events', expect.objectContaining({ token: 'jwt' }));
+  });
+
+  it('says when there are no events', async () => {
+    request.mockResolvedValue({ items: [], nextCursor: null });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+    expect(await screen.findByText('No upcoming events yet.')).toBeInTheDocument();
+  });
+
+  it('signs the student out when the token is rejected', async () => {
+    request.mockRejectedValue(apiError(401, 'Unauthorized'));
+    const onExpire = vi.fn();
+    render(<Feed token="expired" onExpire={onExpire} />);
+    await vi.waitFor(() => expect(onExpire).toHaveBeenCalledOnce());
+  });
+
+  it('offers to try again when the feed fails to load', async () => {
+    request.mockRejectedValue(apiError(503, 'Service unavailable'));
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Service unavailable');
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('opens an event, joins it and then leaves it again', async () => {
+    request.mockImplementation(async (path, options = {}) => {
+      if (path === '/events') return { items: [party], nextCursor: null };
+      if (path === '/events/e1') return party;
+      if (options.method === 'PUT') return { ...party, goingCount: 3, subscribed: true };
+      if (options.method === 'DELETE') return party;
+      throw new Error('Unexpected request ' + path);
+    });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /Welcome Party/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'I’m going' }));
+    expect(await screen.findByText('3 going')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Not going anymore' }));
+    expect(await screen.findByText('2 going')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'I’m going' })).toBeEnabled();
+  });
+
+  it('refreshes the event and shows the message when joining conflicts', async () => {
+    // The student joined in another tab: the page still says "I'm going", but the API answers 409.
+    let joinedElsewhere = false;
+    request.mockImplementation(async (path, options = {}) => {
+      if (path === '/events') return { items: [party], nextCursor: null };
+      if (options.method === 'PUT') {
+        joinedElsewhere = true;
+        throw apiError(409, 'You are already subscribed to this event');
+      }
+      return joinedElsewhere ? { ...party, goingCount: 3, subscribed: true } : party;
+    });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /Welcome Party/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'I’m going' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('already subscribed');
+    expect(screen.getByText('3 going')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Not going anymore' })).toBeEnabled();
+  });
+});
