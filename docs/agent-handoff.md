@@ -4,7 +4,23 @@
 
 The migration adds `core.verification_requests` and a private Supabase `id-cards` bucket. Use the request UUID as the object key. A pending request may have an assigned reviewer before the final decision. #21 owns the signed URLs, moderator checks, role change and deletion of the image after a decision.
 
-Merge this migration after the earlier numbered Sprint 2 migrations through `20261128000500` have reached the shared database. CI exercises the privacy policies with disposable tables and synthetic records. After deployment, verify a signed upload and moderator-only read with a synthetic image when #21 is available.
+The shared database applied the storage migration and the [deployed smoke tests passed](https://github.com/teakminOh/erasmus-events-app/actions/runs/46277980418). PRs #90 through #100 are merged. The November 28 review queue below is historical.
+
+### Organiser request and review (#21 and #22)
+
+On Render set `SUPABASE_URL` to the test project origin and `SUPABASE_SERVICE_ROLE_KEY` to its server-only service role JWT. Use a private moderator account for this flow. The published demo moderator cannot access identity documents. Provision the moderator through an administrator after verifying the account holder. Use a synthetic photo during acceptance.
+
+All routes below sit under `/api/v1/verification-requests` and require a bearer token.
+
+| Action | Response |
+|---|---|
+| Student POSTs `{"organisationName":"Society"}` or `{}` | `201 {id,uploadUrl}`. PUT a JPEG or PNG (maximum 5 MiB) directly to that URL within five minutes. Resubmitting renews the link for the same unclaimed request. |
+| Student GETs `/mine` | Own requests, latest first, including status and rejection reason. |
+| Moderator GETs `?status=PENDING` | Pending queue, including request IDs and the assigned reviewer. |
+| Moderator GETs `/{id}/id-card-url` | `{url}`, valid for two minutes. The first successful read claims review. |
+| Reviewer POSTs `/{id}/decision` | Send `{"decision":"APPROVED"}` after viewing the photo, or `{"decision":"REJECTED","reason":"Photo unreadable"}`. A 204 confirms deletion. On a storage outage the committed decision is retained and deletion retries. Sign in again after approval to obtain the organiser role. |
+
+Hosted acceptance requires a student upload, a private moderator decision and confirmation that the old photo URL stops working. Record the deployed commit and the outcome. Keep the signed URLs and card image out of the evidence.
 
 ## Last verified checkpoint · 28 November 2026
 
