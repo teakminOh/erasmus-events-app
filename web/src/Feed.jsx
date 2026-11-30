@@ -4,8 +4,10 @@ import EventDetail from './EventDetail.jsx';
 import EventForm from './EventForm.jsx';
 import FilterBar from './FilterBar.jsx';
 import { fromSearch, hasFilters, NO_FILTERS, toApiQuery, toSearch } from './filters.js';
-import { date, withEnded } from './format.js';
+import { date, day, month, withEnded } from './format.js';
 import { groupByCategory } from './groups.js';
+import Icon from './Icon.jsx';
+import { accentStyle } from './theme.js';
 
 // Removes ?event=<id> from the address bar and keeps the filters.
 function removeEventFromUrl() {
@@ -15,11 +17,12 @@ function removeEventFromUrl() {
   history.replaceState(null, '', location.pathname + (search ? '?' + search : ''));
 }
 
-export default function Feed({ token, user, onExpire, onEditStay }) {
+export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrganiser, onReview }) {
   const [items, setItems] = useState([]);
   const [next, setNext] = useState(null);
   const [detail, setDetail] = useState(null);
   const [form, setForm] = useState(null); // 'create' or 'edit' (organisers only)
+  const [hidden, setHidden] = useState(null); // the last hidden event, for "Undo"
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState('');
@@ -121,6 +124,26 @@ export default function Feed({ token, user, onExpire, onEditStay }) {
     });
   }
 
+  // ---------- "Not interested" (rule 14, #38) ----------
+  function hide(event) {
+    run(async api => {
+      await api('/events/' + event.id + '/hidden', { method: 'PUT' });
+      setItems(previous => previous.filter(item => item.id !== event.id));
+      setDetail(null);
+      setHidden({ id: event.id, title: event.title });
+    });
+  }
+  function undoHide() {
+    run(async api => {
+      await api('/events/' + hidden.id + '/hidden', { method: 'DELETE' });
+      setHidden(null);
+      // Reload the first page, so the event is back in its place in the feed.
+      const result = await api('/events' + toApiQuery(filters));
+      setItems(result.items);
+      setNext(result.nextCursor);
+    });
+  }
+
   // ---------- organiser actions (F3, #25) ----------
   function openForm(mode) {
     setError('');
@@ -144,27 +167,42 @@ export default function Feed({ token, user, onExpire, onEditStay }) {
       onSubmit={saveEvent} onCancel={() => { setError(''); setForm(null); }} />;
   }
   if (detail) {
-    return <EventDetail event={detail} busy={busy} error={error} onToggle={toggle}
+    return <EventDetail event={detail} busy={busy} error={error} onToggle={toggle} onHide={() => hide(detail)}
       canManage={user?.id === detail.organiserId} onEdit={() => openForm('edit')} onCancelEvent={cancelEvent}
       onBack={() => {setDetail(null); load(null);}} />;
   }
   return <main><div className="title-row"><h1>Upcoming events</h1>
     <div className="actions">
-      {user?.role === 'ORGANISER' && <button type="button" onClick={() => openForm('create')}>New event</button>}
+      {user?.role === 'ORGANISER' && <button type="button" onClick={() => openForm('create')}>
+        <Icon name="plus" />New event</button>}
+      {onReview && <button type="button" onClick={onReview}><Icon name="shield" />Organiser requests</button>}
       {onEditStay && <button type="button" className="text-button" onClick={onEditStay}>Edit my stay</button>}
+      {onBecomeOrganiser && <button type="button" className="text-button" onClick={onBecomeOrganiser}>Become an organiser</button>}
     </div></div>
     <FilterBar key={toSearch(filters)} filters={filters} categories={categories} busy={busy}
       onApply={applyFilters} onClear={() => applyFilters(NO_FILTERS)} />
     {error && <p role="alert">{error}</p>}{failed && !busy && <button onClick={() => load(null)}>Try again</button>}
     {groupByCategory(items).map(section => <section key={section.id} className="category-section"
-      aria-labelledby={'category-' + section.id}>
+      aria-labelledby={'category-' + section.id} style={accentStyle(section)}>
       <h2 id={'category-' + section.id}>{section.name}</h2>
       <ul className="events">{section.items.map(item => <li key={item.id}>
         <button className="event" disabled={busy} onClick={() => run(async api => update(await api('/events/' + item.id)))}>
-          <strong>{item.title}</strong>
-          <span>{date.format(new Date(item.startsAt))} · {item.place.name}</span>
-          <span>{item.subscribed ? 'You’re going · ' : ''}{item.goingCount} going</span>
-        </button></li>)}</ul>
+          <span className="date-badge" aria-hidden="true">
+            <span>{month.format(new Date(item.startsAt))}</span><strong>{day.format(new Date(item.startsAt))}</strong>
+          </span>
+          <span className="event-body">
+            <strong id={'title-' + item.id}>{item.title}</strong>
+            <span className="meta"><Icon name="calendar" size={16} />{date.format(new Date(item.startsAt))}</span>
+            <span className="meta"><Icon name="pin" size={16} />{item.place.name}</span>
+            <span className="going">
+              {item.subscribed && <span className="pill yes"><Icon name="check" size={14} />You’re going</span>}
+              <span className="meta"><Icon name="people" size={16} />{item.goingCount} going</span>
+            </span>
+          </span>
+        </button>
+        <button type="button" className="text-button hide" disabled={busy} onClick={() => hide(item)}
+          aria-describedby={'title-' + item.id}>Not interested</button>
+      </li>)}</ul>
     </section>)}
     {busy && <p role="status">Loading events…</p>}
     {!busy && !failed && items.length === 0 && (hasFilters(filters)
@@ -172,5 +210,12 @@ export default function Feed({ token, user, onExpire, onEditStay }) {
         <button type="button" onClick={() => applyFilters(NO_FILTERS)}>Clear filters</button></div>
       : <p>No upcoming events yet.</p>)}
     {next && <button disabled={busy} onClick={() => load(next)}>Load more events</button>}
+    <div className="snackbar-area" role="status">
+      {hidden && <div className="snackbar">
+        <span>“{hidden.title}” is hidden from your feed.</span>
+        <button type="button" disabled={busy} onClick={undoHide}>Undo</button>
+        <button type="button" className="text-button" onClick={() => setHidden(null)}>Dismiss</button>
+      </div>}
+    </div>
   </main>;
 }

@@ -50,6 +50,6 @@ export default function Signup({ onSent, onSignIn }) {
       {error && <p role="alert">{error}</p>}
       <button disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
     </form>
-    <p>Already have an account? <button type="button" className="text-button" onClick={onSignIn}>Sign in</button></p>
+    <p className="switch">Already have an account? <button type="button" className="text-button" onClick={onSignIn}>Sign in</button></p>
   </section></main>;
 }

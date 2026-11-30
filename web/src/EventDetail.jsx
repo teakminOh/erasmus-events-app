@@ -1,33 +1,48 @@
 import React, { useState } from 'react';
 import { date, price } from './format.js';
+import Icon from './Icon.jsx';
+import { accentStyle } from './theme.js';
 
 /**
  * One event with its going count and the join/leave button. Joining is only possible while it is open.
  * The event's own organiser can also edit or cancel it while it is published and hasn't ended (F3).
  */
-export default function EventDetail({ event, busy, error, onBack, onToggle, canManage, onEdit, onCancelEvent }) {
+export default function EventDetail({ event, busy, error, onBack, onToggle, onHide, canManage, onEdit, onCancelEvent }) {
   const [confirming, setConfirming] = useState(false);
   const closed = event.status !== 'PUBLISHED' || event.ended;
   const manageable = canManage && !closed;
-  return <main>
+  return <main style={accentStyle(event.category)}>
     <button className="link" disabled={busy} onClick={onBack}>← All events</button>
     {event.status === 'CANCELLED'
       ? <p className="banner cancelled"><strong>This event has been cancelled.</strong></p>
-      : event.changedAt && <p className="banner">
+      : event.changedAt && <p className="banner"><span>
         <strong>The time or place changed</strong> on {date.format(new Date(event.changedAt))}. The details below are up to date.
-      </p>}
-    <div className="category">{event.category.name}</div><h1>{event.title}</h1>
-    {event.organisationName && <p className="organiser">Organised by {event.organisationName}</p>}
-    <p>{event.description}</p>
-    <dl><dt>When</dt><dd>{date.format(new Date(event.startsAt))} – {date.format(new Date(event.endsAt))}</dd>
-      <dt>Where</dt><dd>{event.place.name}{event.place.address && ', ' + event.place.address}</dd>
-      <dt>Price</dt><dd>{Number(event.price) ? price.format(event.price) : 'Free'}</dd>
-      {event.ticketLink && <><dt>Tickets</dt>
-        <dd><a href={event.ticketLink} target="_blank" rel="noopener noreferrer">Buy tickets (opens the seller’s site)</a></dd></>}
+      </span></p>}
+    <div className="event-hero">
+      <span className="category">{event.category.name}</span>
+      <h1>{event.title}</h1>
+      {event.organisationName && <p className="organiser"><Icon name="shield" />Organised by {event.organisationName}</p>}
+      {event.description && <p>{event.description}</p>}
+    </div>
+    <dl className="facts">
+      <div><dt><Icon name="calendar" />When</dt>
+        <dd>{date.format(new Date(event.startsAt))} – {date.format(new Date(event.endsAt))}</dd></div>
+      <div><dt><Icon name="pin" />Where</dt>
+        <dd>{event.place.name}{event.place.address && ', ' + event.place.address}</dd></div>
+      <div><dt><Icon name="euro" />Price</dt>
+        <dd>{Number(event.price) ? price.format(event.price) : 'Free'}</dd></div>
+      {event.ticketLink && <div><dt><Icon name="ticket" />Tickets</dt>
+        <dd><a href={event.ticketLink} target="_blank" rel="noopener noreferrer">Buy tickets (opens the seller’s site)</a></dd></div>}
     </dl>
-    <p aria-live="polite">{event.goingCount} going</p>
-    <button disabled={busy || (!event.subscribed && closed)} onClick={onToggle}>
-      {event.subscribed ? 'Not going anymore' : 'I’m going'}</button>
+    <div className="join">
+      <p className="count" aria-live="polite"><Icon name="people" size={22} />{event.goingCount} going</p>
+      <div className="actions">
+        {onHide && !canManage && <button type="button" className="text-button" disabled={busy} onClick={onHide}>
+          Not interested</button>}
+        <button className={event.subscribed ? 'secondary' : undefined} disabled={busy || (!event.subscribed && closed)} onClick={onToggle}>
+          {event.subscribed ? 'Not going anymore' : <><Icon name="check" />I’m going</>}</button>
+      </div>
+    </div>
     {error && <p role="alert">{error}</p>}
     {manageable && <section className="manage" aria-labelledby="manage-title">
       <h2 id="manage-title">Your event</h2>

@@ -2,11 +2,14 @@ import React, { useEffect, useEffectEvent, useState } from 'react';
 import { request } from './api.js';
 import Feed from './Feed.jsx';
 import Mobility from './Mobility.jsx';
+import ModeratorQueue from './ModeratorQueue.jsx';
+import OrganiserRequest from './OrganiserRequest.jsx';
 
 /** Signed in: a student without stay dates sets them first (#14), everyone else goes to the feed. */
 export default function Home({ token, onExpire }) {
   const [profile, setProfile] = useState(null);
   const [editing, setEditing] = useState(false);
+  const [screen, setScreen] = useState('feed');
   const [error, setError] = useState('');
 
   const loaded = useEffectEvent((result, err) => {
@@ -31,5 +34,14 @@ export default function Home({ token, onExpire }) {
       onSaved={saved => { setProfile(saved); setEditing(false); }}
       onCancel={needsDates ? undefined : () => setEditing(false)} />;
   }
-  return <Feed token={token} user={profile} onExpire={onExpire} onEditStay={student ? () => setEditing(true) : undefined} />;
+  // Organiser verification (F2, #22): students can apply, moderators review.
+  if (screen === 'organiser-request') {
+    return <OrganiserRequest token={token} onExpire={onExpire} onBack={() => setScreen('feed')} />;
+  }
+  if (screen === 'moderation') {
+    return <ModeratorQueue token={token} onExpire={onExpire} onBack={() => setScreen('feed')} />;
+  }
+  return <Feed token={token} user={profile} onExpire={onExpire} onEditStay={student ? () => setEditing(true) : undefined}
+    onBecomeOrganiser={student ? () => setScreen('organiser-request') : undefined}
+    onReview={profile.role === 'MODERATOR' ? () => setScreen('moderation') : undefined} />;
 }

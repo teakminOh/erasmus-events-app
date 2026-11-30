@@ -45,6 +45,20 @@ describe('Home', () => {
     expect(screen.getByRole('heading', { name: 'Your stay' })).toBeInTheDocument();
   });
 
+  it('lets a student apply to become an organiser, and a moderator open the requests', async () => {
+    api({ role: 'STUDENT', arrivalDate: '2027-02-01', departureDate: '2027-07-15', interests: [] });
+    request.mockImplementationOnce(async () => ({ role: 'STUDENT', arrivalDate: '2027-02-01', departureDate: '2027-07-15' }));
+    const { unmount } = render(<Home token="jwt" onExpire={vi.fn()} />);
+    expect(await screen.findByRole('button', { name: 'Become an organiser' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Organiser requests' })).not.toBeInTheDocument();
+    unmount();
+
+    api({ role: 'MODERATOR', arrivalDate: null, departureDate: null, interests: [] });
+    render(<Home token="jwt" onExpire={vi.fn()} />);
+    expect(await screen.findByRole('button', { name: 'Organiser requests' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Become an organiser' })).not.toBeInTheDocument();
+  });
+
   it('does not ask organisers for mobility dates', async () => {
     api({ role: 'ORGANISER', arrivalDate: null, departureDate: null, interests: [] });
     render(<Home token="jwt" onExpire={vi.fn()} />);

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { request } from './api.js';
+import Icon from './Icon.jsx';
 
 export default function Login({ onLogin, notice, onSignup, onResent }) {
   const [error, setError] = useState('');
@@ -30,9 +31,20 @@ export default function Login({ onLogin, notice, onSignup, onResent }) {
     finally { setBusy(false); }
   }
   const message = error || (unverified ? 'Confirm your email first: open the link we sent when you signed up.' : notice);
-  return <main className="login"><section>
-    <h1>Find your next event.</h1>
-    <p>Sign in with your university account to see what’s on and let organisers know you’re going.</p>
+  return <main className="login has-hero">
+    <div className="hero">
+      <span className="eyebrow"><Icon name="sparkle" size={16} />For Erasmus and exchange students</span>
+      <h1>Find your next event.</h1>
+      <p>Every event for international students in your host city, in one place instead of scattered group chats.</p>
+      <ul>
+        <li><Icon name="calendar" />Parties, trips, sports and culture</li>
+        <li><Icon name="people" />See how many students are going</li>
+        <li><Icon name="shield" />Only verified organisers publish</li>
+      </ul>
+    </div>
+    <section>
+    <h2>Sign in</h2>
+    <p>Use your university account to see what’s on and let organisers know you’re going.</p>
     <form onSubmit={submit}>
       <label>University email<input name="email" type="email" autoComplete="username" required /></label>
       <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
@@ -40,6 +52,6 @@ export default function Login({ onLogin, notice, onSignup, onResent }) {
       {unverified && !error && <button type="button" onClick={resend} disabled={busy}>Send a new link</button>}
       <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
-    <p>New here? <button type="button" className="text-button" onClick={onSignup}>Create an account</button></p>
+    <p className="switch">New here? <button type="button" className="text-button" onClick={onSignup}>Create an account</button></p>
   </section></main>;
 }
