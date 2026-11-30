@@ -4,6 +4,7 @@ import EventDetail from './EventDetail.jsx';
 import FilterBar from './FilterBar.jsx';
 import { fromSearch, hasFilters, NO_FILTERS, toApiQuery, toSearch } from './filters.js';
 import { date, withEnded } from './format.js';
+import { groupByCategory } from './groups.js';
 
 export default function Feed({ token, onExpire, onEditStay }) {
   const [items, setItems] = useState([]);
@@ -102,12 +103,16 @@ export default function Feed({ token, onExpire, onEditStay }) {
     <FilterBar key={toSearch(filters)} filters={filters} categories={categories} busy={busy}
       onApply={applyFilters} onClear={() => applyFilters(NO_FILTERS)} />
     {error && <p role="alert">{error}</p>}{failed && !busy && <button onClick={() => load(null)}>Try again</button>}
-    <ul className="events">{items.map(item => <li key={item.id}>
-      <button className="event" disabled={busy} onClick={() => run(async api => update(await api('/events/' + item.id)))}>
-        <span className="category">{item.category.name}</span><strong>{item.title}</strong>
-        <span>{date.format(new Date(item.startsAt))} · {item.place.name}</span>
-        <span>{item.subscribed ? 'You’re going · ' : ''}{item.goingCount} going</span>
-      </button></li>)}</ul>
+    {groupByCategory(items).map(section => <section key={section.id} className="category-section"
+      aria-labelledby={'category-' + section.id}>
+      <h2 id={'category-' + section.id}>{section.name}</h2>
+      <ul className="events">{section.items.map(item => <li key={item.id}>
+        <button className="event" disabled={busy} onClick={() => run(async api => update(await api('/events/' + item.id)))}>
+          <strong>{item.title}</strong>
+          <span>{date.format(new Date(item.startsAt))} · {item.place.name}</span>
+          <span>{item.subscribed ? 'You’re going · ' : ''}{item.goingCount} going</span>
+        </button></li>)}</ul>
+    </section>)}
     {busy && <p role="status">Loading events…</p>}
     {!busy && !failed && items.length === 0 && (hasFilters(filters)
       ? <div className="empty"><p>No events match your filters.</p>

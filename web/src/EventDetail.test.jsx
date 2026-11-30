@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import EventDetail from './EventDetail.jsx';
 
 const event = {
-  id: 'e1', title: 'Welcome Party', description: 'Meet everyone', category: { name: 'Parties' },
+  id: 'e1', title: 'Welcome Party', description: 'Meet everyone', category: { id: 'c1', name: 'Parties' },
   startsAt: '2026-12-10T20:00:00Z', endsAt: '2026-12-10T23:00:00Z', place: { name: 'Student Union Bar', address: '' },
   price: '0', status: 'PUBLISHED', goingCount: 3, subscribed: false, ended: false
 };

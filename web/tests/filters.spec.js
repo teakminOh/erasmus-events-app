@@ -11,6 +11,13 @@ async function login(page) {
 
 const cards = page => page.locator('.events .event strong');
 
+test('the feed is grouped by category, soonest first (F4)', async ({ page }) => {
+  await login(page);
+  // Demo data: Welcome Party (Parties) in 7 days, Futsal (Sports) in 14, Movie Night (Culture) in 30.
+  await expect(page.locator('.category-section h2')).toHaveText(['Parties', 'Sports', 'Culture']);
+  await expect(page.getByRole('region', { name: 'Sports' }).locator('.event strong')).toHaveText(['Futsal Tournament']);
+});
+
 test('filters combine, survive a reload and can be cleared', async ({ page }) => {
   await login(page);
   await page.getByRole('searchbox', { name: 'Search' }).fill('subtitles');

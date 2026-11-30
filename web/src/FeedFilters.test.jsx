@@ -7,7 +7,7 @@ import Feed from './Feed.jsx';
 
 vi.mock('./api.js', () => ({ request: vi.fn() }));
 
-const event = (id, title) => ({ id, title, description: '', category: { name: 'Culture' },
+const event = (id, title) => ({ id, title, description: '', category: { id: 'c1', name: 'Culture' },
   startsAt: '2099-12-10T20:00:00Z', endsAt: '2099-12-10T23:00:00Z', place: { name: 'Student Union Bar', address: '' },
   price: '0', status: 'PUBLISHED', goingCount: 0, subscribed: false });
 const categories = [{ id: 'c1', name: 'Culture', approved: true }, { id: 'c2', name: 'Sports', approved: true },
