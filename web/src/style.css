@@ -24,3 +24,7 @@ button:disabled { opacity: .65; cursor: wait; }
 dt { font-weight: 650; }
 dd { margin: 0 0 .9rem; }
 [role=alert] { color: #943f27; }
+.text-button { background: transparent; color: inherit; text-decoration: underline; padding: 0; }
+.hint { margin: -.8rem 0 0; font-size: .9rem; color: #4d6259; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+[aria-invalid=true] { border-color: #943f27; }

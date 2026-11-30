@@ -40,6 +40,28 @@ describe('Login', () => {
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
   });
 
+  it('explains that an unverified account must confirm its email and can get a new link', async () => {
+    request.mockRejectedValueOnce(Object.assign(new Error('This account is not active'),
+      { status: 403, code: 'ACCOUNT_NOT_ACTIVE' }));
+    request.mockResolvedValueOnce({ status: 'CHECK_EMAIL' });
+    const onResent = vi.fn();
+    render(<Login onLogin={vi.fn()} onResent={onResent} onSignup={vi.fn()} notice="" />);
+
+    await signIn('ana@isep.ipp.pt');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Confirm your email first');
+    await userEvent.click(screen.getByRole('button', { name: 'Send a new link' }));
+    expect(request).toHaveBeenLastCalledWith('/auth/resend-verification', { method: 'POST', data: { email: 'ana@isep.ipp.pt' } });
+    expect(onResent).toHaveBeenCalledWith('ana@isep.ipp.pt');
+  });
+
+  it('links to account creation', async () => {
+    const onSignup = vi.fn();
+    render(<Login onLogin={vi.fn()} onSignup={onSignup} notice="" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Create an account' }));
+    expect(onSignup).toHaveBeenCalledOnce();
+  });
+
   it('shows a notice, such as an expired session', () => {
     render(<Login onLogin={vi.fn()} notice="Your session expired. Sign in again." />);
     expect(screen.getByRole('alert')).toHaveTextContent('Your session expired. Sign in again.');

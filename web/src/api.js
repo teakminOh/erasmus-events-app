@@ -11,6 +11,7 @@ export async function request(path, { token, method = 'GET', data, signal } = {}
     const details = await response.json().catch(() => ({}));
     const error = new Error(details.message || `Request failed (HTTP ${response.status}).`);
     error.status = response.status;
+    error.code = details.code;
     throw error;
   }
   return response.json();
