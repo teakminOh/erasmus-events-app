@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import CheckEmail from './CheckEmail.jsx';
+import { Logo } from './Icon.jsx';
 import Home from './Home.jsx';
 import Login from './Login.jsx';
 import Signup from './Signup.jsx';
@@ -56,7 +57,8 @@ export default function App() {
     page = <Login notice={notice} onSignup={() => { setNotice(''); setScreen({ name: 'signup' }); }} onResent={checkEmail}
       onLogin={value => {sessionStorage.setItem('events-token', value); setToken(value); setNotice('');}} />;
   }
-  return <><header><span>Erasmus Events</span>{token && <button className="signout" onClick={() => logout()}>Sign out</button>}</header>
+  return <><header><span className="brand"><Logo />Erasmus Events</span>
+    {token && <button className="signout" onClick={() => logout()}>Sign out</button>}</header>
     {page}
   </>;
 }

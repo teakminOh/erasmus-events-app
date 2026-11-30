@@ -25,25 +25,31 @@ export default function FilterBar({ filters, categories, busy, onApply, onClear 
   }
 
   return <form role="search" aria-label="Search and filter events" className="filters" onSubmit={submit}>
-    <label className="wide">Search<input name="q" type="search" maxLength={100} defaultValue={filters.q}
-      placeholder="Title or description" /></label>
-    <label>Place<input name="place" maxLength={100} defaultValue={filters.place} /></label>
-    <label>From<input name="from" type="date" defaultValue={filters.from}
-      aria-invalid={dateError ? 'true' : undefined} aria-describedby={dateError ? 'filter-date-error' : undefined} /></label>
-    <label>To<input name="to" type="date" defaultValue={filters.to}
-      aria-invalid={dateError ? 'true' : undefined} aria-describedby={dateError ? 'filter-date-error' : undefined} /></label>
-    {categories.length > 0 && <fieldset className="wide">
-      <legend>Categories</legend>
-      <div className="chips">{categories.map(category => <label key={category.id} className="check">
-        <input type="checkbox" name="category" value={category.id}
-          defaultChecked={filters.categories.includes(category.id)} />{category.name}
-      </label>)}</div>
-    </fieldset>}
-    <label className="check wide"><input type="checkbox" name="free" defaultChecked={filters.free} />Free events only</label>
-    {dateError && <p id="filter-date-error" role="alert" className="wide">{dateError}</p>}
-    <div className="actions wide">
+    <div className="filter-search">
+      <label>Search<input name="q" type="search" maxLength={100} defaultValue={filters.q}
+        placeholder="Title or description" /></label>
       <button disabled={busy}>Show events</button>
-      {hasFilters(filters) && <button type="button" className="text-button" onClick={onClear}>Clear filters</button>}
     </div>
+    <div className="filter-fields">
+      <label>Place<input name="place" maxLength={100} defaultValue={filters.place} placeholder="Any place" /></label>
+      <label>From<input name="from" type="date" defaultValue={filters.from}
+        aria-invalid={dateError ? 'true' : undefined} aria-describedby={dateError ? 'filter-date-error' : undefined} /></label>
+      <label>To<input name="to" type="date" defaultValue={filters.to}
+        aria-invalid={dateError ? 'true' : undefined} aria-describedby={dateError ? 'filter-date-error' : undefined} /></label>
+    </div>
+    <div className="filter-chips">
+      {categories.length > 0 && <fieldset>
+        <legend>Categories</legend>
+        <div className="chips">{categories.map(category => <label key={category.id} className="check">
+          <input type="checkbox" name="category" value={category.id}
+            defaultChecked={filters.categories.includes(category.id)} />{category.name}
+        </label>)}</div>
+      </fieldset>}
+      <label className="check free"><input type="checkbox" name="free" defaultChecked={filters.free} />Free events only</label>
+    </div>
+    {dateError && <p id="filter-date-error" role="alert">{dateError}</p>}
+    {hasFilters(filters) && <div className="actions">
+      <button type="button" className="text-button" onClick={onClear}>Clear filters</button>
+    </div>}
   </form>;
 }

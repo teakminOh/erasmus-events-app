@@ -68,7 +68,7 @@ export default function EventForm({ event, categories, busy, error, onSubmit, on
     onSubmit(data);
   }
 
-  return <main className="login"><section>
+  return <main className="login form-wide"><section>
     <h1>{creating ? 'New event' : 'Edit event'}</h1>
     <form onSubmit={submit} noValidate>
       <Field name="title" label="Title" error={errors.title}>
@@ -77,18 +77,22 @@ export default function EventForm({ event, categories, busy, error, onSubmit, on
       <Field name="description" label="Description (optional)">
         <textarea rows={4} maxLength={2000} defaultValue={event?.description} />
       </Field>
-      <Field name="startsAt" label="Starts" error={errors.startsAt}>
-        <input type="datetime-local" defaultValue={toLocalInput(event?.startsAt)} />
-      </Field>
-      <Field name="endsAt" label="Ends" error={errors.endsAt}>
-        <input type="datetime-local" defaultValue={toLocalInput(event?.endsAt)} />
-      </Field>
-      <Field name="placeName" label="Place" error={errors.placeName}>
-        <input maxLength={120} defaultValue={event?.place.name} />
-      </Field>
-      <Field name="placeAddress" label="Address (optional)">
-        <input maxLength={200} defaultValue={event?.place.address} />
-      </Field>
+      <div className="pair">
+        <Field name="startsAt" label="Starts" error={errors.startsAt}>
+          <input type="datetime-local" defaultValue={toLocalInput(event?.startsAt)} />
+        </Field>
+        <Field name="endsAt" label="Ends" error={errors.endsAt}>
+          <input type="datetime-local" defaultValue={toLocalInput(event?.endsAt)} />
+        </Field>
+      </div>
+      <div className="pair">
+        <Field name="placeName" label="Place" error={errors.placeName}>
+          <input maxLength={120} defaultValue={event?.place.name} />
+        </Field>
+        <Field name="placeAddress" label="Address (optional)">
+          <input maxLength={200} defaultValue={event?.place.address} />
+        </Field>
+      </div>
       <Field name="categoryId" label="Category" error={errors.categoryId}>
         <select defaultValue={event?.category.id ?? ''}>
           <option value="">Choose a category</option>
