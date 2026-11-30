@@ -14,5 +14,6 @@ export async function request(path, { token, method = 'GET', data, signal } = {}
     error.code = details.code;
     throw error;
   }
-  return response.json();
+  // 204 No Content (for example a moderator's decision) has no body to read.
+  return response.status === 204 ? null : response.json();
 }

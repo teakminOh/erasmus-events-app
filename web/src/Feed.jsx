@@ -15,7 +15,7 @@ function removeEventFromUrl() {
   history.replaceState(null, '', location.pathname + (search ? '?' + search : ''));
 }
 
-export default function Feed({ token, user, onExpire, onEditStay }) {
+export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrganiser, onReview }) {
   const [items, setItems] = useState([]);
   const [next, setNext] = useState(null);
   const [detail, setDetail] = useState(null);
@@ -151,7 +151,9 @@ export default function Feed({ token, user, onExpire, onEditStay }) {
   return <main><div className="title-row"><h1>Upcoming events</h1>
     <div className="actions">
       {user?.role === 'ORGANISER' && <button type="button" onClick={() => openForm('create')}>New event</button>}
+      {onReview && <button type="button" onClick={onReview}>Organiser requests</button>}
       {onEditStay && <button type="button" className="text-button" onClick={onEditStay}>Edit my stay</button>}
+      {onBecomeOrganiser && <button type="button" className="text-button" onClick={onBecomeOrganiser}>Become an organiser</button>}
     </div></div>
     <FilterBar key={toSearch(filters)} filters={filters} categories={categories} busy={busy}
       onApply={applyFilters} onClear={() => applyFilters(NO_FILTERS)} />

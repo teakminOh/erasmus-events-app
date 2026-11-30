@@ -54,3 +54,8 @@ textarea, select { font: inherit; border-radius: .45rem; border: 1px solid #879b
 .manage p { margin: 0; flex-basis: 100%; }
 button.danger { background: #943f27; }
 .field .hint { margin: 0; }
+.requests { list-style: none; padding: 0; display: grid; gap: 1rem; }
+.request { display: grid; gap: 1rem; background: #fff; border: 1px solid #ccd4c9; border-radius: .45rem; padding: 1.2rem; }
+.request > div:first-child { display: grid; gap: .2rem; }
+.review { display: grid; gap: .8rem; }
+.review img { max-width: 100%; max-height: 28rem; object-fit: contain; border: 1px solid #ccd4c9; border-radius: .3rem; }
