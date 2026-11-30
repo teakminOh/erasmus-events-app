@@ -68,6 +68,40 @@ describe('EventForm', () => {
     });
   });
 
+  it('sends only what changed when editing, so a description edit does not report a new time or place', async () => {
+    // Seeded events have seconds; the date inputs keep whole minutes. Resending them would email subscribers.
+    const event = { title: 'Party', description: 'Fun', startsAt: '2099-12-10T20:00:30.123Z', endsAt: '2099-12-10T23:00:30.123Z',
+      place: { name: 'Bar', address: '' }, category: { id: 'c2' }, price: 3, ticketLink: null };
+    const onSubmit = vi.fn();
+    render(<EventForm event={event} categories={categories} busy={false} error="" onSubmit={onSubmit} onCancel={vi.fn()} />);
+
+    await userEvent.type(screen.getByLabelText('Description (optional)'), ' and games');
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    const sent = onSubmit.mock.calls[0][0];
+    expect(sent.description).toBe('Fun and games');
+    expect(sent).not.toHaveProperty('startsAt');
+    expect(sent).not.toHaveProperty('endsAt');
+    expect(sent).not.toHaveProperty('place');
+  });
+
+  it('sends a changed end time and place when editing', async () => {
+    const event = { title: 'Party', description: '', startsAt: '2099-12-10T20:00:30Z', endsAt: '2099-12-10T23:00:30Z',
+      place: { name: 'Bar', address: '' }, category: { id: 'c2' }, price: 0, ticketLink: null };
+    const onSubmit = vi.fn();
+    render(<EventForm event={event} categories={categories} busy={false} error="" onSubmit={onSubmit} onCancel={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText('Ends'), { target: { value: '2099-12-11T01:00' } });
+    await userEvent.clear(screen.getByLabelText('Place'));
+    await userEvent.type(screen.getByLabelText('Place'), 'Ribeira');
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    const sent = onSubmit.mock.calls[0][0];
+    expect(sent).not.toHaveProperty('startsAt');
+    expect(sent.endsAt).toBe(new Date('2099-12-11T01:00').toISOString());
+    expect(sent.place).toEqual({ name: 'Ribeira', address: '' });
+  });
+
   it('starts from the event when editing and shows API errors', () => {
     const event = { title: 'Party', description: 'Fun', startsAt: '2099-12-10T20:00:00Z', endsAt: '2099-12-10T23:00:00Z',
       place: { name: 'Bar', address: 'Street 1' }, category: { id: 'c2' }, price: 3, ticketLink: null };

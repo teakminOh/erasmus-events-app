@@ -51,16 +51,21 @@ export default function EventForm({ event, categories, busy, error, onSubmit, on
       e.currentTarget.elements.namedItem(Object.keys(found)[0])?.focus();
       return;
     }
-    onSubmit({
+    const data = {
       title: values.title,
       description: values.description,
-      startsAt: new Date(values.startsAt).toISOString(),
-      endsAt: new Date(values.endsAt).toISOString(),
-      place: { name: values.placeName, address: values.placeAddress },
       categoryId: values.categoryId,
       price: Number(values.price),
       ticketLink: values.ticketLink || null
-    });
+    };
+    // When editing, send time and place only if they changed. The inputs keep whole minutes, so resending an
+    // unchanged time with seconds would look like a change and email every subscriber (#41, #45).
+    if (creating || values.startsAt !== toLocalInput(event.startsAt)) data.startsAt = new Date(values.startsAt).toISOString();
+    if (creating || values.endsAt !== toLocalInput(event.endsAt)) data.endsAt = new Date(values.endsAt).toISOString();
+    if (creating || values.placeName !== event.place.name || values.placeAddress !== (event.place.address ?? '')) {
+      data.place = { name: values.placeName, address: values.placeAddress };
+    }
+    onSubmit(data);
   }
 
   return <main className="login"><section>
