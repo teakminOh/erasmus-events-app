@@ -61,6 +61,23 @@ describe('EventDetail', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('You are already subscribed to this event');
   });
 
+  it('says clearly when the event has been cancelled', () => {
+    show({ status: 'CANCELLED', changedAt: '2026-12-01T10:00:00Z' });
+    expect(screen.getByText('This event has been cancelled.')).toBeInTheDocument();
+    expect(screen.queryByText(/time or place changed/i)).not.toBeInTheDocument();
+  });
+
+  it('says when the time or place changed', () => {
+    show({ changedAt: '2026-12-01T10:00:00Z' });
+    expect(screen.getByText('The time or place changed')).toBeInTheDocument();
+    expect(screen.getByText(/The details below are up to date/)).toBeInTheDocument();
+  });
+
+  it('shows no notice for an unchanged event', () => {
+    show({ changedAt: null });
+    expect(screen.queryByText(/cancelled|changed/)).not.toBeInTheDocument();
+  });
+
   it('goes back to the list', async () => {
     const { onBack } = show();
     await userEvent.click(screen.getByRole('button', { name: '← All events' }));

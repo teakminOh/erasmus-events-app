@@ -101,7 +101,8 @@ public class EventService {
 				changes.ticketLink() != null ? changes.ticketLink() : event.ticketLink());
 		validate(details);
 		Event updated = event.withDetails(details.categoryId(), details.place(), details.title().trim(),
-				description(details), details.startsAt(), details.endsAt(), details.price(), details.ticketLink());
+				description(details), details.startsAt(), details.endsAt(), details.price(), details.ticketLink(),
+				clock.instant());
 		events.save(updated);
 		return view(updated, user);
 	}

@@ -42,15 +42,17 @@ Deno.test("event changes commit with their jobs; deliveries retry, deduplicate a
     const provider = async (id: string, email: string, _subject: string, text: string) => {
       assert.equal(email, "acceptance.student@uni-demo.pt");
       assert.match(text, /New venue/);
+      assert.ok(text.includes(`Details: https://events.example/?event=${event}`), "the email links to the event page");
       delivered.add(id);
       calls++;
       if (calls === 1) throw new Error("lost response");
     };
-    const first = await Promise.all([drain(notifier, provider), drain(notifier, provider)]);
+    const site = "https://events.example";
+    const first = await Promise.all([drain(notifier, provider, 25, undefined, site), drain(notifier, provider, 25, undefined, site)]);
     assert.equal(first.reduce((n, run) => n + run.retried, 0), 1);
     assert.equal(calls, 1);
     await db`update core.outbox set next_attempt_at = now() where status = 'PENDING'`;
-    assert.equal((await drain(notifier, provider)).sent, 1);
+    assert.equal((await drain(notifier, provider, 25, undefined, site)).sent, 1);
     assert.equal(delivered.size, 1);
     assert.equal(calls, 2);
 

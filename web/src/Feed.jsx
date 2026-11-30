@@ -6,6 +6,14 @@ import { fromSearch, hasFilters, NO_FILTERS, toApiQuery, toSearch } from './filt
 import { date, withEnded } from './format.js';
 import { groupByCategory } from './groups.js';
 
+// Removes ?event=<id> from the address bar and keeps the filters.
+function removeEventFromUrl() {
+  const params = new URLSearchParams(location.search);
+  params.delete('event');
+  const search = params.toString();
+  history.replaceState(null, '', location.pathname + (search ? '?' + search : ''));
+}
+
 export default function Feed({ token, onExpire, onEditStay }) {
   const [items, setItems] = useState([]);
   const [next, setNext] = useState(null);
@@ -15,6 +23,8 @@ export default function Feed({ token, onExpire, onEditStay }) {
   const [error, setError] = useState('');
   const [filters, setFilters] = useState(() => fromSearch(location.search));
   const [categories, setCategories] = useState([]);
+  // An event opened from a link, such as the one in the change email: ?event=<id> (#45).
+  const [linkedEvent] = useState(() => new URLSearchParams(location.search).get('event'));
   const active = useRef(null);
   const query = toApiQuery(filters);
 
@@ -69,6 +79,21 @@ export default function Feed({ token, onExpire, onEditStay }) {
       .then(list => { if (current) setCategories(list.filter(category => category.approved)); }, () => {});
     return () => { current = false; };
   }, [token]);
+
+  const showLinkedEvent = useEffectEvent((result, err) => {
+    if (err?.status === 401) return onExpire();
+    // The link has done its job: remove it, so a reload or "All events" shows the feed.
+    removeEventFromUrl();
+    if (result) setDetail(withEnded(result));
+    else setError(err.status === 404 ? 'This event is no longer available.' : err.message);
+  });
+  useEffect(() => {
+    if (!linkedEvent) return undefined;
+    let current = true;
+    request('/events/' + encodeURIComponent(linkedEvent), { token })
+      .then(result => { if (current) showLinkedEvent(result); }, err => { if (current) showLinkedEvent(null, err); });
+    return () => { current = false; };
+  }, [token, linkedEvent]);
 
   function applyFilters(nextFilters) {
     // The URL keeps the filters, so a reload or a shared link shows the same results.

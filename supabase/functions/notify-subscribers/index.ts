@@ -6,6 +6,9 @@ const secret = Deno.env.get("NOTIFIER_SECRET");
 const key = Deno.env.get("RESEND_API_KEY");
 const from = Deno.env.get("NOTIFICATION_EMAIL_FROM");
 const databaseUrl = Deno.env.get("NOTIFIER_DATABASE_URL");
+// Optional: the student website, so emails link to the changed event (#45). Only a plain https origin is used.
+const origin = Deno.env.get("STUDENT_WEB_ORIGIN") ?? "";
+const site = /^https:\/\/[a-zA-Z0-9.-]+$/.test(origin) ? origin : "";
 const sql = databaseUrl ? postgres(databaseUrl, { max: 1, prepare: false, ssl: "require", connect_timeout: 5 }) : null;
 const bytes = new TextEncoder();
 
@@ -34,7 +37,7 @@ Deno.serve(async (request) => {
       });
       await response.body?.cancel();
       if (!response.ok) throw new Error("Delivery unsuccessful");
-    }, 25, counts);
+    }, 25, counts, site);
     console.log(summary("ok"));
     return Response.json({ runId, ...counts });
   } catch {

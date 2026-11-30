@@ -32,7 +32,11 @@ class PostgresEvents implements EventStore {
 			rs.getObject("category_id", UUID.class), new Place(rs.getString("place_name"), rs.getString("place_address")),
 			rs.getString("title"), rs.getString("description"), rs.getTimestamp("starts_at").toInstant(),
 			rs.getTimestamp("ends_at").toInstant(), rs.getBigDecimal("price"), rs.getString("ticket_link"),
-			EventStatus.valueOf(rs.getString("status")));
+			EventStatus.valueOf(rs.getString("status")), instantOrNull(rs.getTimestamp("changed_at")));
+
+	private static Instant instantOrNull(Timestamp timestamp) {
+		return timestamp == null ? null : timestamp.toInstant();
+	}
 
 	@Override
 	public Optional<Event> findById(UUID id) {
@@ -103,13 +107,14 @@ class PostgresEvents implements EventStore {
 	public void save(Event event) {
 		jdbc.sql("""
 				insert into core.events (id, organiser_id, category_id, place_name, place_address, title, description,
-					starts_at, ends_at, price, ticket_link, status) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+					starts_at, ends_at, price, ticket_link, status, changed_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 				on conflict (id) do update set category_id = excluded.category_id, place_name = excluded.place_name,
 					place_address = excluded.place_address, title = excluded.title, description = excluded.description,
 					starts_at = excluded.starts_at, ends_at = excluded.ends_at, price = excluded.price,
-					ticket_link = excluded.ticket_link, status = excluded.status
+					ticket_link = excluded.ticket_link, status = excluded.status, changed_at = excluded.changed_at
 				""").params(event.id(), event.organiserId(), event.categoryId(), event.place().name(),
 						event.place().address(), event.title(), event.description(), Timestamp.from(event.startsAt()),
-						Timestamp.from(event.endsAt()), event.price(), event.ticketLink(), event.status().name()).update();
+						Timestamp.from(event.endsAt()), event.price(), event.ticketLink(), event.status().name(),
+						event.changedAt() == null ? null : Timestamp.from(event.changedAt())).update();
 	}
 }

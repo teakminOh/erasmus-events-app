@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { request } from './api.js';
 import Feed from './Feed.jsx';
 
@@ -24,6 +24,7 @@ function apiError(status, message) {
 
 describe('Feed', () => {
   beforeEach(() => { request.mockReset(); });
+  afterEach(() => { history.replaceState(null, '', '/'); });
 
   it('lists upcoming events with their going count', async () => {
     feed({ items: [party], nextCursor: null });
@@ -69,6 +70,52 @@ describe('Feed', () => {
     render(<Feed token="jwt" onExpire={vi.fn()} />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Service unavailable');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('opens the event from a link such as the change email, and going back returns to the list (#45)', async () => {
+    history.replaceState(null, '', '/?event=e1');
+    const moved = { ...party, changedAt: '2026-12-01T10:00:00Z', place: { name: 'University Sports Hall', address: '' } };
+    request.mockImplementation(async path => {
+      if (path === '/categories') return [];
+      if (path === '/events/e1') return moved;
+      return { items: [party], nextCursor: null };
+    });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome Party' })).toBeInTheDocument();
+    expect(screen.getByText('The time or place changed')).toBeInTheDocument();
+    expect(screen.getByText(/University Sports Hall/)).toBeInTheDocument();
+    expect(location.search).toBe('');
+
+    await userEvent.click(screen.getByRole('button', { name: '← All events' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Upcoming events' })).toBeInTheDocument();
+  });
+
+  it('keeps the filters when it removes the event link', async () => {
+    history.replaceState(null, '', '/?q=party&event=e1');
+    request.mockImplementation(async path => {
+      if (path === '/categories') return [];
+      if (path === '/events/e1') return party;
+      return { items: [party], nextCursor: null };
+    });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+
+    await screen.findByRole('heading', { level: 1, name: 'Welcome Party' });
+    expect(location.search).toBe('?q=party');
+  });
+
+  it('explains when a linked event no longer exists', async () => {
+    history.replaceState(null, '', '/?event=gone');
+    request.mockImplementation(async path => {
+      if (path === '/categories') return [];
+      if (path === '/events/gone') throw apiError(404, 'Event not found');
+      return { items: [party], nextCursor: null };
+    });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This event is no longer available.');
+    expect(await screen.findByRole('button', { name: /Welcome Party/ })).toBeInTheDocument();
+    expect(location.search).toBe('');
   });
 
   it('opens an event, joins it and then leaves it again', async () => {

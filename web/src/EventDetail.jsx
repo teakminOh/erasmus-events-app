@@ -6,6 +6,11 @@ export default function EventDetail({ event, busy, error, onBack, onToggle }) {
   const closed = event.status !== 'PUBLISHED' || event.ended;
   return <main>
     <button className="link" disabled={busy} onClick={onBack}>← All events</button>
+    {event.status === 'CANCELLED'
+      ? <p className="banner cancelled"><strong>This event has been cancelled.</strong></p>
+      : event.changedAt && <p className="banner">
+        <strong>The time or place changed</strong> on {date.format(new Date(event.changedAt))}. The details below are up to date.
+      </p>}
     <div className="category">{event.category.name}</div><h1>{event.title}</h1>
     <p>{event.description}</p>
     <dl><dt>When</dt><dd>{date.format(new Date(event.startsAt))} – {date.format(new Date(event.endsAt))}</dd>

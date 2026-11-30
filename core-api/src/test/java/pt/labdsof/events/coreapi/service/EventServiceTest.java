@@ -136,6 +136,29 @@ class EventServiceTest {
 	}
 
 	@Test
+	void changingTheTimeOrPlaceRecordsWhenItChanged() {
+		UUID id = service.create(organiser, details("Party", inDays(3), "0")).event().id();
+		assertThat(service.get(student, id).event().changedAt()).isNull();
+
+		Place hall = new Place("University Sports Hall", "Building C");
+		Event moved = service.update(organiser, id, new EventDetails(null, null, null, null, hall, null, null, null)).event();
+
+		assertThat(moved.changedAt()).isEqualTo(NOW);
+		assertThat(service.get(student, id).event().changedAt()).isEqualTo(NOW);
+	}
+
+	@Test
+	void aTitleOrPriceChangeIsNotATimeOrPlaceChange() {
+		UUID id = service.create(organiser, details("Party", inDays(3), "0")).event().id();
+
+		Event renamed = service
+			.update(organiser, id, new EventDetails("Big Party", "New text", null, null, null, null, BigDecimal.ONE, null))
+			.event();
+
+		assertThat(renamed.changedAt()).isNull();
+	}
+
+	@Test
 	void aCancelledEventCannotBeChangedOrCancelledAgain() {
 		UUID id = service.create(organiser, details("Party", inDays(3), "0")).event().id();
 

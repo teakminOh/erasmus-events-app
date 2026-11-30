@@ -8,14 +8,15 @@ type Job = {
   type: string;
   attempts: number;
   email: string | null;
-  payload: { v: number; title: string; startsAt?: string; endsAt?: string; place?: string };
+  payload: { v: number; eventId?: string; title: string; startsAt?: string; endsAt?: string; place?: string };
 };
 
 export function emptyCounts() {
   return { processed: 0, sent: 0, retried: 0, failed: 0, skipped: 0 };
 }
 
-export async function drain(sql: Database, deliver: Delivery, limit = 25, counts = emptyCounts()) {
+// `site` is the student website (https origin); when set, each email links to the event page (#45).
+export async function drain(sql: Database, deliver: Delivery, limit = 25, counts = emptyCounts(), site = "") {
   // A crashed final attempt or a retry beyond Resend's 24-hour deduplication window needs review.
   const abandoned = await sql`
     update core.outbox set status = 'FAILED', processed_at = now()
@@ -54,6 +55,7 @@ export async function drain(sql: Database, deliver: Delivery, limit = 25, counts
         const lines = [cancelled ? `${job.payload.title} was cancelled.` : `${job.payload.title} changed.`];
         if (job.payload.startsAt) lines.push(`New time: ${job.payload.startsAt} to ${job.payload.endsAt}`);
         if (job.payload.place) lines.push(`New place: ${job.payload.place}`);
+        if (site && job.payload.eventId) lines.push(`Details: ${site}/?event=${encodeURIComponent(job.payload.eventId)}`);
         await deliver(job.id, job.email, subject, lines.join("\n"));
         status = "SENT";
       } catch {
