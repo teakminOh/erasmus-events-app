@@ -20,6 +20,7 @@ export default function OrganiserRequest({ token, onBack, onExpire }) {
   const [fileError, setFileError] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [resending, setResending] = useState(false); // a new photo for a request no moderator has opened yet
 
   const loaded = useEffectEvent((result, err) => {
     if (result) setRequests(result);
@@ -48,6 +49,7 @@ export default function OrganiserRequest({ token, onBack, onExpire }) {
         data: { organisationName: fields.get('organisationName').trim() } });
       await uploadCard(created.uploadUrl, file);
       setRequests(await request('/verification-requests/mine', { token }));
+      setResending(false);
     } catch (err) {
       if (err.status === 401) onExpire();
       else setError(err.message);
@@ -63,7 +65,9 @@ export default function OrganiserRequest({ token, onBack, onExpire }) {
   } else if (latest?.status === 'REJECTED') {
     status = <p className="banner cancelled"><strong>Your last request was not approved:</strong> {latest.rejectionReason}</p>;
   }
-  const canApply = requests && (!latest || latest.status === 'REJECTED');
+  // Until a moderator opens it, a pending request can get a new photo, for example after a failed upload.
+  const canResend = latest?.status === 'PENDING' && !latest.reviewerId;
+  const canApply = requests && (!latest || latest.status === 'REJECTED' || (canResend && resending));
 
   return <main className="login"><section>
     <button className="link" onClick={onBack}>← All events</button>
@@ -71,9 +75,12 @@ export default function OrganiserRequest({ token, onBack, onExpire }) {
     <p>Verified organisers can publish events. A moderator checks your ID card first, so students know who is behind each event.</p>
     {!requests && !error && <p role="status">Loading…</p>}
     {status}
+    {canResend && !resending && <button type="button" className="text-button" onClick={() => setResending(true)}>
+      Send a different photo</button>}
     {canApply && <form onSubmit={submit}>
       <label>Association or programme (optional)
-        <input name="organisationName" maxLength={160} aria-describedby="organisation-hint" />
+        <input name="organisationName" maxLength={160} aria-describedby="organisation-hint"
+          defaultValue={canResend ? latest.organisationName ?? '' : ''} />
       </label>
       <p id="organisation-hint" className="hint">For example Erasmus Student Network. Leave empty to publish as yourself.</p>
       <label>Photo of your ID card
