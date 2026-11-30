@@ -1,6 +1,7 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { request } from './api.js';
 import EventDetail from './EventDetail.jsx';
+import EventForm from './EventForm.jsx';
 import FilterBar from './FilterBar.jsx';
 import { fromSearch, hasFilters, NO_FILTERS, toApiQuery, toSearch } from './filters.js';
 import { date, withEnded } from './format.js';
@@ -14,10 +15,11 @@ function removeEventFromUrl() {
   history.replaceState(null, '', location.pathname + (search ? '?' + search : ''));
 }
 
-export default function Feed({ token, onExpire, onEditStay }) {
+export default function Feed({ token, user, onExpire, onEditStay }) {
   const [items, setItems] = useState([]);
   const [next, setNext] = useState(null);
   const [detail, setDetail] = useState(null);
+  const [form, setForm] = useState(null); // 'create' or 'edit' (organisers only)
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState('');
@@ -119,12 +121,38 @@ export default function Feed({ token, onExpire, onEditStay }) {
     });
   }
 
+  // ---------- organiser actions (F3, #25) ----------
+  function openForm(mode) {
+    setError('');
+    setForm(mode);
+  }
+  function saveEvent(data) {
+    run(async api => {
+      const saved = form === 'create'
+        ? await api('/events', { method: 'POST', data })
+        : await api('/events/' + detail.id, { method: 'PATCH', data });
+      update(saved);
+      setForm(null);
+    });
+  }
+  function cancelEvent() {
+    run(async api => update(await api('/events/' + detail.id + '/cancel', { method: 'POST' })));
+  }
+
+  if (form) {
+    return <EventForm event={form === 'edit' ? detail : null} categories={categories} busy={busy} error={error}
+      onSubmit={saveEvent} onCancel={() => { setError(''); setForm(null); }} />;
+  }
   if (detail) {
     return <EventDetail event={detail} busy={busy} error={error} onToggle={toggle}
+      canManage={user?.id === detail.organiserId} onEdit={() => openForm('edit')} onCancelEvent={cancelEvent}
       onBack={() => {setDetail(null); load(null);}} />;
   }
   return <main><div className="title-row"><h1>Upcoming events</h1>
-    {onEditStay && <button type="button" className="text-button" onClick={onEditStay}>Edit my stay</button>}</div>
+    <div className="actions">
+      {user?.role === 'ORGANISER' && <button type="button" onClick={() => openForm('create')}>New event</button>}
+      {onEditStay && <button type="button" className="text-button" onClick={onEditStay}>Edit my stay</button>}
+    </div></div>
     <FilterBar key={toSearch(filters)} filters={filters} categories={categories} busy={busy}
       onApply={applyFilters} onClear={() => applyFilters(NO_FILTERS)} />
     {error && <p role="alert">{error}</p>}{failed && !busy && <button onClick={() => load(null)}>Try again</button>}

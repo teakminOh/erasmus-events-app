@@ -31,5 +31,5 @@ export default function Home({ token, onExpire }) {
       onSaved={saved => { setProfile(saved); setEditing(false); }}
       onCancel={needsDates ? undefined : () => setEditing(false)} />;
   }
-  return <Feed token={token} onExpire={onExpire} onEditStay={student ? () => setEditing(true) : undefined} />;
+  return <Feed token={token} user={profile} onExpire={onExpire} onEditStay={student ? () => setEditing(true) : undefined} />;
 }

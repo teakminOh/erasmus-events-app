@@ -83,13 +83,13 @@ class EventController {
 
 	record EventResponse(UUID id, String title, String description, Instant startsAt, Instant endsAt, Place place,
 			CategoryRef category, BigDecimal price, String ticketLink, String status, UUID organiserId,
-			int goingCount, boolean subscribed, Instant changedAt) {
+			int goingCount, boolean subscribed, Instant changedAt, String organisationName) {
 
 		static EventResponse of(EventView view) {
 			Event e = view.event();
 			return new EventResponse(e.id(), e.title(), e.description(), e.startsAt(), e.endsAt(), e.place(),
 					new CategoryRef(e.categoryId(), view.categoryName()), e.price(), e.ticketLink(), e.status().name(),
-					e.organiserId(), view.goingCount(), view.subscribed(), e.changedAt());
+					e.organiserId(), view.goingCount(), view.subscribed(), e.changedAt(), view.organisationName());
 		}
 
 	}

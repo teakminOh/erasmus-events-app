@@ -16,12 +16,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
 import pt.labdsof.events.coreapi.common.ApiException;
+import pt.labdsof.events.coreapi.domain.AccountStatus;
 import pt.labdsof.events.coreapi.domain.Category;
 import pt.labdsof.events.coreapi.domain.CurrentUser;
 import pt.labdsof.events.coreapi.domain.Event;
 import pt.labdsof.events.coreapi.domain.EventStatus;
 import pt.labdsof.events.coreapi.domain.Place;
 import pt.labdsof.events.coreapi.domain.Role;
+import pt.labdsof.events.coreapi.domain.User;
 import pt.labdsof.events.coreapi.service.EventService.EventDetails;
 import pt.labdsof.events.coreapi.domain.EventView;
 import pt.labdsof.events.coreapi.domain.FeedFilter;
@@ -49,8 +51,32 @@ class EventServiceTest {
 		events = new InMemoryStores.Events(categories, subscriptions);
 		categories.save(new Category(parties, "Parties", true));
 		categories.save(new Category(suggested, "Board games", false));
-		service = new EventService(events, categories, subscriptions,
-				Clock.fixed(NOW, ZoneOffset.UTC));
+		users = new InMemoryStores.Users(categories);
+		service = new EventService(events, categories, subscriptions, users, Clock.fixed(NOW, ZoneOffset.UTC));
+	}
+
+	private InMemoryStores.Users users;
+
+	// ---------- organisation name (rule 4) ----------
+
+	@Test
+	void theOrganisersAssociationIsShownOnTheirEventsInTheFeedAndOnTheEventPage() {
+		users.save(new User(organiser.id(), "Ana", "ana@isep.ipp.pt", "hash", Role.ORGANISER,
+				"Erasmus Student Network", AccountStatus.ACTIVE, null, null));
+		UUID id = service.create(organiser, details("Welcome Party", inDays(3), "0")).event().id();
+
+		assertThat(service.get(student, id).organisationName()).isEqualTo("Erasmus Student Network");
+		assertThat(service.feed(student, FeedFilter.NONE, null, 20).items())
+			.extracting(EventView::organisationName).containsExactly("Erasmus Student Network");
+	}
+
+	@Test
+	void anOrganiserWithoutAnAssociationPublishesAsThemselves() {
+		users.save(new User(organiser.id(), "Ana", "ana@isep.ipp.pt", "hash", Role.ORGANISER, null,
+				AccountStatus.ACTIVE, null, null));
+		UUID id = service.create(organiser, details("Board game night", inDays(3), "0")).event().id();
+
+		assertThat(service.get(student, id).organisationName()).isNull();
 	}
 
 	// ---------- create (rules 2 and 5) ----------
@@ -226,6 +252,14 @@ class EventServiceTest {
 		saved("Ended", NOW.minus(Duration.ofDays(2)), EventStatus.PUBLISHED);
 
 		assertThat(titles(service.feed(student, FeedFilter.NONE, null, 20))).containsExactly("Sooner", "Later");
+	}
+
+	@Test
+	void aPageSizeOutsideOneToAHundredIsRefused() {
+		for (int limit : new int[] { 0, -1, Integer.MIN_VALUE, EventService.MAX_PAGE_SIZE + 1, Integer.MAX_VALUE }) {
+			assertError(() -> service.feed(student, FeedFilter.NONE, null, limit), HttpStatus.BAD_REQUEST, "INVALID_INPUT");
+		}
+		assertThat(service.feed(student, FeedFilter.NONE, null, EventService.MAX_PAGE_SIZE).items()).isEmpty();
 	}
 
 	@Test
