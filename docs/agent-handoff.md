@@ -1,5 +1,33 @@
 # Sprint 2 handoff
 
+## Status · 30 November 2026
+
+`main` is at `c2a68cb` and deployed. CI/CD, the student web client and CodeQL all passed. The Sprint 2 milestone has 47 issues closed and 6 open, and all open ones belong to Tomas (`TK-dev-ptfl`). There are no open PRs.
+
+**Teak's stories are all closed with hosted evidence:**
+- Sign-up (#9).
+- Verification storage and decisions (#20, #21).
+- Hide and undo (#35).
+- Event-change email (#41), including the retry and cancel paths.
+- Background-job evidence (#79) and operations checks (#75).
+
+| Open | Next action |
+|---|---|
+| #19 Organiser verification | API evidence is on #21. The form and moderator queue (#22) shipped in #125. Tomas records the hosted browser journey and closes the story. |
+| #50, #52, #53, #55, #56 Surprise me (AI1) | Work has started on branch `feature/52-rule-based-picks`. Build #52 before #53. Recommendations must leave out `hidden_event_ids` from the profile view (see #35). Show the same screen working while the provider is down. Teak reviews each PR. |
+
+**Hosted setup in place:**
+- Render has `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set.
+- The Edge Function `notify-subscribers` is deployed, and a `pg_cron` job calls it every minute. Its secret is in Vault under `notifier_secret`.
+- Resend uses the test sender, so email reaches only the account owner's ISEP inbox. Sending to other students needs a verified team domain. [Runbook](event-notifications-test.md).
+
+**Before 6 December:**
+- Rehearse the demo.
+- Update the architecture document and the product backlog to match what shipped.
+- Collect the burndown, the retrospective and the next-sprint backlog.
+
+The sections below are historical context.
+
 ## Organiser verification storage (#20)
 
 The migration adds `core.verification_requests` and a private Supabase `id-cards` bucket. Use the request UUID as the object key. A pending request may have an assigned reviewer before the final decision. #21 owns the signed URLs, moderator checks, role change and deletion of the image after a decision.
