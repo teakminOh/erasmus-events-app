@@ -255,6 +255,14 @@ class EventServiceTest {
 	}
 
 	@Test
+	void aPageSizeOutsideOneToAHundredIsRefused() {
+		for (int limit : new int[] { 0, -1, Integer.MIN_VALUE, EventService.MAX_PAGE_SIZE + 1, Integer.MAX_VALUE }) {
+			assertError(() -> service.feed(student, FeedFilter.NONE, null, limit), HttpStatus.BAD_REQUEST, "INVALID_INPUT");
+		}
+		assertThat(service.feed(student, FeedFilter.NONE, null, EventService.MAX_PAGE_SIZE).items()).isEmpty();
+	}
+
+	@Test
 	void theFeedIsPaginatedWithACursor() {
 		saved("A", inDays(1), EventStatus.PUBLISHED);
 		saved("B", inDays(2), EventStatus.PUBLISHED);

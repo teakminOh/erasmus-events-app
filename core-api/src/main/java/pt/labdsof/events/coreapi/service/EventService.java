@@ -34,6 +34,9 @@ import pt.labdsof.events.coreapi.store.UserStore;
 @Service
 public class EventService {
 
+	/** Largest feed page, the same limit as the API's {@code limit} parameter. */
+	public static final int MAX_PAGE_SIZE = 100;
+
 	private final EventStore events;
 	private final CategoryStore categories;
 	private final SubscriptionStore subscriptions;
@@ -64,8 +67,13 @@ public class EventService {
 
 	/** Chronological feed of active events (F4), with filters (F5) and cursor pagination. */
 	public Page feed(CurrentUser user, FeedFilter filter, UUID cursor, int limit) {
+		// The controller already allows only 1..100; checked here too, as every caller relies on it.
+		if (limit < 1 || limit > MAX_PAGE_SIZE) {
+			throw ApiException.invalid("INVALID_INPUT", "The page size must be between 1 and " + MAX_PAGE_SIZE);
+		}
 		Event after = cursor == null ? null : events.findById(cursor)
 				.orElseThrow(() -> ApiException.invalid("INVALID_CURSOR", "Unknown cursor"));
+		// Ask for one extra row to know whether there is a next page.
 		List<EventView> rows = events.feed(user.id(), filter, clock.instant(), after, limit + 1);
 		boolean more = rows.size() > limit;
 		// One lookup per organiser on the page, not per event.
@@ -74,7 +82,7 @@ public class EventService {
 			.map(row -> row.withOrganisationName(organisations.computeIfAbsent(row.event().organiserId(),
 					this::organisationName)))
 			.toList();
-		return new Page(page, more ? rows.get(limit - 1).event().id() : null);
+		return new Page(page, more ? page.get(page.size() - 1).event().id() : null);
 	}
 
 	public EventView get(CurrentUser user, UUID eventId) {
