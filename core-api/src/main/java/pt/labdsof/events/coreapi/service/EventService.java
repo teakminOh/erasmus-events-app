@@ -4,7 +4,9 @@ import java.math.BigDecimal;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -19,9 +21,11 @@ import pt.labdsof.events.coreapi.domain.FeedFilter;
 import pt.labdsof.events.coreapi.domain.EventStatus;
 import pt.labdsof.events.coreapi.domain.Place;
 import pt.labdsof.events.coreapi.domain.Role;
+import pt.labdsof.events.coreapi.domain.User;
 import pt.labdsof.events.coreapi.store.CategoryStore;
 import pt.labdsof.events.coreapi.store.EventStore;
 import pt.labdsof.events.coreapi.store.SubscriptionStore;
+import pt.labdsof.events.coreapi.store.UserStore;
 
 /**
  * Events and subscriptions: feed (F4), filters (F5), create/edit/cancel (F3), subscribe (F6) and the going count
@@ -33,12 +37,15 @@ public class EventService {
 	private final EventStore events;
 	private final CategoryStore categories;
 	private final SubscriptionStore subscriptions;
+	private final UserStore users;
 	private final Clock clock;
 
-	public EventService(EventStore events, CategoryStore categories, SubscriptionStore subscriptions, Clock clock) {
+	public EventService(EventStore events, CategoryStore categories, SubscriptionStore subscriptions, UserStore users,
+			Clock clock) {
 		this.events = events;
 		this.categories = categories;
 		this.subscriptions = subscriptions;
+		this.users = users;
 		this.clock = clock;
 	}
 
@@ -61,7 +68,13 @@ public class EventService {
 				.orElseThrow(() -> ApiException.invalid("INVALID_CURSOR", "Unknown cursor"));
 		List<EventView> rows = events.feed(user.id(), filter, clock.instant(), after, limit + 1);
 		boolean more = rows.size() > limit;
-		return new Page(more ? rows.subList(0, limit) : rows, more ? rows.get(limit - 1).event().id() : null);
+		// One lookup per organiser on the page, not per event.
+		Map<UUID, String> organisations = new HashMap<>();
+		List<EventView> page = (more ? rows.subList(0, limit) : rows).stream()
+			.map(row -> row.withOrganisationName(organisations.computeIfAbsent(row.event().organiserId(),
+					this::organisationName)))
+			.toList();
+		return new Page(page, more ? rows.get(limit - 1).event().id() : null);
 	}
 
 	public EventView get(CurrentUser user, UUID eventId) {
@@ -207,7 +220,12 @@ public class EventService {
 	private EventView view(Event event, CurrentUser user) {
 		String categoryName = categories.findById(event.categoryId()).map(Category::name).orElse(null);
 		return new EventView(event, categoryName, subscriptions.countByEvent(event.id()),
-				subscriptions.exists(event.id(), user.id()));
+				subscriptions.exists(event.id(), user.id()), organisationName(event.organiserId()));
+	}
+
+	/** Rule 4: the association or programme the organiser represents, or null when they publish as themselves. */
+	private String organisationName(UUID organiserId) {
+		return users.findById(organiserId).map(User::organisationName).filter(name -> !name.isBlank()).orElse(null);
 	}
 
 }

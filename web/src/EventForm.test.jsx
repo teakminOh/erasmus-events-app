@@ -1,0 +1,84 @@
+import React from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import EventForm, { toLocalInput, validate } from './EventForm.jsx';
+
+const categories = [{ id: 'c1', name: 'Parties' }, { id: 'c2', name: 'Sports' }];
+const valid = { title: 'Welcome Party', startsAt: '2099-12-10T20:00', endsAt: '2099-12-10T23:00', placeName: 'Bar',
+  categoryId: 'c1', price: '0', ticketLink: '' };
+
+describe('event validation (rule 5)', () => {
+  it('accepts a complete event', () => {
+    expect(validate(valid, true)).toEqual({});
+  });
+
+  it.each([
+    ['a missing title', { title: '' }, 'title'],
+    ['a missing place', { placeName: '' }, 'placeName'],
+    ['no category', { categoryId: '' }, 'categoryId'],
+    ['a negative price', { price: '-1' }, 'price'],
+    ['an end before the start', { endsAt: '2099-12-10T19:00' }, 'endsAt'],
+    ['a start in the past', { startsAt: '2000-01-01T10:00', endsAt: '2000-01-01T12:00' }, 'startsAt'],
+    ['a ticket link that is not https', { ticketLink: 'http://tickets.example' }, 'ticketLink']
+  ])('refuses %s', (_, change, field) => {
+    expect(validate({ ...valid, ...change }, true)).toHaveProperty(field);
+  });
+
+  it('lets an organiser edit an event that already started being planned without moving the start', () => {
+    expect(validate({ ...valid, startsAt: '2000-01-01T10:00', endsAt: '2099-01-01T12:00' }, false)).toEqual({});
+  });
+});
+
+describe('EventForm', () => {
+  it('shows each invalid field and does not submit', async () => {
+    const onSubmit = vi.fn();
+    render(<EventForm categories={categories} busy={false} error="" onSubmit={onSubmit} onCancel={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText('Price in euros'), { target: { value: '-5' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Publish event' }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Title')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Title')).toHaveAccessibleDescription('Enter a title.');
+    expect(screen.getByLabelText('Price in euros')).toHaveAccessibleDescription('0 means free. The price can’t be negative.');
+    expect(screen.getByLabelText('Category')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Title')).toHaveFocus();
+  });
+
+  it('sends a complete event in the API format', async () => {
+    const onSubmit = vi.fn();
+    render(<EventForm categories={categories} busy={false} error="" onSubmit={onSubmit} onCancel={vi.fn()} />);
+
+    await userEvent.type(screen.getByLabelText('Title'), 'Welcome Party');
+    fireEvent.change(screen.getByLabelText('Starts'), { target: { value: '2099-12-10T20:00' } });
+    fireEvent.change(screen.getByLabelText('Ends'), { target: { value: '2099-12-10T23:00' } });
+    await userEvent.type(screen.getByLabelText('Place'), 'Student Union Bar');
+    await userEvent.selectOptions(screen.getByLabelText('Category'), 'Parties');
+    await userEvent.clear(screen.getByLabelText('Price in euros'));
+    await userEvent.type(screen.getByLabelText('Price in euros'), '5.5');
+    await userEvent.type(screen.getByLabelText('Ticket link (optional)'), 'https://tickets.example/party');
+    await userEvent.click(screen.getByRole('button', { name: 'Publish event' }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      title: 'Welcome Party', description: '',
+      startsAt: new Date('2099-12-10T20:00').toISOString(), endsAt: new Date('2099-12-10T23:00').toISOString(),
+      place: { name: 'Student Union Bar', address: '' }, categoryId: 'c1', price: 5.5,
+      ticketLink: 'https://tickets.example/party'
+    });
+  });
+
+  it('starts from the event when editing and shows API errors', () => {
+    const event = { title: 'Party', description: 'Fun', startsAt: '2099-12-10T20:00:00Z', endsAt: '2099-12-10T23:00:00Z',
+      place: { name: 'Bar', address: 'Street 1' }, category: { id: 'c2' }, price: 3, ticketLink: null };
+    render(<EventForm event={event} categories={categories} busy={false} error="The category must be an approved category"
+      onSubmit={vi.fn()} onCancel={vi.fn()} />);
+
+    expect(screen.getByRole('heading', { name: 'Edit event' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Title')).toHaveValue('Party');
+    expect(screen.getByLabelText('Starts')).toHaveValue(toLocalInput('2099-12-10T20:00:00Z'));
+    expect(screen.getByLabelText('Category')).toHaveValue('c2');
+    expect(screen.getByRole('alert')).toHaveTextContent('approved category');
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
+  });
+});

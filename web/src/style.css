@@ -45,3 +45,12 @@ legend { font-weight: 650; margin-bottom: .4rem; }
 .category-section h2 { font-size: 1.5rem; letter-spacing: -.02em; margin: 2rem 0 .8rem; color: #536c30; }
 .banner { background: #fff4dc; border-left: 4px solid #a45813; padding: .7rem 1rem; border-radius: .3rem; }
 .banner.cancelled { background: #fbe9e4; border-left-color: #943f27; }
+.field { display: grid; gap: .4rem; }
+.field-error { margin: 0; color: #943f27; font-size: .95rem; }
+textarea, select { font: inherit; border-radius: .45rem; border: 1px solid #879b92; padding: .7rem; color: inherit; background: #fff; }
+.organiser { font-weight: 650; margin-top: -.4rem; }
+.manage { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid #ccd4c9; }
+.manage h2 { font-size: 1.2rem; margin: 0 0 .8rem; }
+.manage p { margin: 0; flex-basis: 100%; }
+button.danger { background: #943f27; }
+.field .hint { margin: 0; }

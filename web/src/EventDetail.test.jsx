@@ -78,6 +78,36 @@ describe('EventDetail', () => {
     expect(screen.queryByText(/cancelled|changed/)).not.toBeInTheDocument();
   });
 
+  it('shows the organiser’s association and the ticket link', () => {
+    show({ organisationName: 'Erasmus Student Network', ticketLink: 'https://tickets.example/party' });
+    expect(screen.getByText('Organised by Erasmus Student Network')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Buy tickets/ })).toHaveAttribute('href', 'https://tickets.example/party');
+  });
+
+  it('shows edit and cancel only to the event’s organiser', () => {
+    show({}, { canManage: false });
+    expect(screen.queryByRole('button', { name: 'Edit event' })).not.toBeInTheDocument();
+  });
+
+  it('lets the organiser edit, and cancel after confirming', async () => {
+    const onEdit = vi.fn();
+    const onCancelEvent = vi.fn();
+    show({}, { canManage: true, onEdit, onCancelEvent });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit event' }));
+    expect(onEdit).toHaveBeenCalledOnce();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel event' }));
+    expect(onCancelEvent).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, cancel the event' }));
+    expect(onCancelEvent).toHaveBeenCalledOnce();
+  });
+
+  it('offers no changes on a cancelled or ended event', () => {
+    show({ status: 'CANCELLED' }, { canManage: true });
+    expect(screen.queryByRole('button', { name: 'Edit event' })).not.toBeInTheDocument();
+  });
+
   it('goes back to the list', async () => {
     const { onBack } = show();
     await userEvent.click(screen.getByRole('button', { name: '← All events' }));
