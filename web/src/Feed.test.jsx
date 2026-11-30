@@ -13,6 +13,11 @@ const party = {
   price: '0', status: 'PUBLISHED', goingCount: 2, subscribed: false
 };
 
+// Answers the category list and returns the same feed page for every GET /events.
+function feed(page) {
+  request.mockImplementation(async path => path === '/categories' ? [] : page);
+}
+
 function apiError(status, message) {
   return Object.assign(new Error(message), { status });
 }
@@ -21,7 +26,7 @@ describe('Feed', () => {
   beforeEach(() => { request.mockReset(); });
 
   it('lists upcoming events with their going count', async () => {
-    request.mockResolvedValue({ items: [party], nextCursor: null });
+    feed({ items: [party], nextCursor: null });
     render(<Feed token="jwt" onExpire={vi.fn()} />);
 
     expect(await screen.findByRole('button', { name: /Welcome Party/ })).toHaveTextContent('2 going');
@@ -29,7 +34,7 @@ describe('Feed', () => {
   });
 
   it('says when there are no events', async () => {
-    request.mockResolvedValue({ items: [], nextCursor: null });
+    feed({ items: [], nextCursor: null });
     render(<Feed token="jwt" onExpire={vi.fn()} />);
     expect(await screen.findByText('No upcoming events yet.')).toBeInTheDocument();
   });
@@ -50,6 +55,7 @@ describe('Feed', () => {
 
   it('opens an event, joins it and then leaves it again', async () => {
     request.mockImplementation(async (path, options = {}) => {
+      if (path === '/categories') return [];
       if (path === '/events') return { items: [party], nextCursor: null };
       if (path === '/events/e1') return party;
       if (options.method === 'PUT') return { ...party, goingCount: 3, subscribed: true };
@@ -71,6 +77,7 @@ describe('Feed', () => {
     // The student joined in another tab: the page still says "I'm going", but the API answers 409.
     let joinedElsewhere = false;
     request.mockImplementation(async (path, options = {}) => {
+      if (path === '/categories') return [];
       if (path === '/events') return { items: [party], nextCursor: null };
       if (options.method === 'PUT') {
         joinedElsewhere = true;

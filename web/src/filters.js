@@ -1,0 +1,46 @@
+// Feed filters (F5, #34): kept in the page URL so a filtered feed can be reloaded or shared,
+// and translated to the API's GET /events parameters.
+
+export const NO_FILTERS = { categories: [], q: '', place: '', from: '', to: '', free: false };
+
+export function fromSearch(search) {
+  const params = new URLSearchParams(search);
+  return {
+    categories: params.getAll('category'),
+    q: params.get('q') ?? '',
+    place: params.get('place') ?? '',
+    from: params.get('from') ?? '',
+    to: params.get('to') ?? '',
+    free: params.get('free') === '1'
+  };
+}
+
+export function toSearch(filters) {
+  const params = new URLSearchParams();
+  filters.categories.forEach(id => params.append('category', id));
+  if (filters.q) params.set('q', filters.q);
+  if (filters.place) params.set('place', filters.place);
+  if (filters.from) params.set('from', filters.from);
+  if (filters.to) params.set('to', filters.to);
+  if (filters.free) params.set('free', '1');
+  const text = params.toString();
+  return text ? '?' + text : '';
+}
+
+/** Query string for GET /events. Dates are whole local days; "free only" means a maximum price of 0. */
+export function toApiQuery(filters, cursor) {
+  const params = new URLSearchParams();
+  filters.categories.forEach(id => params.append('category', id));
+  if (filters.q) params.set('q', filters.q);
+  if (filters.place) params.set('place', filters.place);
+  if (filters.from) params.set('from', new Date(filters.from + 'T00:00:00').toISOString());
+  if (filters.to) params.set('to', new Date(filters.to + 'T23:59:59.999').toISOString());
+  if (filters.free) params.set('maxPrice', '0');
+  if (cursor) params.set('cursor', cursor);
+  const text = params.toString();
+  return text ? '?' + text : '';
+}
+
+export function hasFilters(filters) {
+  return toSearch(filters) !== '';
+}

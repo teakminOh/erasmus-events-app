@@ -1,0 +1,49 @@
+import React, { useState } from 'react';
+import { hasFilters } from './filters.js';
+
+/** Search box and filters for the feed (F5). Only approved categories are offered (rule 10). */
+export default function FilterBar({ filters, categories, busy, onApply, onClear }) {
+  const [dateError, setDateError] = useState('');
+
+  function submit(event) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const next = {
+      categories: fields.getAll('category'),
+      q: fields.get('q').trim(),
+      place: fields.get('place').trim(),
+      from: fields.get('from'),
+      to: fields.get('to'),
+      free: fields.get('free') === 'on'
+    };
+    if (next.from && next.to && next.to < next.from) {
+      setDateError('The “to” date must be on or after the “from” date.');
+      return;
+    }
+    setDateError('');
+    onApply(next);
+  }
+
+  return <form role="search" aria-label="Search and filter events" className="filters" onSubmit={submit}>
+    <label className="wide">Search<input name="q" type="search" maxLength={100} defaultValue={filters.q}
+      placeholder="Title or description" /></label>
+    <label>Place<input name="place" maxLength={100} defaultValue={filters.place} /></label>
+    <label>From<input name="from" type="date" defaultValue={filters.from}
+      aria-invalid={dateError ? 'true' : undefined} aria-describedby={dateError ? 'filter-date-error' : undefined} /></label>
+    <label>To<input name="to" type="date" defaultValue={filters.to}
+      aria-invalid={dateError ? 'true' : undefined} aria-describedby={dateError ? 'filter-date-error' : undefined} /></label>
+    {categories.length > 0 && <fieldset className="wide">
+      <legend>Categories</legend>
+      <div className="chips">{categories.map(category => <label key={category.id} className="check">
+        <input type="checkbox" name="category" value={category.id}
+          defaultChecked={filters.categories.includes(category.id)} />{category.name}
+      </label>)}</div>
+    </fieldset>}
+    <label className="check wide"><input type="checkbox" name="free" defaultChecked={filters.free} />Free events only</label>
+    {dateError && <p id="filter-date-error" role="alert" className="wide">{dateError}</p>}
+    <div className="actions wide">
+      <button disabled={busy}>Show events</button>
+      {hasFilters(filters) && <button type="button" className="text-button" onClick={onClear}>Clear filters</button>}
+    </div>
+  </form>;
+}

@@ -1,6 +1,8 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { request } from './api.js';
 import EventDetail from './EventDetail.jsx';
+import FilterBar from './FilterBar.jsx';
+import { fromSearch, hasFilters, NO_FILTERS, toApiQuery, toSearch } from './filters.js';
 import { date, withEnded } from './format.js';
 
 export default function Feed({ token, onExpire, onEditStay }) {
@@ -10,7 +12,10 @@ export default function Feed({ token, onExpire, onEditStay }) {
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState('');
+  const [filters, setFilters] = useState(() => fromSearch(location.search));
+  const [categories, setCategories] = useState([]);
   const active = useRef(null);
+  const query = toApiQuery(filters);
 
   async function run(action) {
     active.current?.abort();
@@ -29,7 +34,7 @@ export default function Feed({ token, onExpire, onEditStay }) {
   function load(cursor) {
     run(async api => {
       setFailed(!cursor);
-      const result = await api('/events' + (cursor ? '?cursor=' + encodeURIComponent(cursor) : ''));
+      const result = await api('/events' + toApiQuery(filters, cursor));
       setItems(previous => cursor ? [...previous, ...result.items] : result.items);
       setNext(result.nextCursor);
       setFailed(false);
@@ -51,10 +56,27 @@ export default function Feed({ token, onExpire, onEditStay }) {
   useEffect(() => {
     const controller = new AbortController();
     active.current = controller;
-    request('/events', { token, signal: controller.signal })
+    request('/events' + query, { token, signal: controller.signal })
       .then(result => showFirstPage(controller, result), err => showFirstPage(controller, null, err));
     return () => controller.abort();
+  }, [token, query]);
+
+  // Only approved categories can be filtered on (rule 10). If they fail to load, the other filters still work.
+  useEffect(() => {
+    let current = true;
+    request('/categories', { token })
+      .then(list => { if (current) setCategories(list.filter(category => category.approved)); }, () => {});
+    return () => { current = false; };
   }, [token]);
+
+  function applyFilters(nextFilters) {
+    // The URL keeps the filters, so a reload or a shared link shows the same results.
+    history.replaceState(null, '', location.pathname + toSearch(nextFilters));
+    setBusy(true);
+    setFailed(false);
+    setError('');
+    setFilters(nextFilters);
+  }
 
   function update(item) {
     setDetail(withEnded(item));
@@ -77,6 +99,8 @@ export default function Feed({ token, onExpire, onEditStay }) {
   }
   return <main><div className="title-row"><h1>Upcoming events</h1>
     {onEditStay && <button type="button" className="text-button" onClick={onEditStay}>Edit my stay</button>}</div>
+    <FilterBar key={toSearch(filters)} filters={filters} categories={categories} busy={busy}
+      onApply={applyFilters} onClear={() => applyFilters(NO_FILTERS)} />
     {error && <p role="alert">{error}</p>}{failed && !busy && <button onClick={() => load(null)}>Try again</button>}
     <ul className="events">{items.map(item => <li key={item.id}>
       <button className="event" disabled={busy} onClick={() => run(async api => update(await api('/events/' + item.id)))}>
@@ -85,7 +109,10 @@ export default function Feed({ token, onExpire, onEditStay }) {
         <span>{item.subscribed ? 'You’re going · ' : ''}{item.goingCount} going</span>
       </button></li>)}</ul>
     {busy && <p role="status">Loading events…</p>}
-    {!busy && !failed && items.length === 0 && <p>No upcoming events yet.</p>}
+    {!busy && !failed && items.length === 0 && (hasFilters(filters)
+      ? <div className="empty"><p>No events match your filters.</p>
+        <button type="button" onClick={() => applyFilters(NO_FILTERS)}>Clear filters</button></div>
+      : <p>No upcoming events yet.</p>)}
     {next && <button disabled={busy} onClick={() => load(next)}>Load more events</button>}
   </main>;
 }
