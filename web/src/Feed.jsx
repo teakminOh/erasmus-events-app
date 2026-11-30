@@ -3,7 +3,7 @@ import { request } from './api.js';
 import EventDetail from './EventDetail.jsx';
 import { date, withEnded } from './format.js';
 
-export default function Feed({ token, onExpire }) {
+export default function Feed({ token, onExpire, onEditStay }) {
   const [items, setItems] = useState([]);
   const [next, setNext] = useState(null);
   const [detail, setDetail] = useState(null);
@@ -75,7 +75,8 @@ export default function Feed({ token, onExpire }) {
     return <EventDetail event={detail} busy={busy} error={error} onToggle={toggle}
       onBack={() => {setDetail(null); load(null);}} />;
   }
-  return <main><h1>Upcoming events</h1>
+  return <main><div className="title-row"><h1>Upcoming events</h1>
+    {onEditStay && <button type="button" className="text-button" onClick={onEditStay}>Edit my stay</button>}</div>
     {error && <p role="alert">{error}</p>}{failed && !busy && <button onClick={() => load(null)}>Try again</button>}
     <ul className="events">{items.map(item => <li key={item.id}>
       <button className="event" disabled={busy} onClick={() => run(async api => update(await api('/events/' + item.id)))}>

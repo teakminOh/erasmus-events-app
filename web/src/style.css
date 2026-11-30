@@ -28,3 +28,11 @@ dd { margin: 0 0 .9rem; }
 .hint { margin: -.8rem 0 0; font-size: .9rem; color: #4d6259; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 [aria-invalid=true] { border-color: #943f27; }
+.title-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 1rem; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: .5rem; }
+legend { font-weight: 650; margin-bottom: .4rem; }
+.check { display: flex; align-items: center; gap: .6rem; }
+.check input { width: 1.2rem; height: 1.2rem; }
+.notice { background: #fff; border: 1px solid #ccd4c9; border-radius: .45rem; padding: .8rem 1rem; font-size: .9rem; }
+.notice h2 { font-size: 1rem; margin: 0 0 .3rem; }
+.notice p { margin: 0; }

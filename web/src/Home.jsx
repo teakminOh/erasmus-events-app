@@ -1,0 +1,35 @@
+import React, { useEffect, useEffectEvent, useState } from 'react';
+import { request } from './api.js';
+import Feed from './Feed.jsx';
+import Mobility from './Mobility.jsx';
+
+/** Signed in: a student without stay dates sets them first (#14), everyone else goes to the feed. */
+export default function Home({ token, onExpire }) {
+  const [profile, setProfile] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState('');
+
+  const loaded = useEffectEvent((result, err) => {
+    if (result) setProfile(result);
+    else if (err.status === 401) onExpire();
+    else setError(err.message);
+  });
+  useEffect(() => {
+    let current = true;
+    request('/me', { token }).then(result => { if (current) loaded(result); }, err => { if (current) loaded(null, err); });
+    return () => { current = false; };
+  }, [token]);
+
+  if (error) return <main><p role="alert">{error}</p></main>;
+  if (!profile) return <main><p role="status">Loading…</p></main>;
+
+  const student = profile.role === 'STUDENT';
+  // Business rule 1 / F1: after verifying their email, a student must enter their stay before using the app.
+  const needsDates = student && (!profile.arrivalDate || !profile.departureDate);
+  if (editing || needsDates) {
+    return <Mobility token={token} profile={profile} onExpire={onExpire}
+      onSaved={saved => { setProfile(saved); setEditing(false); }}
+      onCancel={needsDates ? undefined : () => setEditing(false)} />;
+  }
+  return <Feed token={token} onExpire={onExpire} onEditStay={student ? () => setEditing(true) : undefined} />;
+}

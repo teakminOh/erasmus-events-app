@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import CheckEmail from './CheckEmail.jsx';
-import Feed from './Feed.jsx';
+import Home from './Home.jsx';
 import Login from './Login.jsx';
 import Signup from './Signup.jsx';
 import VerifyEmail from './VerifyEmail.jsx';
@@ -44,7 +44,7 @@ export default function App() {
 
   let page;
   if (token) {
-    page = <Feed token={token} onExpire={() => logout('Your session expired. Sign in again.')} />;
+    page = <Home token={token} onExpire={() => logout('Your session expired. Sign in again.')} />;
   } else if (screen.name === 'signup') {
     page = <Signup onSent={checkEmail} onSignIn={() => signIn()} />;
   } else if (screen.name === 'check-email') {

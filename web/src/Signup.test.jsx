@@ -65,6 +65,13 @@ describe('Signup', () => {
     expect(password).toHaveAccessibleDescription('At least 8 characters.');
   });
 
+  it('shows the privacy notice before the account is created', () => {
+    render(<Signup onSent={vi.fn()} onSignIn={vi.fn()} />);
+    const notice = screen.getByRole('region', { name: 'Your data' });
+    expect(notice).toHaveTextContent('deleted 30 days after your departure date');
+    expect(notice).toHaveTextContent('without your name or email');
+  });
+
   it('goes back to sign in', async () => {
     const onSignIn = vi.fn();
     render(<Signup onSent={vi.fn()} onSignIn={onSignIn} />);
