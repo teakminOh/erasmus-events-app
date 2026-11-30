@@ -1,16 +1,32 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { request } from './api.js';
 import EventDetail from './EventDetail.jsx';
+import FilterBar from './FilterBar.jsx';
+import { fromSearch, hasFilters, NO_FILTERS, toApiQuery, toSearch } from './filters.js';
 import { date, withEnded } from './format.js';
+import { groupByCategory } from './groups.js';
 
-export default function Feed({ token, onExpire }) {
+// Removes ?event=<id> from the address bar and keeps the filters.
+function removeEventFromUrl() {
+  const params = new URLSearchParams(location.search);
+  params.delete('event');
+  const search = params.toString();
+  history.replaceState(null, '', location.pathname + (search ? '?' + search : ''));
+}
+
+export default function Feed({ token, onExpire, onEditStay }) {
   const [items, setItems] = useState([]);
   const [next, setNext] = useState(null);
   const [detail, setDetail] = useState(null);
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState('');
+  const [filters, setFilters] = useState(() => fromSearch(location.search));
+  const [categories, setCategories] = useState([]);
+  // An event opened from a link, such as the one in the change email: ?event=<id> (#45).
+  const [linkedEvent] = useState(() => new URLSearchParams(location.search).get('event'));
   const active = useRef(null);
+  const query = toApiQuery(filters);
 
   async function run(action) {
     active.current?.abort();
@@ -29,7 +45,7 @@ export default function Feed({ token, onExpire }) {
   function load(cursor) {
     run(async api => {
       setFailed(!cursor);
-      const result = await api('/events' + (cursor ? '?cursor=' + encodeURIComponent(cursor) : ''));
+      const result = await api('/events' + toApiQuery(filters, cursor));
       setItems(previous => cursor ? [...previous, ...result.items] : result.items);
       setNext(result.nextCursor);
       setFailed(false);
@@ -51,10 +67,42 @@ export default function Feed({ token, onExpire }) {
   useEffect(() => {
     const controller = new AbortController();
     active.current = controller;
-    request('/events', { token, signal: controller.signal })
+    request('/events' + query, { token, signal: controller.signal })
       .then(result => showFirstPage(controller, result), err => showFirstPage(controller, null, err));
     return () => controller.abort();
+  }, [token, query]);
+
+  // Only approved categories can be filtered on (rule 10). If they fail to load, the other filters still work.
+  useEffect(() => {
+    let current = true;
+    request('/categories', { token })
+      .then(list => { if (current) setCategories(list.filter(category => category.approved)); }, () => {});
+    return () => { current = false; };
   }, [token]);
+
+  const showLinkedEvent = useEffectEvent((result, err) => {
+    if (err?.status === 401) return onExpire();
+    // The link has done its job: remove it, so a reload or "All events" shows the feed.
+    removeEventFromUrl();
+    if (result) setDetail(withEnded(result));
+    else setError(err.status === 404 ? 'This event is no longer available.' : err.message);
+  });
+  useEffect(() => {
+    if (!linkedEvent) return undefined;
+    let current = true;
+    request('/events/' + encodeURIComponent(linkedEvent), { token })
+      .then(result => { if (current) showLinkedEvent(result); }, err => { if (current) showLinkedEvent(null, err); });
+    return () => { current = false; };
+  }, [token, linkedEvent]);
+
+  function applyFilters(nextFilters) {
+    // The URL keeps the filters, so a reload or a shared link shows the same results.
+    history.replaceState(null, '', location.pathname + toSearch(nextFilters));
+    setBusy(true);
+    setFailed(false);
+    setError('');
+    setFilters(nextFilters);
+  }
 
   function update(item) {
     setDetail(withEnded(item));
@@ -75,16 +123,26 @@ export default function Feed({ token, onExpire }) {
     return <EventDetail event={detail} busy={busy} error={error} onToggle={toggle}
       onBack={() => {setDetail(null); load(null);}} />;
   }
-  return <main><h1>Upcoming events</h1>
+  return <main><div className="title-row"><h1>Upcoming events</h1>
+    {onEditStay && <button type="button" className="text-button" onClick={onEditStay}>Edit my stay</button>}</div>
+    <FilterBar key={toSearch(filters)} filters={filters} categories={categories} busy={busy}
+      onApply={applyFilters} onClear={() => applyFilters(NO_FILTERS)} />
     {error && <p role="alert">{error}</p>}{failed && !busy && <button onClick={() => load(null)}>Try again</button>}
-    <ul className="events">{items.map(item => <li key={item.id}>
-      <button className="event" disabled={busy} onClick={() => run(async api => update(await api('/events/' + item.id)))}>
-        <span className="category">{item.category.name}</span><strong>{item.title}</strong>
-        <span>{date.format(new Date(item.startsAt))} · {item.place.name}</span>
-        <span>{item.subscribed ? 'You’re going · ' : ''}{item.goingCount} going</span>
-      </button></li>)}</ul>
+    {groupByCategory(items).map(section => <section key={section.id} className="category-section"
+      aria-labelledby={'category-' + section.id}>
+      <h2 id={'category-' + section.id}>{section.name}</h2>
+      <ul className="events">{section.items.map(item => <li key={item.id}>
+        <button className="event" disabled={busy} onClick={() => run(async api => update(await api('/events/' + item.id)))}>
+          <strong>{item.title}</strong>
+          <span>{date.format(new Date(item.startsAt))} · {item.place.name}</span>
+          <span>{item.subscribed ? 'You’re going · ' : ''}{item.goingCount} going</span>
+        </button></li>)}</ul>
+    </section>)}
     {busy && <p role="status">Loading events…</p>}
-    {!busy && !failed && items.length === 0 && <p>No upcoming events yet.</p>}
+    {!busy && !failed && items.length === 0 && (hasFilters(filters)
+      ? <div className="empty"><p>No events match your filters.</p>
+        <button type="button" onClick={() => applyFilters(NO_FILTERS)}>Clear filters</button></div>
+      : <p>No upcoming events yet.</p>)}
     {next && <button disabled={busy} onClick={() => load(next)}>Load more events</button>}
   </main>;
 }

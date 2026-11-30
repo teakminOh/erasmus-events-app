@@ -1,0 +1,104 @@
+import React from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { request } from './api.js';
+import Feed from './Feed.jsx';
+
+vi.mock('./api.js', () => ({ request: vi.fn() }));
+
+const event = (id, title) => ({ id, title, description: '', category: { id: 'c1', name: 'Culture' },
+  startsAt: '2099-12-10T20:00:00Z', endsAt: '2099-12-10T23:00:00Z', place: { name: 'Student Union Bar', address: '' },
+  price: '0', status: 'PUBLISHED', goingCount: 0, subscribed: false });
+const categories = [{ id: 'c1', name: 'Culture', approved: true }, { id: 'c2', name: 'Sports', approved: true },
+  { id: 'c3', name: 'Board games', approved: false }];
+
+// Returns the given page for each GET /events call, by order.
+function api(...pages) {
+  request.mockImplementation(async path => {
+    if (path === '/categories') return categories;
+    return pages.length > 1 ? pages.shift() : pages[0];
+  });
+}
+const eventCalls = () => request.mock.calls.map(([path]) => path).filter(path => path.startsWith('/events'));
+
+describe('Feed filters (F5)', () => {
+  beforeEach(() => { request.mockReset(); });
+  afterEach(() => { history.replaceState(null, '', '/'); });
+
+  it('combines the chosen filters, asks the API for them and keeps them in the URL', async () => {
+    api({ items: [event('e1', 'Movie Night')], nextCursor: null });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), 'movie');
+    await userEvent.type(screen.getByLabelText('Place'), 'union');
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Culture' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Free events only' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show events' }));
+
+    const params = new URLSearchParams(eventCalls().at(-1).split('?')[1]);
+    expect(params.getAll('category')).toEqual(['c1']);
+    expect(params.get('q')).toBe('movie');
+    expect(params.get('place')).toBe('union');
+    expect(params.get('maxPrice')).toBe('0');
+    expect(location.search).toBe('?category=c1&q=movie&place=union&free=1');
+  });
+
+  it('offers only approved categories', async () => {
+    api({ items: [], nextCursor: null });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+    expect(await screen.findByRole('checkbox', { name: 'Sports' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Board games' })).not.toBeInTheDocument();
+  });
+
+  it('starts from the filters in the URL', async () => {
+    history.replaceState(null, '', '/?q=movie&free=1');
+    api({ items: [], nextCursor: null });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+
+    await screen.findByText('No events match your filters.');
+    expect(eventCalls()[0]).toBe('/events?q=movie&maxPrice=0');
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('movie');
+    expect(screen.getByRole('checkbox', { name: 'Free events only' })).toBeChecked();
+  });
+
+  it('shows "clear filters" when nothing matches, and clearing shows all events again', async () => {
+    history.replaceState(null, '', '/?q=nothing');
+    api({ items: [], nextCursor: null }, { items: [event('e1', 'Welcome Party')], nextCursor: null });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+
+    await screen.findByText('No events match your filters.');
+    const clear = screen.getAllByRole('button', { name: 'Clear filters' });
+    await userEvent.click(clear.at(-1));
+
+    expect(await screen.findByRole('button', { name: /Welcome Party/ })).toBeInTheDocument();
+    expect(eventCalls().at(-1)).toBe('/events');
+    expect(location.search).toBe('');
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('');
+  });
+
+  it('keeps the filters when loading more events', async () => {
+    history.replaceState(null, '', '/?place=union');
+    api({ items: [event('e1', 'First')], nextCursor: 'e1' }, { items: [event('e2', 'Second')], nextCursor: null });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Load more events' }));
+
+    expect(await screen.findByRole('button', { name: /Second/ })).toBeInTheDocument();
+    expect(eventCalls().at(-1)).toBe('/events?place=union&cursor=e1');
+  });
+
+  it('does not search with a "to" date before the "from" date', async () => {
+    api({ items: [], nextCursor: null });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+    await screen.findByText('No upcoming events yet.');
+    const before = eventCalls().length;
+
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-10' } });
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-12-01' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Show events' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('on or after the “from” date');
+    expect(eventCalls()).toHaveLength(before);
+  });
+});

@@ -1,17 +1,22 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { request } from './api.js';
 import Feed from './Feed.jsx';
 
 vi.mock('./api.js', () => ({ request: vi.fn() }));
 
 const party = {
-  id: 'e1', title: 'Welcome Party', description: '', category: { name: 'Parties' },
+  id: 'e1', title: 'Welcome Party', description: '', category: { id: 'c1', name: 'Parties' },
   startsAt: '2099-12-10T20:00:00Z', endsAt: '2099-12-10T23:00:00Z', place: { name: 'Student Union Bar', address: '' },
   price: '0', status: 'PUBLISHED', goingCount: 2, subscribed: false
 };
+
+// Answers the category list and returns the same feed page for every GET /events.
+function feed(page) {
+  request.mockImplementation(async path => path === '/categories' ? [] : page);
+}
 
 function apiError(status, message) {
   return Object.assign(new Error(message), { status });
@@ -19,17 +24,36 @@ function apiError(status, message) {
 
 describe('Feed', () => {
   beforeEach(() => { request.mockReset(); });
+  afterEach(() => { history.replaceState(null, '', '/'); });
 
   it('lists upcoming events with their going count', async () => {
-    request.mockResolvedValue({ items: [party], nextCursor: null });
+    feed({ items: [party], nextCursor: null });
     render(<Feed token="jwt" onExpire={vi.fn()} />);
 
     expect(await screen.findByRole('button', { name: /Welcome Party/ })).toHaveTextContent('2 going');
     expect(request).toHaveBeenCalledWith('/events', expect.objectContaining({ token: 'jwt' }));
   });
 
+  it('groups events by category, and "load more" adds to the right section (F4)', async () => {
+    const futsal = { ...party, id: 'e2', title: 'Futsal Tournament', category: { id: 'c2', name: 'Sports' } };
+    const afterParty = { ...party, id: 'e3', title: 'After Party' };
+    const pages = [{ items: [futsal, party], nextCursor: 'e1' }, { items: [afterParty], nextCursor: null }];
+    request.mockImplementation(async path => path === '/categories' ? [] : pages.shift());
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+
+    const sections = await screen.findAllByRole('region');
+    expect(sections.map(section => section.getAttribute('aria-labelledby'))).toEqual(['category-c2', 'category-c1']);
+    expect(screen.getByRole('heading', { level: 2, name: 'Sports' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Load more events' }));
+
+    const parties = await screen.findByRole('region', { name: 'Parties' });
+    await vi.waitFor(() => expect(parties.querySelectorAll('li')).toHaveLength(2));
+    expect(screen.getAllByRole('region')).toHaveLength(2);
+  });
+
   it('says when there are no events', async () => {
-    request.mockResolvedValue({ items: [], nextCursor: null });
+    feed({ items: [], nextCursor: null });
     render(<Feed token="jwt" onExpire={vi.fn()} />);
     expect(await screen.findByText('No upcoming events yet.')).toBeInTheDocument();
   });
@@ -48,8 +72,55 @@ describe('Feed', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
+  it('opens the event from a link such as the change email, and going back returns to the list (#45)', async () => {
+    history.replaceState(null, '', '/?event=e1');
+    const moved = { ...party, changedAt: '2026-12-01T10:00:00Z', place: { name: 'University Sports Hall', address: '' } };
+    request.mockImplementation(async path => {
+      if (path === '/categories') return [];
+      if (path === '/events/e1') return moved;
+      return { items: [party], nextCursor: null };
+    });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome Party' })).toBeInTheDocument();
+    expect(screen.getByText('The time or place changed')).toBeInTheDocument();
+    expect(screen.getByText(/University Sports Hall/)).toBeInTheDocument();
+    expect(location.search).toBe('');
+
+    await userEvent.click(screen.getByRole('button', { name: '← All events' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Upcoming events' })).toBeInTheDocument();
+  });
+
+  it('keeps the filters when it removes the event link', async () => {
+    history.replaceState(null, '', '/?q=party&event=e1');
+    request.mockImplementation(async path => {
+      if (path === '/categories') return [];
+      if (path === '/events/e1') return party;
+      return { items: [party], nextCursor: null };
+    });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+
+    await screen.findByRole('heading', { level: 1, name: 'Welcome Party' });
+    expect(location.search).toBe('?q=party');
+  });
+
+  it('explains when a linked event no longer exists', async () => {
+    history.replaceState(null, '', '/?event=gone');
+    request.mockImplementation(async path => {
+      if (path === '/categories') return [];
+      if (path === '/events/gone') throw apiError(404, 'Event not found');
+      return { items: [party], nextCursor: null };
+    });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This event is no longer available.');
+    expect(await screen.findByRole('button', { name: /Welcome Party/ })).toBeInTheDocument();
+    expect(location.search).toBe('');
+  });
+
   it('opens an event, joins it and then leaves it again', async () => {
     request.mockImplementation(async (path, options = {}) => {
+      if (path === '/categories') return [];
       if (path === '/events') return { items: [party], nextCursor: null };
       if (path === '/events/e1') return party;
       if (options.method === 'PUT') return { ...party, goingCount: 3, subscribed: true };
@@ -71,6 +142,7 @@ describe('Feed', () => {
     // The student joined in another tab: the page still says "I'm going", but the API answers 409.
     let joinedElsewhere = false;
     request.mockImplementation(async (path, options = {}) => {
+      if (path === '/categories') return [];
       if (path === '/events') return { items: [party], nextCursor: null };
       if (options.method === 'PUT') {
         joinedElsewhere = true;

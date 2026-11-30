@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import EventDetail from './EventDetail.jsx';
 
 const event = {
-  id: 'e1', title: 'Welcome Party', description: 'Meet everyone', category: { name: 'Parties' },
+  id: 'e1', title: 'Welcome Party', description: 'Meet everyone', category: { id: 'c1', name: 'Parties' },
   startsAt: '2026-12-10T20:00:00Z', endsAt: '2026-12-10T23:00:00Z', place: { name: 'Student Union Bar', address: '' },
   price: '0', status: 'PUBLISHED', goingCount: 3, subscribed: false, ended: false
 };
@@ -59,6 +59,23 @@ describe('EventDetail', () => {
   it('shows an error as an alert', () => {
     show({}, { error: 'You are already subscribed to this event' });
     expect(screen.getByRole('alert')).toHaveTextContent('You are already subscribed to this event');
+  });
+
+  it('says clearly when the event has been cancelled', () => {
+    show({ status: 'CANCELLED', changedAt: '2026-12-01T10:00:00Z' });
+    expect(screen.getByText('This event has been cancelled.')).toBeInTheDocument();
+    expect(screen.queryByText(/time or place changed/i)).not.toBeInTheDocument();
+  });
+
+  it('says when the time or place changed', () => {
+    show({ changedAt: '2026-12-01T10:00:00Z' });
+    expect(screen.getByText('The time or place changed')).toBeInTheDocument();
+    expect(screen.getByText(/The details below are up to date/)).toBeInTheDocument();
+  });
+
+  it('shows no notice for an unchanged event', () => {
+    show({ changedAt: null });
+    expect(screen.queryByText(/cancelled|changed/)).not.toBeInTheDocument();
   });
 
   it('goes back to the list', async () => {
