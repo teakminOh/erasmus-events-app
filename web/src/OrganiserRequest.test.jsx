@@ -69,6 +69,35 @@ describe('OrganiserRequest (F2)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be uploaded');
   });
 
+  it('lets the student send a new photo while no moderator has opened the request', async () => {
+    request.mockImplementation(async (path, options = {}) => {
+      if (path === '/verification-requests/mine') return [pending];
+      if (options.method === 'POST') return { id: 'r1', uploadUrl: 'https://storage.example/upload' };
+      throw new Error('Unexpected request ' + path);
+    });
+    show();
+
+    expect(await screen.findByText(/is being reviewed by a moderator/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send request' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Send a different photo' }));
+    expect(screen.getByLabelText('Association or programme (optional)')).toHaveValue('ESN');
+    await userEvent.upload(screen.getByLabelText('Photo of your ID card'), photo);
+    await userEvent.click(screen.getByRole('button', { name: 'Send request' }));
+
+    expect(request).toHaveBeenCalledWith('/verification-requests', { method: 'POST', token: 'jwt',
+      data: { organisationName: 'ESN' } });
+    expect(storage.mock.calls[0][1].body.get('')).toBe(photo);
+    expect(await screen.findByRole('button', { name: 'Send a different photo' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send request' })).not.toBeInTheDocument();
+  });
+
+  it('offers no new photo once a moderator has opened the request', async () => {
+    request.mockResolvedValue([{ ...pending, reviewerId: 'm1' }]);
+    show();
+    expect(await screen.findByText(/is being reviewed by a moderator/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send a different photo' })).not.toBeInTheDocument();
+  });
+
   it('asks for the photo when none was chosen', async () => {
     request.mockResolvedValue([]);
     show();
