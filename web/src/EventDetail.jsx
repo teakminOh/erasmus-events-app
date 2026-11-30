@@ -5,7 +5,7 @@ import { date, price } from './format.js';
  * One event with its going count and the join/leave button. Joining is only possible while it is open.
  * The event's own organiser can also edit or cancel it while it is published and hasn't ended (F3).
  */
-export default function EventDetail({ event, busy, error, onBack, onToggle, canManage, onEdit, onCancelEvent }) {
+export default function EventDetail({ event, busy, error, onBack, onToggle, onHide, canManage, onEdit, onCancelEvent }) {
   const [confirming, setConfirming] = useState(false);
   const closed = event.status !== 'PUBLISHED' || event.ended;
   const manageable = canManage && !closed;
@@ -26,8 +26,12 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, canM
         <dd><a href={event.ticketLink} target="_blank" rel="noopener noreferrer">Buy tickets (opens the seller’s site)</a></dd></>}
     </dl>
     <p aria-live="polite">{event.goingCount} going</p>
-    <button disabled={busy || (!event.subscribed && closed)} onClick={onToggle}>
-      {event.subscribed ? 'Not going anymore' : 'I’m going'}</button>
+    <div className="actions">
+      <button disabled={busy || (!event.subscribed && closed)} onClick={onToggle}>
+        {event.subscribed ? 'Not going anymore' : 'I’m going'}</button>
+      {onHide && !canManage && <button type="button" className="text-button" disabled={busy} onClick={onHide}>
+        Not interested</button>}
+    </div>
     {error && <p role="alert">{error}</p>}
     {manageable && <section className="manage" aria-labelledby="manage-title">
       <h2 id="manage-title">Your event</h2>

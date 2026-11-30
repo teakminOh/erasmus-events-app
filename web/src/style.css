@@ -54,3 +54,10 @@ textarea, select { font: inherit; border-radius: .45rem; border: 1px solid #879b
 .manage p { margin: 0; flex-basis: 100%; }
 button.danger { background: #943f27; }
 .field .hint { margin: 0; }
+.events li { display: grid; gap: .3rem; }
+.text-button.hide { justify-self: start; font-size: .9rem; color: #4d6259; }
+.snackbar-area { position: fixed; left: 0; right: 0; bottom: 1rem; display: flex; justify-content: center; pointer-events: none; }
+.snackbar { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; max-width: min(92vw, 36rem);
+  background: #183b32; color: #fff; padding: .7rem 1rem; border-radius: .5rem; box-shadow: 0 4px 16px rgb(0 0 0 / .2); }
+.snackbar button { background: #fff; color: #183b32; }
+.snackbar .text-button { background: transparent; color: #fff; }
