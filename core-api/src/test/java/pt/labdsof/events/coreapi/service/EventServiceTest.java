@@ -21,6 +21,8 @@ import pt.labdsof.events.coreapi.domain.Category;
 import pt.labdsof.events.coreapi.domain.CurrentUser;
 import pt.labdsof.events.coreapi.domain.Event;
 import pt.labdsof.events.coreapi.domain.EventKind;
+import pt.labdsof.events.coreapi.domain.MobilityUpdate;
+import pt.labdsof.events.coreapi.domain.Participant;
 import pt.labdsof.events.coreapi.domain.EventStatus;
 import pt.labdsof.events.coreapi.domain.Place;
 import pt.labdsof.events.coreapi.domain.Role;
@@ -224,9 +226,10 @@ class EventServiceTest {
 		service.subscribe(ana, plan);
 
 		EventView going = service.get(zoe, plan);
-		assertThat(going.participants()).containsExactly("Ana", "Zoe");
+		assertThat(going.participants()).extracting(Participant::firstName).containsExactly("Ana", "Zoe");
 		assertThat(going.visibleChatLink()).isEqualTo("https://chat.whatsapp.com/AbCdEf123");
-		assertThat(service.get(student, plan).participants()).containsExactly("Ana", "Zoe"); // the creator
+		assertThat(service.get(student, plan).participants()).extracting(Participant::firstName)
+			.containsExactly("Ana", "Zoe"); // the creator
 
 		EventView notGoing = service.get(outsider, plan);
 		assertThat(notGoing.participants()).isNull();
@@ -244,6 +247,57 @@ class EventServiceTest {
 		EventView removed = service.update(student, plan,
 				new EventDetails(null, null, null, null, null, null, null, null, null, ""));
 		assertThat(removed.event().chatLink()).isNull();
+	}
+
+	// ---------- Erasmus profile and filters (F23, F24) ----------
+
+	@Test
+	void peopleGoingSeeEachOthersHomeCountry() {
+		UUID plan = planWithChat(null);
+		CurrentUser ines = savedStudent("Inês");
+		users.updateProfile(ines.id(), new MobilityUpdate(null, null, null, "es", List.of("ES", "en", "en")));
+		service.subscribe(ines, plan);
+
+		assertThat(users.profile(ines.id()).languages()).containsExactly("en", "es");
+		assertThat(service.get(ines, plan).participants()).containsExactly(new Participant("Inês", "ES"));
+	}
+
+	@Test
+	void anUnknownCountryOrLanguageIsRefused() {
+		CurrentUser ines = savedStudent("Inês");
+		assertError(() -> users.updateProfile(ines.id(), new MobilityUpdate(null, null, null, "XX", null)),
+				HttpStatus.BAD_REQUEST, "INVALID_PROFILE");
+		assertError(() -> users.updateProfile(ines.id(), new MobilityUpdate(null, null, null, null, List.of("klingon"))),
+				HttpStatus.BAD_REQUEST, "INVALID_PROFILE");
+		users.updateProfile(ines.id(), new MobilityUpdate(null, null, null, "PT", null));
+		assertThat(users.updateProfile(ines.id(), new MobilityUpdate(null, null, null, "", null)).homeCountry()).isNull();
+	}
+
+	@Test
+	void theFeedShowsOnlyPlansOrOnlyOfficialEvents() {
+		service.create(student, details("Algarve this weekend", inDays(3), "0"));
+		service.create(organiser, details("Welcome Party", inDays(4), "0"));
+
+		assertThat(titles(service.feed(student, new FeedFilter(null, null, null, null, null, null, EventKind.PLAN),
+				null, 20))).containsExactly("Algarve this weekend");
+		assertThat(titles(service.feed(student, new FeedFilter(null, null, null, null, null, null, EventKind.OFFICIAL),
+				null, 20))).containsExactly("Welcome Party");
+	}
+
+	@Test
+	void onlyDuringMyStayLeavesOutEventsAfterTheDepartureDay() {
+		users.save(new User(student.id(), "Inês", "ines@isep.ipp.pt", "hash", Role.STUDENT, null,
+				AccountStatus.ACTIVE, java.time.LocalDate.of(2026, 10, 1), java.time.LocalDate.of(2026, 11, 2)));
+		service.create(organiser, details("On the departure day", Instant.parse("2026-11-02T19:00:00Z"), "0"));
+		service.create(organiser, details("After I leave", Instant.parse("2026-11-03T10:00:00Z"), "0"));
+
+		assertThat(titles(service.feed(student, FeedFilter.NONE, true, null, 20))).containsExactly("On the departure day");
+		assertThat(titles(service.feed(student, FeedFilter.NONE, false, null, 20)))
+			.containsExactly("On the departure day", "After I leave");
+		// An organiser has no stay dates, so the filter changes nothing.
+		users.save(new User(organiser.id(), "Rui", "rui@isep.ipp.pt", "hash", Role.ORGANISER, null,
+				AccountStatus.ACTIVE, null, null));
+		assertThat(titles(service.feed(organiser, FeedFilter.NONE, true, null, 20))).hasSize(2);
 	}
 
 	private static EventDetails capacity(int places) {

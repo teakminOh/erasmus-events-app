@@ -29,6 +29,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import pt.labdsof.events.coreapi.domain.CurrentUser;
 import pt.labdsof.events.coreapi.domain.Event;
+import pt.labdsof.events.coreapi.domain.EventKind;
+import pt.labdsof.events.coreapi.domain.Participant;
 import pt.labdsof.events.coreapi.domain.Place;
 import pt.labdsof.events.coreapi.service.EventService;
 import pt.labdsof.events.coreapi.service.EventService.EventDetails;
@@ -91,7 +93,7 @@ class EventController {
 			CategoryRef category, BigDecimal price, String ticketLink, String status, UUID organiserId,
 			int goingCount, boolean subscribed, Instant changedAt, String organisationName, String kind,
 			String hostName, Integer capacity, Integer placesLeft, int waitlistCount, Integer waitlistPosition,
-			String myStatus, List<String> participants, String chatLink) {
+			String myStatus, List<Participant> participants, String chatLink) {
 
 		static EventResponse of(EventView view) {
 			Event e = view.event();
@@ -129,8 +131,10 @@ class EventController {
 			@RequestParam(required = false) String q,
 			@RequestParam(required = false) String place, @RequestParam(required = false) Instant from,
 			@RequestParam(required = false) Instant to, @RequestParam(required = false) BigDecimal maxPrice,
-			@RequestParam(required = false) UUID cursor, @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit) {
-		EventService.Page page = events.feed(user, new FeedFilter(category, q, place, from, to, maxPrice), cursor, limit);
+			@RequestParam(required = false) UUID cursor, @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit,
+			@RequestParam(required = false) EventKind kind, @RequestParam(defaultValue = "false") boolean duringMyStay) {
+		EventService.Page page = events.feed(user, new FeedFilter(category, q, place, from, to, maxPrice, kind),
+				duringMyStay, cursor, limit);
 		return new EventPage(page.items().stream().map(EventResponse::of).toList(), page.nextCursor());
 	}
 

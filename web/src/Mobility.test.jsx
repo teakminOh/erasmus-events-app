@@ -38,7 +38,8 @@ describe('Mobility', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(request).toHaveBeenCalledWith('/me', { method: 'PATCH', token: 'jwt',
-      data: { arrivalDate: '2027-02-01', departureDate: '2027-07-15', interests: ['c2'] } });
+      data: { arrivalDate: '2027-02-01', departureDate: '2027-07-15', interests: ['c2'],
+        homeCountry: '', languages: [] } });
     expect(onSaved).toHaveBeenCalledOnce();
   });
 

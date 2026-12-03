@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { fromSearch, hasFilters, NO_FILTERS, toApiQuery, toSearch } from './filters.js';
 
-const filters = { categories: ['c1', 'c2'], q: 'movie night', place: 'union', from: '2026-12-01', to: '2026-12-31', free: true };
+const filters = { categories: ['c1', 'c2'], q: 'movie night', place: 'union', from: '2026-12-01', to: '2026-12-31', free: true,
+  kind: 'PLAN', stay: true };
 
 describe('feed filters', () => {
   it('round-trips through the page URL', () => {
-    expect(toSearch(filters)).toBe('?category=c1&category=c2&q=movie+night&place=union&from=2026-12-01&to=2026-12-31&free=1');
+    expect(toSearch(filters)).toBe('?category=c1&category=c2&q=movie+night&place=union&from=2026-12-01&to=2026-12-31&free=1&kind=PLAN&stay=1');
     expect(fromSearch(toSearch(filters))).toEqual(filters);
   });
 
@@ -25,6 +26,8 @@ describe('feed filters', () => {
     expect(params.get('to')).toBe(new Date('2026-12-31T23:59:59.999').toISOString());
     expect(params.get('maxPrice')).toBe('0');
     expect(params.get('cursor')).toBe('next-page');
+    expect(params.get('kind')).toBe('PLAN');
+    expect(params.get('duringMyStay')).toBe('true');
     expect(params.has('free')).toBe(false);
   });
 
