@@ -11,6 +11,20 @@ type Job = {
   payload: { v: number; eventId?: string; title: string; startsAt?: string; endsAt?: string; place?: string };
 };
 
+// Subject and first line for each kind of job the Core API queues.
+function message(job: Job): [string, string] {
+  switch (job.type) {
+    case "EVENT_CANCELLED":
+      return ["Erasmus Events: event cancelled", `${job.payload.title} was cancelled.`];
+    case "EVENT_CHANGED":
+      return ["Erasmus Events: event updated", `${job.payload.title} changed.`];
+    case "WAITLIST_PROMOTED": // F21: a place opened up and the student moved up from the waitlist
+      return ["Erasmus Events: a place opened up", `A place opened up: you're now going to ${job.payload.title}.`];
+    default:
+      throw new Error("Unsupported job type");
+  }
+}
+
 export function emptyCounts() {
   return { processed: 0, sent: 0, retried: 0, failed: 0, skipped: 0 };
 }
@@ -50,9 +64,8 @@ export async function drain(sql: Database, deliver: Delivery, limit = 25, counts
     } else {
       try {
         if (job.payload.v !== 1) throw new Error("Unsupported payload");
-        const cancelled = job.type === "EVENT_CANCELLED";
-        const subject = cancelled ? "Erasmus Events: event cancelled" : "Erasmus Events: event updated";
-        const lines = [cancelled ? `${job.payload.title} was cancelled.` : `${job.payload.title} changed.`];
+        const [subject, opening] = message(job);
+        const lines = [opening];
         if (job.payload.startsAt) lines.push(`New time: ${job.payload.startsAt} to ${job.payload.endsAt}`);
         if (job.payload.place) lines.push(`New place: ${job.payload.place}`);
         if (site && job.payload.eventId) lines.push(`Details: ${site}/?event=${encodeURIComponent(job.payload.eventId)}`);

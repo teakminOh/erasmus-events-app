@@ -54,10 +54,22 @@ public class EventService {
 		this.clock = clock;
 	}
 
-	/** What the organiser sends to create or edit an event. */
+	/**
+	 * What the organiser sends to create or edit an event. {@code capacity} 0 means no limit; on an edit, null keeps
+	 * the current limit.
+	 */
 	public record EventDetails(String title, String description, Instant startsAt, Instant endsAt, Place place,
-			UUID categoryId, BigDecimal price, String ticketLink) {
+			UUID categoryId, BigDecimal price, String ticketLink, Integer capacity) {
+
+		public EventDetails(String title, String description, Instant startsAt, Instant endsAt, Place place,
+				UUID categoryId, BigDecimal price, String ticketLink) {
+			this(title, description, startsAt, endsAt, place, categoryId, price, ticketLink, null);
+		}
+
 	}
+
+	/** Largest number of places an event can have (F21). */
+	public static final int MAX_CAPACITY = 50;
 
 	public record Page(List<EventView> items, UUID nextCursor) {
 		public Page {
@@ -106,7 +118,8 @@ public class EventService {
 		}
 		Event event = new Event(UUID.randomUUID(), user.id(), details.categoryId(), details.place(),
 				details.title().trim(), description(details), details.startsAt(), details.endsAt(), details.price(),
-				details.ticketLink(), EventStatus.PUBLISHED, null, user.is(Role.ORGANISER) ? EventKind.OFFICIAL : EventKind.PLAN);
+				details.ticketLink(), EventStatus.PUBLISHED, null, user.is(Role.ORGANISER) ? EventKind.OFFICIAL : EventKind.PLAN,
+				limit(details.capacity()));
 		events.save(event);
 		return view(event, user);
 	}
@@ -123,12 +136,19 @@ public class EventService {
 				changes.place() != null ? changes.place() : event.place(),
 				changes.categoryId() != null ? changes.categoryId() : event.categoryId(),
 				changes.price() != null ? changes.price() : event.price(),
-				changes.ticketLink() != null ? changes.ticketLink() : event.ticketLink());
+				changes.ticketLink() != null ? changes.ticketLink() : event.ticketLink(),
+				changes.capacity() != null ? changes.capacity() : event.capacity());
 		validate(details);
+		Integer capacity = limit(details.capacity());
+		if (capacity != null && capacity < subscriptions.countByEvent(eventId)) {
+			throw ApiException.conflict("CAPACITY_BELOW_GOING",
+					"More students are already going than the new number of places");
+		}
 		Event updated = event.withDetails(details.categoryId(), details.place(), details.title().trim(),
 				description(details), details.startsAt(), details.endsAt(), details.price(), details.ticketLink(),
-				clock.instant());
+				capacity, clock.instant());
 		events.save(updated);
+		fillFreePlaces(updated);
 		return view(updated, user);
 	}
 
@@ -141,25 +161,57 @@ public class EventService {
 
 	// ---------- subscriptions ----------
 
-	/** A user can subscribe only once, and only while the event is published and has not ended (rule 6). */
+	/**
+	 * A user can subscribe only once, and only while the event is published and has not ended (rule 6). When every
+	 * place is taken they join the waitlist instead (F21). The event row stays locked until the transaction ends, so
+	 * two students can't both take the last place.
+	 */
 	@Transactional
 	public EventView subscribe(CurrentUser user, UUID eventId) {
 		Event event = lockVisibleEvent(eventId);
 		if (!event.isActive(clock.instant())) {
 			throw ApiException.conflict("EVENT_NOT_OPEN", "You can only subscribe to published events that have not ended");
 		}
-		if (!subscriptions.add(eventId, user.id())) {
-			throw ApiException.conflict("ALREADY_SUBSCRIBED", "You are already subscribed to this event");
+		if (subscriptions.exists(eventId, user.id()) || subscriptions.waitlistPosition(eventId, user.id()) != null) {
+			throw ApiException.conflict("ALREADY_SUBSCRIBED", "You are already going or on the waitlist");
+		}
+		if (event.isFull(subscriptions.countByEvent(eventId))) {
+			subscriptions.addToWaitlist(eventId, user.id());
+		} else {
+			subscriptions.add(eventId, user.id());
 		}
 		return view(event, user);
 	}
 
-	/** Idempotent: unsubscribing when not subscribed does nothing. */
+	/**
+	 * Leaves the event or its waitlist; doing it twice does nothing. A freed place goes to the first student on the
+	 * waitlist, who is emailed (F21).
+	 */
 	@Transactional
 	public EventView unsubscribe(CurrentUser user, UUID eventId) {
 		Event event = lockVisibleEvent(eventId);
-		subscriptions.remove(eventId, user.id());
+		if (subscriptions.remove(eventId, user.id())) {
+			fillFreePlaces(event);
+		} else {
+			subscriptions.removeFromWaitlist(eventId, user.id());
+		}
 		return view(event, user);
+	}
+
+	/** Moves waiting students up while there are free places. The caller holds the event's row lock. */
+	private void fillFreePlaces(Event event) {
+		if (!event.isActive(clock.instant())) {
+			return;
+		}
+		while (!event.isFull(subscriptions.countByEvent(event.id()))
+				&& subscriptions.promoteNext(event.id(), event.title()).isPresent()) {
+			// Each round moves one student up.
+		}
+	}
+
+	/** 0 means no limit. */
+	private static Integer limit(Integer capacity) {
+		return capacity == null || capacity == 0 ? null : capacity;
 	}
 
 	// ---------- helpers ----------
@@ -210,6 +262,10 @@ public class EventService {
 		if (d.categoryId() == null || categories.findById(d.categoryId()).filter(Category::approved).isEmpty()) {
 			throw ApiException.invalid("INVALID_EVENT", "The category must be an approved category");
 		}
+		if (d.capacity() != null && (d.capacity() < 0 || d.capacity() > MAX_CAPACITY)) {
+			throw ApiException.invalid("INVALID_EVENT", "The number of places must be between 1 and " + MAX_CAPACITY
+					+ ", or 0 for no limit");
+		}
 		if (d.ticketLink() != null && !isHttpsUrl(d.ticketLink())) {
 			throw ApiException.invalid("INVALID_EVENT", "The ticket link must be an https:// URL");
 		}
@@ -232,7 +288,8 @@ public class EventService {
 	private EventView view(Event event, CurrentUser user) {
 		String categoryName = categories.findById(event.categoryId()).map(Category::name).orElse(null);
 		return withHost(new EventView(event, categoryName, subscriptions.countByEvent(event.id()),
-				subscriptions.exists(event.id(), user.id())), users.findById(event.organiserId()));
+				subscriptions.exists(event.id(), user.id()), subscriptions.waitlistCount(event.id()),
+				subscriptions.waitlistPosition(event.id(), user.id())), users.findById(event.organiserId()));
 	}
 
 	/**

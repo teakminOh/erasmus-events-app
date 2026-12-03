@@ -1,5 +1,8 @@
 package pt.labdsof.events.coreapi.store;
 
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Comparator;
 import java.time.Instant;
@@ -9,6 +12,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.springframework.stereotype.Component;
 import org.springframework.context.annotation.Profile;
@@ -141,7 +145,9 @@ public final class InMemoryStores {
 					.filter(event -> after == null || ORDER.compare(event, after) > 0)
 					.sorted(ORDER).limit(limit).map(event -> new EventView(event,
 							categories.findById(event.categoryId()).map(Category::name).orElse(null),
-							subscriptions.countByEvent(event.id()), subscriptions.exists(event.id(), viewer))).toList();
+							subscriptions.countByEvent(event.id()), subscriptions.exists(event.id(), viewer),
+							subscriptions.waitlistCount(event.id()), subscriptions.waitlistPosition(event.id(), viewer)))
+					.toList();
 		}
 
 		@Override
@@ -166,6 +172,65 @@ public final class InMemoryStores {
 	public static class Subscriptions implements SubscriptionStore {
 
 		private final Map<UUID, Set<UUID>> usersByEvent = new ConcurrentHashMap<>();
+		/** Waiting students per event, in the order they joined. */
+		private final Map<UUID, Set<UUID>> waitlists = new ConcurrentHashMap<>();
+		/** Who moved up from a waitlist, in order. The email itself is queued only in PostgreSQL. */
+		private final List<UUID> promoted = new CopyOnWriteArrayList<>();
+
+		private Set<UUID> waitlist(UUID eventId) {
+			return waitlists.computeIfAbsent(eventId, id -> Collections.synchronizedSet(new LinkedHashSet<>()));
+		}
+
+		@Override
+		public boolean addToWaitlist(UUID eventId, UUID userId) {
+			return waitlist(eventId).add(userId);
+		}
+
+		@Override
+		public boolean removeFromWaitlist(UUID eventId, UUID userId) {
+			return waitlist(eventId).remove(userId);
+		}
+
+		@Override
+		public int waitlistCount(UUID eventId) {
+			return waitlist(eventId).size();
+		}
+
+		@Override
+		public Integer waitlistPosition(UUID eventId, UUID userId) {
+			Set<UUID> waiting = waitlist(eventId);
+			synchronized (waiting) {
+				int position = 1;
+				for (UUID user : waiting) {
+					if (user.equals(userId)) {
+						return position;
+					}
+					position++;
+				}
+				return null;
+			}
+		}
+
+		@Override
+		public Optional<UUID> promoteNext(UUID eventId, String title) {
+			Set<UUID> waiting = waitlist(eventId);
+			synchronized (waiting) {
+				Iterator<UUID> first = waiting.iterator();
+				if (!first.hasNext()) {
+					return Optional.empty();
+				}
+				UUID next = first.next();
+				first.remove();
+				add(eventId, next);
+				promoted.add(next);
+				return Optional.of(next);
+			}
+		}
+
+		/** Who moved up from a waitlist, oldest first (for tests). */
+		public List<UUID> promoted() {
+			return List.copyOf(promoted);
+		}
 
 		@Override
 		public boolean add(UUID eventId, UUID userId) {
@@ -173,11 +238,9 @@ public final class InMemoryStores {
 		}
 
 		@Override
-		public void remove(UUID eventId, UUID userId) {
+		public boolean remove(UUID eventId, UUID userId) {
 			Set<UUID> users = usersByEvent.get(eventId);
-			if (users != null) {
-				users.remove(userId);
-			}
+			return users != null && users.remove(userId);
 		}
 
 		@Override

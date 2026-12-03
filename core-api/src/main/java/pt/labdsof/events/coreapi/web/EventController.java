@@ -57,11 +57,11 @@ class EventController {
 	record CreateEventRequest(@NotBlank @Size(max = 120) String title, @Size(max = 2000) String description,
 			@NotNull Instant startsAt, @NotNull Instant endsAt, @NotNull @Valid PlaceBody place,
 			@NotNull UUID categoryId, @NotNull @PositiveOrZero @Digits(integer = 6, fraction = 2) BigDecimal price,
-			@Size(max = 500) String ticketLink) {
+			@Size(max = 500) String ticketLink, @Min(0) @Max(EventService.MAX_CAPACITY) Integer capacity) {
 
 		EventDetails toDetails() {
 			return new EventDetails(title, description, startsAt, endsAt, place.toPlace(), categoryId, price,
-					ticketLink);
+					ticketLink, capacity);
 		}
 
 	}
@@ -69,11 +69,12 @@ class EventController {
 	/** Every field is optional: only the ones sent are changed. */
 	record UpdateEventRequest(@Size(min = 1, max = 120) String title, @Size(max = 2000) String description,
 			Instant startsAt, Instant endsAt, @Valid PlaceBody place, UUID categoryId,
-			@PositiveOrZero @Digits(integer = 6, fraction = 2) BigDecimal price, @Size(max = 500) String ticketLink) {
+			@PositiveOrZero @Digits(integer = 6, fraction = 2) BigDecimal price, @Size(max = 500) String ticketLink,
+			@Min(0) @Max(EventService.MAX_CAPACITY) Integer capacity) {
 
 		EventDetails toDetails() {
 			return new EventDetails(title, description, startsAt, endsAt, place == null ? null : place.toPlace(),
-					categoryId, price, ticketLink);
+					categoryId, price, ticketLink, capacity);
 		}
 
 	}
@@ -84,14 +85,18 @@ class EventController {
 	record EventResponse(UUID id, String title, String description, Instant startsAt, Instant endsAt, Place place,
 			CategoryRef category, BigDecimal price, String ticketLink, String status, UUID organiserId,
 			int goingCount, boolean subscribed, Instant changedAt, String organisationName, String kind,
-			String hostName) {
+			String hostName, Integer capacity, Integer placesLeft, int waitlistCount, Integer waitlistPosition,
+			String myStatus) {
 
 		static EventResponse of(EventView view) {
 			Event e = view.event();
 			return new EventResponse(e.id(), e.title(), e.description(), e.startsAt(), e.endsAt(), e.place(),
 					new CategoryRef(e.categoryId(), view.categoryName()), e.price(), e.ticketLink(), e.status().name(),
 					e.organiserId(), view.goingCount(), view.subscribed(), e.changedAt(), view.organisationName(),
-					e.kind().name(), view.hostName());
+					e.kind().name(), view.hostName(), e.capacity(),
+					e.capacity() == null ? null : Math.max(0, e.capacity() - view.goingCount()), view.waitlistCount(),
+					view.waitlistPosition(),
+					view.subscribed() ? "GOING" : view.waitlistPosition() != null ? "WAITLISTED" : "NONE");
 		}
 
 	}
