@@ -37,7 +37,7 @@ Core API (Spring Boot, Docker on Render)
 
 | Rule | How it is enforced | Error |
 |---|---|---|
-| 2 – only organisers create events | Role from the JWT | `403 NOT_ORGANISER` |
+| 2 – only students and organisers create events (students post plans) | Role from the JWT | `403 CANNOT_CREATE_EVENTS` |
 | 5 – title, start and end (end after start), place, category, price ≥ 0 | Request validation and `EventService` (also: the start must be in the future, the category must be approved, the ticket link must be an `https://` URL) | `400 INVALID_INPUT` / `400 INVALID_EVENT` |
 | Only the organiser of an event changes or cancels it; cancelled or ended events can't be changed | `EventService` | `403 NOT_EVENT_ORGANISER`, `409 EVENT_NOT_EDITABLE` |
 | 6 – subscribe only once, only to published events that haven't ended | Atomic add in the subscription store | `409 ALREADY_SUBSCRIBED`, `409 EVENT_NOT_OPEN` |
