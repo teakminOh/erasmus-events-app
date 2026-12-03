@@ -57,24 +57,25 @@ class EventController {
 	record CreateEventRequest(@NotBlank @Size(max = 120) String title, @Size(max = 2000) String description,
 			@NotNull Instant startsAt, @NotNull Instant endsAt, @NotNull @Valid PlaceBody place,
 			@NotNull UUID categoryId, @NotNull @PositiveOrZero @Digits(integer = 6, fraction = 2) BigDecimal price,
-			@Size(max = 500) String ticketLink, @Min(0) @Max(EventService.MAX_CAPACITY) Integer capacity) {
+			@Size(max = 500) String ticketLink, @Min(0) @Max(EventService.MAX_CAPACITY) Integer capacity,
+			@Size(max = 300) String chatLink) {
 
 		EventDetails toDetails() {
 			return new EventDetails(title, description, startsAt, endsAt, place.toPlace(), categoryId, price,
-					ticketLink, capacity);
+					ticketLink, capacity, chatLink);
 		}
 
 	}
 
-	/** Every field is optional: only the ones sent are changed. */
+	/** Every field is optional: only the ones sent are changed. An empty {@code chatLink} removes it. */
 	record UpdateEventRequest(@Size(min = 1, max = 120) String title, @Size(max = 2000) String description,
 			Instant startsAt, Instant endsAt, @Valid PlaceBody place, UUID categoryId,
 			@PositiveOrZero @Digits(integer = 6, fraction = 2) BigDecimal price, @Size(max = 500) String ticketLink,
-			@Min(0) @Max(EventService.MAX_CAPACITY) Integer capacity) {
+			@Min(0) @Max(EventService.MAX_CAPACITY) Integer capacity, @Size(max = 300) String chatLink) {
 
 		EventDetails toDetails() {
 			return new EventDetails(title, description, startsAt, endsAt, place == null ? null : place.toPlace(),
-					categoryId, price, ticketLink, capacity);
+					categoryId, price, ticketLink, capacity, chatLink);
 		}
 
 	}
@@ -82,11 +83,15 @@ class EventController {
 	record CategoryRef(UUID id, String name) {
 	}
 
+	/**
+	 * {@code participants} and {@code chatLink} are only filled for the creator and students going (F22); for
+	 * everyone else, and in the feed, they are null.
+	 */
 	record EventResponse(UUID id, String title, String description, Instant startsAt, Instant endsAt, Place place,
 			CategoryRef category, BigDecimal price, String ticketLink, String status, UUID organiserId,
 			int goingCount, boolean subscribed, Instant changedAt, String organisationName, String kind,
 			String hostName, Integer capacity, Integer placesLeft, int waitlistCount, Integer waitlistPosition,
-			String myStatus) {
+			String myStatus, List<String> participants, String chatLink) {
 
 		static EventResponse of(EventView view) {
 			Event e = view.event();
@@ -96,7 +101,8 @@ class EventController {
 					e.kind().name(), view.hostName(), e.capacity(),
 					e.capacity() == null ? null : Math.max(0, e.capacity() - view.goingCount()), view.waitlistCount(),
 					view.waitlistPosition(),
-					view.subscribed() ? "GOING" : view.waitlistPosition() != null ? "WAITLISTED" : "NONE");
+					view.subscribed() ? "GOING" : view.waitlistPosition() != null ? "WAITLISTED" : "NONE",
+					view.participants(), view.visibleChatLink());
 		}
 
 	}

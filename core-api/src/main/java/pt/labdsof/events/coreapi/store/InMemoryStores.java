@@ -182,6 +182,11 @@ public final class InMemoryStores {
 		}
 
 		@Override
+		public List<UUID> participants(UUID eventId) {
+			return List.copyOf(usersByEvent.getOrDefault(eventId, Set.of()));
+		}
+
+		@Override
 		public boolean addToWaitlist(UUID eventId, UUID userId) {
 			return waitlist(eventId).add(userId);
 		}

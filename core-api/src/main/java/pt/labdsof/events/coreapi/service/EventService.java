@@ -59,11 +59,16 @@ public class EventService {
 	 * the current limit.
 	 */
 	public record EventDetails(String title, String description, Instant startsAt, Instant endsAt, Place place,
-			UUID categoryId, BigDecimal price, String ticketLink, Integer capacity) {
+			UUID categoryId, BigDecimal price, String ticketLink, Integer capacity, String chatLink) {
 
 		public EventDetails(String title, String description, Instant startsAt, Instant endsAt, Place place,
 				UUID categoryId, BigDecimal price, String ticketLink) {
-			this(title, description, startsAt, endsAt, place, categoryId, price, ticketLink, null);
+			this(title, description, startsAt, endsAt, place, categoryId, price, ticketLink, null, null);
+		}
+
+		public EventDetails(String title, String description, Instant startsAt, Instant endsAt, Place place,
+				UUID categoryId, BigDecimal price, String ticketLink, Integer capacity) {
+			this(title, description, startsAt, endsAt, place, categoryId, price, ticketLink, capacity, null);
 		}
 
 	}
@@ -119,7 +124,7 @@ public class EventService {
 		Event event = new Event(UUID.randomUUID(), user.id(), details.categoryId(), details.place(),
 				details.title().trim(), description(details), details.startsAt(), details.endsAt(), details.price(),
 				details.ticketLink(), EventStatus.PUBLISHED, null, user.is(Role.ORGANISER) ? EventKind.OFFICIAL : EventKind.PLAN,
-				limit(details.capacity()));
+				limit(details.capacity()), blankToNull(details.chatLink()));
 		events.save(event);
 		return view(event, user);
 	}
@@ -137,7 +142,8 @@ public class EventService {
 				changes.categoryId() != null ? changes.categoryId() : event.categoryId(),
 				changes.price() != null ? changes.price() : event.price(),
 				changes.ticketLink() != null ? changes.ticketLink() : event.ticketLink(),
-				changes.capacity() != null ? changes.capacity() : event.capacity());
+				changes.capacity() != null ? changes.capacity() : event.capacity(),
+				changes.chatLink() != null ? changes.chatLink() : event.chatLink());
 		validate(details);
 		Integer capacity = limit(details.capacity());
 		if (capacity != null && capacity < subscriptions.countByEvent(eventId)) {
@@ -146,7 +152,7 @@ public class EventService {
 		}
 		Event updated = event.withDetails(details.categoryId(), details.place(), details.title().trim(),
 				description(details), details.startsAt(), details.endsAt(), details.price(), details.ticketLink(),
-				capacity, clock.instant());
+				capacity, blankToNull(details.chatLink()), clock.instant());
 		events.save(updated);
 		fillFreePlaces(updated);
 		return view(updated, user);
@@ -209,6 +215,11 @@ public class EventService {
 		}
 	}
 
+	/** An empty chat link removes it. */
+	private static String blankToNull(String value) {
+		return value == null || value.isBlank() ? null : value.trim();
+	}
+
 	/** 0 means no limit. */
 	private static Integer limit(Integer capacity) {
 		return capacity == null || capacity == 0 ? null : capacity;
@@ -266,6 +277,10 @@ public class EventService {
 			throw ApiException.invalid("INVALID_EVENT", "The number of places must be between 1 and " + MAX_CAPACITY
 					+ ", or 0 for no limit");
 		}
+		if (d.chatLink() != null && !d.chatLink().isBlank() && !isChatInvite(d.chatLink().trim())) {
+			throw ApiException.invalid("INVALID_CHAT_LINK",
+					"The group chat link must be a WhatsApp (https://chat.whatsapp.com/…) or Telegram (https://t.me/…) invite");
+		}
 		if (d.ticketLink() != null && !isHttpsUrl(d.ticketLink())) {
 			throw ApiException.invalid("INVALID_EVENT", "The ticket link must be an https:// URL");
 		}
@@ -281,15 +296,35 @@ public class EventService {
 		}
 	}
 
+	/** F22: only WhatsApp and Telegram group invites, so the link can't send students anywhere else. */
+	private static boolean isChatInvite(String value) {
+		try {
+			URI uri = URI.create(value);
+			return "https".equals(uri.getScheme()) && uri.getPath() != null && uri.getPath().length() > 1
+					&& ("chat.whatsapp.com".equals(uri.getHost()) || "t.me".equals(uri.getHost()));
+		}
+		catch (IllegalArgumentException ex) {
+			return false;
+		}
+	}
+
 	private static String description(EventDetails d) {
 		return d.description() == null ? "" : d.description().trim();
 	}
 
 	private EventView view(Event event, CurrentUser user) {
 		String categoryName = categories.findById(event.categoryId()).map(Category::name).orElse(null);
-		return withHost(new EventView(event, categoryName, subscriptions.countByEvent(event.id()),
-				subscriptions.exists(event.id(), user.id()), subscriptions.waitlistCount(event.id()),
-				subscriptions.waitlistPosition(event.id(), user.id())), users.findById(event.organiserId()));
+		boolean going = subscriptions.exists(event.id(), user.id());
+		EventView view = withHost(new EventView(event, categoryName, subscriptions.countByEvent(event.id()), going,
+				subscriptions.waitlistCount(event.id()), subscriptions.waitlistPosition(event.id(), user.id())),
+				users.findById(event.organiserId()));
+		// F22: the creator and those going see each other's first names and the group chat link.
+		if (!going && !event.isOrganisedBy(user.id())) {
+			return view;
+		}
+		return view.withParticipants(subscriptions.participants(event.id()).stream()
+				.map(id -> users.findById(id).map(EventService::firstName).orElse(null))
+				.filter(name -> name != null).sorted().toList());
 	}
 
 	/**
@@ -297,9 +332,13 @@ public class EventService {
 	 * null when they publish as themselves (rule 4).
 	 */
 	private static EventView withHost(EventView view, Optional<User> host) {
-		String firstName = host.map(User::name).map(name -> name.trim().split("\\s+")[0]).orElse(null);
+		String firstName = host.map(EventService::firstName).orElse(null);
 		String organisation = host.map(User::organisationName).filter(name -> !name.isBlank()).orElse(null);
 		return view.withHost(firstName, organisation);
+	}
+
+	private static String firstName(User user) {
+		return user.name().trim().split("\\s+")[0];
 	}
 
 }
