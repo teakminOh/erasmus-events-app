@@ -12,6 +12,10 @@ import java.util.List;
 public record EventView(Event event, String categoryName, int goingCount, boolean subscribed, int waitlistCount,
 		Integer waitlistPosition, String hostName, String organisationName, List<String> participants) {
 
+	public EventView {
+		participants = participants == null ? null : List.copyOf(participants);
+	}
+
 	/** Built by the stores; the service adds who posted it and, for one event, who is going. */
 	public EventView(Event event, String categoryName, int goingCount, boolean subscribed, int waitlistCount,
 			Integer waitlistPosition) {
@@ -25,7 +29,7 @@ public record EventView(Event event, String categoryName, int goingCount, boolea
 
 	public EventView withParticipants(List<String> names) {
 		return new EventView(event, categoryName, goingCount, subscribed, waitlistCount, waitlistPosition, hostName,
-				organisationName, names == null ? null : List.copyOf(names));
+				organisationName, names);
 	}
 
 	/** The group chat link (F22), only for those who may see the participants. */
