@@ -136,6 +136,22 @@ class PostgresJourneyTest {
 		}
 	}
 
+	record Profile(String homeCountry, List<String> languages) { }
+
+	/** F23: the home country and languages are stored and read back, and cleared with an empty value. */
+	@Test
+	void aStudentSavesTheirHomeCountryAndLanguages() {
+		RestClient student = signedIn(RestClient.create("http://localhost:" + port + "/api/v1"),
+				"acceptance.student@uni-demo.pt");
+		student.patch().uri("/me").body(Map.of("homeCountry", "es", "languages", List.of("es", "EN")))
+				.retrieve().toBodilessEntity();
+		assertThat(student.get().uri("/me").retrieve().body(Profile.class))
+			.isEqualTo(new Profile("ES", List.of("en", "es")));
+
+		student.patch().uri("/me").body(Map.of("homeCountry", "", "languages", List.of())).retrieve().toBodilessEntity();
+		assertThat(student.get().uri("/me").retrieve().body(Profile.class)).isEqualTo(new Profile(null, List.of()));
+	}
+
 	private static RestClient signedIn(RestClient http, String email) {
 		Token auth = http.post().uri("/auth/login").body(Map.of("email", email, "password", DemoData.DEMO_PASSWORD))
 				.retrieve().body(Token.class);

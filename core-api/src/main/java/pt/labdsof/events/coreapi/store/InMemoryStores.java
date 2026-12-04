@@ -41,6 +41,8 @@ public final class InMemoryStores {
 
 		private final Map<UUID, User> byId = new ConcurrentHashMap<>();
 		private final Map<UUID, List<UUID>> interests = new ConcurrentHashMap<>();
+		private final Map<UUID, String> homeCountries = new ConcurrentHashMap<>();
+		private final Map<UUID, List<String>> languages = new ConcurrentHashMap<>();
 		private final CategoryStore categories;
 
 		public Users(CategoryStore categories) {
@@ -65,7 +67,8 @@ public final class InMemoryStores {
 		@Override
 		public synchronized StudentProfile profile(UUID id) {
 			User user = findById(id).orElseThrow(() -> ApiException.notFound("User"));
-			return StudentProfile.of(user, interests.getOrDefault(id, List.of()));
+			return StudentProfile.of(user, interests.getOrDefault(id, List.of()), homeCountries.get(id),
+					languages.getOrDefault(id, List.of()));
 		}
 
 		@Override
@@ -82,6 +85,12 @@ public final class InMemoryStores {
 			save(new User(id, user.name(), user.schoolEmail(), user.passwordHash(), user.role(),
 					user.organisationName(), user.status(), next.arrivalDate(), next.departureDate()));
 			interests.put(id, next.interests());
+			if (next.homeCountry() == null) {
+				homeCountries.remove(id);
+			} else {
+				homeCountries.put(id, next.homeCountry());
+			}
+			languages.put(id, next.languages());
 			return next;
 		}
 

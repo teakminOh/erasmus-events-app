@@ -51,9 +51,10 @@ describe('EventDetail', () => {
   });
 
   it('shows who is going and the group chat to someone going (F22)', () => {
-    show({ subscribed: true, myStatus: 'GOING', participants: ['Ana', 'Zoe'], chatLink: 'https://chat.whatsapp.com/AbC' });
+    show({ subscribed: true, myStatus: 'GOING', participants: [{ firstName: 'Ana', homeCountry: 'ES' }, { firstName: 'Zoe', homeCountry: null }], chatLink: 'https://chat.whatsapp.com/AbC' });
     expect(screen.getByRole('heading', { name: 'Who’s going' })).toBeInTheDocument();
     expect(screen.getByText('Ana')).toBeInTheDocument();
+    expect(screen.getByText('· Spain')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open the group chat' })).toHaveAttribute('href', 'https://chat.whatsapp.com/AbC');
   });
 

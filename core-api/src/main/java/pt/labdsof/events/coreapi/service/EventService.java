@@ -4,6 +4,9 @@ import java.math.BigDecimal;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +22,7 @@ import pt.labdsof.events.coreapi.domain.CurrentUser;
 import pt.labdsof.events.coreapi.domain.Event;
 import pt.labdsof.events.coreapi.domain.EventKind;
 import pt.labdsof.events.coreapi.domain.EventView;
+import pt.labdsof.events.coreapi.domain.Participant;
 import pt.labdsof.events.coreapi.domain.FeedFilter;
 import pt.labdsof.events.coreapi.domain.EventStatus;
 import pt.labdsof.events.coreapi.domain.Place;
@@ -85,6 +89,26 @@ public class EventService {
 	// ---------- feed ----------
 
 	/** Chronological feed of active events (F4), with filters (F5) and cursor pagination. */
+	/** Dates in the pilot city, for "only during my stay" (F24). */
+	private static final ZoneId PILOT_ZONE = ZoneId.of("Europe/Lisbon");
+
+	/**
+	 * F24: limits the feed to events that overlap the student's stay, from the start of the arrival day to the end of
+	 * the departure day. Without stay dates (organisers, moderators) the filter is unchanged.
+	 */
+	public Page feed(CurrentUser user, FeedFilter filter, boolean duringMyStay, UUID cursor, int limit) {
+		if (duringMyStay) {
+			var profile = users.profile(user.id());
+			LocalDate arrival = profile.arrivalDate();
+			LocalDate departure = profile.departureDate();
+			if (arrival != null && departure != null) {
+				filter = filter.within(arrival.atStartOfDay(PILOT_ZONE).toInstant(),
+						departure.plusDays(1).atStartOfDay(PILOT_ZONE).toInstant().minusMillis(1));
+			}
+		}
+		return feed(user, filter, cursor, limit);
+	}
+
 	public Page feed(CurrentUser user, FeedFilter filter, UUID cursor, int limit) {
 		// The controller already allows only 1..100; checked here too, as every caller relies on it.
 		if (limit < 1 || limit > MAX_PAGE_SIZE) {
@@ -323,8 +347,10 @@ public class EventService {
 			return view;
 		}
 		return view.withParticipants(subscriptions.participants(event.id()).stream()
-				.map(id -> users.findById(id).map(EventService::firstName).orElse(null))
-				.filter(name -> name != null).sorted().toList());
+				.map(id -> users.findById(id)
+					.map(found -> new Participant(firstName(found), users.profile(id).homeCountry())).orElse(null))
+				.filter(participant -> participant != null)
+				.sorted(Comparator.comparing(Participant::firstName)).toList());
 	}
 
 	/**

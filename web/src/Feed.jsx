@@ -184,6 +184,7 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
       {onBecomeOrganiser && <button type="button" className="text-button" onClick={onBecomeOrganiser}>Become an organiser</button>}
     </div></div>
     <FilterBar key={toSearch(filters)} filters={filters} categories={categories} busy={busy}
+      hasStay={Boolean(user?.arrivalDate && user?.departureDate)}
       onApply={applyFilters} onClear={() => applyFilters(NO_FILTERS)} />
     {error && <p role="alert">{error}</p>}{failed && !busy && <button onClick={() => load(null)}>Try again</button>}
     {groupByCategory(items).map(section => <section key={section.id} className="category-section"

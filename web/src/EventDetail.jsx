@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { date, places, price } from './format.js';
+import { countryName } from './erasmus.js';
 import Icon from './Icon.jsx';
 import { accentStyle } from './theme.js';
 
@@ -58,7 +59,9 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
       ? <section className="people" aria-labelledby="people-title">
         <h2 id="people-title">Who’s going</h2>
         {event.participants.length > 0
-          ? <ul className="names">{event.participants.map((name, i) => <li key={i}>{name}</li>)}</ul>
+          ? <ul className="names">{event.participants.map((person, i) => <li key={i}>
+            {person.firstName}{person.homeCountry && <span className="country"> · {countryName(person.homeCountry)}</span>}
+          </li>)}</ul>
           : <p>Nobody yet.</p>}
         {event.chatLink && <a className="button" href={event.chatLink} target="_blank" rel="noopener noreferrer">
           Open the group chat</a>}

@@ -44,7 +44,15 @@ class PostgresUsers implements UserStore {
 	private StudentProfile withInterests(User user) {
 		List<UUID> interests = jdbc.sql("select category_id from core.student_interests where user_id = ?")
 				.param(user.id()).query(UUID.class).list().stream().sorted().toList();
-		return StudentProfile.of(user, interests);
+		// F23: optional, so a student without a row has no home country and no languages.
+		Erasmus erasmus = jdbc.sql("select home_country, languages from core.student_profiles where user_id = ?")
+				.param(user.id()).query((rs, row) -> new Erasmus(rs.getString("home_country"),
+						List.of((String[]) rs.getArray("languages").getArray())))
+				.optional().orElse(new Erasmus(null, List.of()));
+		return StudentProfile.of(user, interests, erasmus.homeCountry(), erasmus.languages());
+	}
+
+	private record Erasmus(String homeCountry, List<String> languages) {
 	}
 
 	@Override
@@ -67,6 +75,13 @@ class PostgresUsers implements UserStore {
 					throw MobilityUpdate.invalidInterest();
 				}
 			}
+		}
+		if (changes.homeCountry() != null || changes.languages() != null) {
+			jdbc.sql("""
+					insert into core.student_profiles (user_id, home_country, languages) values (?, ?, ?)
+					on conflict (user_id) do update set home_country = excluded.home_country,
+						languages = excluded.languages
+					""").params(id, next.homeCountry(), next.languages().toArray(String[]::new)).update();
 		}
 		if (changes.arrivalDate() != null || changes.departureDate() != null) {
 			jdbc.sql("update core.users set arrival_date = ?, departure_date = ? where id = ?")

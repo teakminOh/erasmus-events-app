@@ -1,12 +1,17 @@
 import React, { useEffect, useEffectEvent, useState } from 'react';
 import { request } from './api.js';
+import { LANGUAGES, MAX_LANGUAGES, countryName, languageName, sortedCountries } from './erasmus.js';
 
-/** Arrival and departure dates and interests from the approved categories (#14). */
+/**
+ * Arrival and departure dates and interests from the approved categories (#14), and the optional home country and
+ * languages that people going to the same plan see (F23).
+ */
 export default function Mobility({ token, profile, onSaved, onCancel, onExpire }) {
   const [categories, setCategories] = useState([]);
   const [dateError, setDateError] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [languageError, setLanguageError] = useState('');
   const firstTime = !profile.arrivalDate || !profile.departureDate;
 
   // Reads the latest onExpire without reloading the categories whenever the parent re-renders.
@@ -31,10 +36,17 @@ export default function Mobility({ token, profile, onSaved, onCancel, onExpire }
       setDateError('Your departure date must be after your arrival date.');
       return;
     }
+    const languages = fields.getAll('languages');
+    if (languages.length > MAX_LANGUAGES) {
+      setLanguageError(`Choose up to ${MAX_LANGUAGES} languages.`);
+      return;
+    }
+    setLanguageError('');
     setBusy(true);
     try {
       onSaved(await request('/me', { method: 'PATCH', token,
-        data: { arrivalDate, departureDate, interests: fields.getAll('interests') } }));
+        data: { arrivalDate, departureDate, interests: fields.getAll('interests'),
+          homeCountry: fields.get('homeCountry') ?? '', languages } }));
     } catch (err) {
       if (err.status === 401) onExpire();
       else if (err.code === 'INVALID_MOBILITY_DATES') setDateError(err.message);
@@ -63,6 +75,21 @@ export default function Mobility({ token, profile, onSaved, onCancel, onExpire }
             defaultChecked={profile.interests?.includes(category.id)} />{category.name}
         </label>)}
       </fieldset>
+      <label>Home country (optional)
+        <select name="homeCountry" defaultValue={profile.homeCountry ?? ''} aria-describedby="erasmus-hint">
+          <option value="">Prefer not to say</option>
+          {sortedCountries().map(code => <option key={code} value={code}>{countryName(code)}</option>)}
+        </select>
+      </label>
+      <fieldset className="interests" aria-describedby={languageError ? 'erasmus-hint language-error' : 'erasmus-hint'}>
+        <legend>Languages you speak (optional)</legend>
+        {LANGUAGES.map(code => <label key={code} className="check">
+          <input type="checkbox" name="languages" value={code} defaultChecked={profile.languages?.includes(code)} />
+          {languageName(code)}
+        </label>)}
+      </fieldset>
+      <p id="erasmus-hint" className="hint">Only people going to the same plan as you see your home country.</p>
+      {languageError && <p id="language-error" role="alert">{languageError}</p>}
       {error && <p role="alert">{error}</p>}
       <div className="actions">
         <button disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>

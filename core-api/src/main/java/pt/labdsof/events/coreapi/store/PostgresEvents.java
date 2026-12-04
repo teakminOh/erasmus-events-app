@@ -90,6 +90,10 @@ class PostgresEvents implements EventStore {
 			query.append(" and e.price <= :price");
 			params.put("price", filter.maxPrice());
 		}
+		if (filter.kind() != null) {
+			query.append(" and e.kind = :kind");
+			params.put("kind", filter.kind().name());
+		}
 		if (after != null) {
 			query.append(" and (e.starts_at, e.id) > (:afterTime, :afterId)");
 			params.put("afterTime", Timestamp.from(after.startsAt()));

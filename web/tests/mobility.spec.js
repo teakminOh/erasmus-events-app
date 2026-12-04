@@ -15,13 +15,24 @@ test('a student saves valid stay dates and interests', async ({ page }) => {
   await page.getByLabel('Arrival date').fill('2027-02-01');
   await page.getByLabel('Departure date').fill('2027-07-15');
   await page.getByRole('checkbox', { name: 'Sports' }).check();
+  // F23: home country and languages.
+  await page.getByLabel('Home country (optional)').selectOption({ label: 'Spain' });
+  await page.getByRole('checkbox', { name: 'Spanish' }).check();
   await page.getByRole('button', { name: 'Save' }).click();
 
   await expect(page.getByRole('heading', { name: 'Upcoming events' })).toBeVisible();
+  // F20, F24: the new filters are offered once the stay is saved.
+  await page.getByLabel('Show').selectOption({ label: 'Plans by students' });
+  await page.getByRole('checkbox', { name: 'Only during my stay' }).check();
+  await page.getByRole('button', { name: 'Show events' }).click();
+  await expect(page).toHaveURL(/kind=PLAN&stay=1/);
   await page.reload();
+  await expect(page.getByLabel('Show')).toHaveValue('PLAN');
   await page.getByRole('button', { name: 'Edit my stay' }).click();
   await expect(page.getByLabel('Departure date')).toHaveValue('2027-07-15');
   await expect(page.getByRole('checkbox', { name: 'Sports' })).toBeChecked();
+  await expect(page.getByLabel('Home country (optional)')).toHaveValue('ES');
+  await expect(page.getByRole('checkbox', { name: 'Spanish' })).toBeChecked();
 });
 
 test('invalid stay dates show an error and are not saved', async ({ page }) => {

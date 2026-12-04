@@ -1,7 +1,9 @@
 // Feed filters (F5, #34): kept in the page URL so a filtered feed can be reloaded or shared,
 // and translated to the API's GET /events parameters.
 
-export const NO_FILTERS = { categories: [], q: '', place: '', from: '', to: '', free: false };
+// kind: '' (both), 'PLAN' or 'OFFICIAL' (F20). stay: only events during the student's stay (F24).
+export const NO_FILTERS = { categories: [], q: '', place: '', from: '', to: '', free: false, kind: '', stay: false };
+const KINDS = ['PLAN', 'OFFICIAL'];
 
 export function fromSearch(search) {
   const params = new URLSearchParams(search);
@@ -11,7 +13,9 @@ export function fromSearch(search) {
     place: params.get('place') ?? '',
     from: params.get('from') ?? '',
     to: params.get('to') ?? '',
-    free: params.get('free') === '1'
+    free: params.get('free') === '1',
+    kind: KINDS.includes(params.get('kind')) ? params.get('kind') : '',
+    stay: params.get('stay') === '1'
   };
 }
 
@@ -23,6 +27,8 @@ export function toSearch(filters) {
   if (filters.from) params.set('from', filters.from);
   if (filters.to) params.set('to', filters.to);
   if (filters.free) params.set('free', '1');
+  if (filters.kind) params.set('kind', filters.kind);
+  if (filters.stay) params.set('stay', '1');
   const text = params.toString();
   return text ? '?' + text : '';
 }
@@ -36,6 +42,8 @@ export function toApiQuery(filters, cursor) {
   if (filters.from) params.set('from', new Date(filters.from + 'T00:00:00').toISOString());
   if (filters.to) params.set('to', new Date(filters.to + 'T23:59:59.999').toISOString());
   if (filters.free) params.set('maxPrice', '0');
+  if (filters.kind) params.set('kind', filters.kind);
+  if (filters.stay) params.set('duringMyStay', 'true');
   if (cursor) params.set('cursor', cursor);
   const text = params.toString();
   return text ? '?' + text : '';

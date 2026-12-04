@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import { hasFilters } from './filters.js';
 
-/** Search box and filters for the feed (F5). Only approved categories are offered (rule 10). */
-export default function FilterBar({ filters, categories, busy, onApply, onClear }) {
+/**
+ * Search box and filters for the feed (F5). Only approved categories are offered (rule 10). Students can also show
+ * only plans or official events (F20) and only what happens during their stay (F24).
+ */
+export default function FilterBar({ filters, categories, busy, onApply, onClear, hasStay = false }) {
   const [dateError, setDateError] = useState('');
 
   function submit(event) {
@@ -14,7 +17,9 @@ export default function FilterBar({ filters, categories, busy, onApply, onClear 
       place: fields.get('place').trim(),
       from: fields.get('from'),
       to: fields.get('to'),
-      free: fields.get('free') === 'on'
+      free: fields.get('free') === 'on',
+      kind: fields.get('kind') ?? '',
+      stay: fields.get('stay') === 'on'
     };
     if (next.from && next.to && next.to < next.from) {
       setDateError('The “to” date must be on or after the “from” date.');
@@ -36,6 +41,11 @@ export default function FilterBar({ filters, categories, busy, onApply, onClear 
         aria-invalid={dateError ? 'true' : undefined} aria-describedby={dateError ? 'filter-date-error' : undefined} /></label>
       <label>To<input name="to" type="date" defaultValue={filters.to}
         aria-invalid={dateError ? 'true' : undefined} aria-describedby={dateError ? 'filter-date-error' : undefined} /></label>
+      <label>Show<select name="kind" defaultValue={filters.kind}>
+        <option value="">Plans and events</option>
+        <option value="PLAN">Plans by students</option>
+        <option value="OFFICIAL">Official events</option>
+      </select></label>
     </div>
     <div className="filter-chips">
       {categories.length > 0 && <fieldset>
@@ -46,6 +56,8 @@ export default function FilterBar({ filters, categories, busy, onApply, onClear 
         </label>)}</div>
       </fieldset>}
       <label className="check free"><input type="checkbox" name="free" defaultChecked={filters.free} />Free events only</label>
+      {hasStay && <label className="check free"><input type="checkbox" name="stay" defaultChecked={filters.stay} />
+        Only during my stay</label>}
     </div>
     {dateError && <p id="filter-date-error" role="alert">{dateError}</p>}
     {hasFilters(filters) && <div className="actions">
