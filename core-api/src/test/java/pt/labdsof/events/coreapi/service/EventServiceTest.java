@@ -217,7 +217,9 @@ class EventServiceTest {
 	@Test
 	void onlyTheCreatorAndThoseGoingSeeWhoIsGoingAndTheGroupChat() {
 		UUID plan = planWithChat(" https://chat.whatsapp.com/AbCdEf123 ");
-		CurrentUser zoe = savedStudent("Zoe Martin"), ana = savedStudent("Ana Silva"), outsider = savedStudent("Ola");
+		CurrentUser zoe = savedStudent("Zoe Martin");
+		CurrentUser ana = savedStudent("Ana Silva");
+		CurrentUser outsider = savedStudent("Ola");
 		service.subscribe(zoe, plan);
 		service.subscribe(ana, plan);
 
