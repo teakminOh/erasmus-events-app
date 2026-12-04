@@ -1,0 +1,51 @@
+import { test, expect } from '@playwright/test';
+
+// F21 against the real API: a plan with one place, a waitlist, and the freed place moving to the next student.
+async function signIn(page, email) {
+  await page.goto('/');
+  await page.getByLabel('University email').fill(email);
+  await page.getByLabel('Password').fill('skeleton-demo');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Upcoming events' })).toBeVisible();
+}
+
+async function openPlan(page, title) {
+  await page.getByRole('button', { name: new RegExp(title) }).click();
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+}
+
+test('a full plan has a waitlist, and a freed place goes to the next student', async ({ browser }) => {
+  const title = 'Algarve weekend ' + Date.now();
+  const host = await (await browser.newContext()).newPage();
+  const ana = await (await browser.newContext()).newPage();
+  const ben = await (await browser.newContext()).newPage();
+
+  await signIn(host, 'demo.organiser@uni-demo.pt');
+  await host.getByRole('button', { name: 'New event' }).click();
+  await host.getByLabel('Title').fill(title);
+  await host.getByLabel('Starts').fill('2099-07-03T08:00');
+  await host.getByLabel('Ends').fill('2099-07-05T20:00');
+  await host.getByLabel('Place', { exact: true }).fill('Lagos');
+  await host.getByLabel('Category').selectOption({ label: 'Culture' });
+  await host.getByLabel('Places (optional)').fill('1');
+  await host.getByRole('button', { name: 'Publish event' }).click();
+  await expect(host.getByText('0/1 going · 1 left')).toBeVisible();
+
+  await signIn(ana, 'demo.student@uni-demo.pt');
+  await openPlan(ana, title);
+  await ana.getByRole('button', { name: 'I’m going' }).click();
+  await expect(ana.getByText('1/1 going · Full')).toBeVisible();
+
+  await signIn(ben, 'acceptance.student@uni-demo.pt');
+  await openPlan(ben, title);
+  await ben.getByRole('button', { name: 'Join the waitlist' }).click();
+  await expect(ben.getByText('You’re number 1 on the waitlist')).toBeVisible();
+
+  await ana.getByRole('button', { name: 'Not going anymore' }).click();
+  await expect(ana.getByRole('button', { name: 'Join the waitlist' })).toBeVisible(); // Ben took the place
+
+  await ben.reload();
+  await openPlan(ben, title);
+  await expect(ben.getByRole('button', { name: 'Not going anymore' })).toBeVisible();
+  await expect(ben.getByText('1/1 going · Full')).toBeVisible();
+});

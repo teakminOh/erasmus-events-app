@@ -64,8 +64,37 @@ describe('EventForm', () => {
       title: 'Welcome Party', description: '',
       startsAt: new Date('2099-12-10T20:00').toISOString(), endsAt: new Date('2099-12-10T23:00').toISOString(),
       place: { name: 'Student Union Bar', address: '' }, categoryId: 'c1', price: 5.5,
-      ticketLink: 'https://tickets.example/party'
+      ticketLink: 'https://tickets.example/party', capacity: 0
     });
+  });
+
+  it('sends the number of places, and only when it changed while editing (F21)', async () => {
+    const event = { title: 'Algarve', description: '', startsAt: '2099-12-10T08:00:00Z', endsAt: '2099-12-12T20:00:00Z',
+      place: { name: 'Lagos', address: '' }, category: { id: 'c2' }, price: 0, ticketLink: null, capacity: 4 };
+    const onSubmit = vi.fn();
+    render(<EventForm event={event} plan categories={categories} busy={false} error="" onSubmit={onSubmit} onCancel={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: 'Edit plan' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('capacity');
+
+    await userEvent.clear(screen.getByLabelText('Places (optional)'));
+    await userEvent.type(screen.getByLabelText('Places (optional)'), '6');
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(onSubmit.mock.calls[1][0].capacity).toBe(6);
+
+    await userEvent.clear(screen.getByLabelText('Places (optional)'));
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(onSubmit.mock.calls[2][0].capacity).toBe(0); // empty means no limit
+  });
+
+  it('refuses more than 50 places', async () => {
+    const onSubmit = vi.fn();
+    render(<EventForm plan categories={categories} busy={false} error="" onSubmit={onSubmit} onCancel={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Places (optional)'), { target: { value: '51' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Post plan' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Places (optional)')).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('sends only what changed when editing, so a description edit does not report a new time or place', async () => {

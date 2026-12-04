@@ -43,12 +43,13 @@ class EventServiceTest {
 	private final UUID suggested = UUID.randomUUID();
 
 	private InMemoryStores.Events events;
+	private InMemoryStores.Subscriptions subscriptions;
 	private EventService service;
 
 	@BeforeEach
 	void setUp() {
 		InMemoryStores.Categories categories = new InMemoryStores.Categories();
-		InMemoryStores.Subscriptions subscriptions = new InMemoryStores.Subscriptions();
+		subscriptions = new InMemoryStores.Subscriptions();
 		events = new InMemoryStores.Events(categories, subscriptions);
 		categories.save(new Category(parties, "Parties", true));
 		categories.save(new Category(suggested, "Board games", false));
@@ -103,6 +104,103 @@ class EventServiceTest {
 
 		assertThat(service.create(organiser, details("Welcome Party", inDays(3), "0")).event().kind())
 			.isEqualTo(EventKind.OFFICIAL);
+	}
+
+	// ---------- places and waitlist (F21) ----------
+
+	private UUID planWithPlaces(int places) {
+		EventDetails details = details("Algarve this weekend", inDays(3), "0");
+		return service.create(student, new EventDetails(details.title(), details.description(), details.startsAt(),
+				details.endsAt(), details.place(), details.categoryId(), details.price(), null, places)).event().id();
+	}
+
+	private static CurrentUser anotherStudent() {
+		return new CurrentUser(UUID.randomUUID(), Role.STUDENT);
+	}
+
+	@Test
+	void studentsJoinUntilThePlacesAreTakenThenWaitInOrder() {
+		UUID plan = planWithPlaces(2);
+		CurrentUser ana = anotherStudent();
+		CurrentUser ben = anotherStudent();
+		CurrentUser carla = anotherStudent();
+		CurrentUser dan = anotherStudent();
+
+		assertThat(service.subscribe(ana, plan).subscribed()).isTrue();
+		assertThat(service.subscribe(ben, plan).subscribed()).isTrue();
+		EventView third = service.subscribe(carla, plan);
+		assertThat(third.subscribed()).isFalse();
+		assertThat(third.waitlistPosition()).isEqualTo(1);
+		EventView fourth = service.subscribe(dan, plan);
+		assertThat(fourth.waitlistPosition()).isEqualTo(2);
+		assertThat(fourth.goingCount()).isEqualTo(2);
+		assertThat(fourth.waitlistCount()).isEqualTo(2);
+		assertError(() -> service.subscribe(carla, plan), HttpStatus.CONFLICT, "ALREADY_SUBSCRIBED");
+	}
+
+	@Test
+	void aFreedPlaceGoesToTheFirstStudentOnTheWaitlist() {
+		UUID plan = planWithPlaces(1);
+		CurrentUser ana = anotherStudent();
+		CurrentUser ben = anotherStudent();
+		CurrentUser carla = anotherStudent();
+		service.subscribe(ana, plan);
+		service.subscribe(ben, plan);
+		service.subscribe(carla, plan);
+
+		service.unsubscribe(ana, plan);
+
+		assertThat(subscriptions.promoted()).containsExactly(ben.id());
+		assertThat(service.get(ben, plan).subscribed()).isTrue();
+		assertThat(service.get(carla, plan).waitlistPosition()).isEqualTo(1);
+		assertThat(service.get(carla, plan).goingCount()).isEqualTo(1);
+	}
+
+	@Test
+	void leavingTheWaitlistMovesNobodyUp() {
+		UUID plan = planWithPlaces(1);
+		CurrentUser ana = anotherStudent();
+		CurrentUser ben = anotherStudent();
+		service.subscribe(ana, plan);
+		service.subscribe(ben, plan);
+
+		EventView left = service.unsubscribe(ben, plan);
+
+		assertThat(left.waitlistPosition()).isNull();
+		assertThat(left.waitlistCount()).isZero();
+		assertThat(subscriptions.promoted()).isEmpty();
+		assertThat(service.unsubscribe(ben, plan).waitlistCount()).isZero(); // twice does nothing
+	}
+
+	@Test
+	void moreOrUnlimitedPlacesMoveWaitingStudentsUpButFewerThanGoingIsRefused() {
+		UUID plan = planWithPlaces(1);
+		CurrentUser ana = anotherStudent();
+		CurrentUser ben = anotherStudent();
+		CurrentUser carla = anotherStudent();
+		service.subscribe(ana, plan);
+		service.subscribe(ben, plan);
+		service.subscribe(carla, plan);
+
+		EventView two = service.update(student, plan, capacity(2));
+		assertThat(two.goingCount()).isEqualTo(2);
+		assertThat(subscriptions.promoted()).containsExactly(ben.id());
+
+		assertError(() -> service.update(student, plan, capacity(1)), HttpStatus.CONFLICT, "CAPACITY_BELOW_GOING");
+
+		EventView unlimited = service.update(student, plan, capacity(0));
+		assertThat(unlimited.event().capacity()).isNull();
+		assertThat(unlimited.goingCount()).isEqualTo(3);
+		assertThat(unlimited.waitlistCount()).isZero();
+	}
+
+	@Test
+	void anEventHasAtMostFiftyPlaces() {
+		assertError(() -> planWithPlaces(51), HttpStatus.BAD_REQUEST, "INVALID_EVENT");
+	}
+
+	private static EventDetails capacity(int places) {
+		return new EventDetails(null, null, null, null, null, null, null, null, places);
 	}
 
 	@Test

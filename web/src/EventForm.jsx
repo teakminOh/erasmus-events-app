@@ -21,6 +21,7 @@ export function validate(values, creating) {
   if (values.price === '' || Number.isNaN(Number(values.price))) errors.price = 'Enter a price (0 for free).';
   else if (Number(values.price) < 0) errors.price = 'The price can’t be negative.';
   if (values.ticketLink && !/^https:\/\/\S+$/.test(values.ticketLink)) errors.ticketLink = 'The ticket link must start with https://.';
+  if (values.capacity && !/^([1-9]|[1-4]\d|50)$/.test(values.capacity)) errors.capacity = 'Enter a number of places from 1 to 50, or leave it empty.';
   return errors;
 }
 
@@ -47,7 +48,7 @@ export default function EventForm({ event, plan = false, categories, busy, error
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const values = Object.fromEntries(['title', 'description', 'startsAt', 'endsAt', 'placeName', 'placeAddress',
-      'categoryId', 'price', 'ticketLink'].map(key => [key, String(f.get(key) ?? '').trim()]));
+      'categoryId', 'price', 'ticketLink', 'capacity'].map(key => [key, String(f.get(key) ?? '').trim()]));
     const found = validate(values, creating);
     setErrors(found);
     if (Object.keys(found).length > 0) {
@@ -68,6 +69,10 @@ export default function EventForm({ event, plan = false, categories, busy, error
     if (creating || values.endsAt !== toLocalInput(event.endsAt)) data.endsAt = new Date(values.endsAt).toISOString();
     if (creating || values.placeName !== event.place.name || values.placeAddress !== (event.place.address ?? '')) {
       data.place = { name: values.placeName, address: values.placeAddress };
+    }
+    // Places (F21): empty means no limit, which the API takes as 0.
+    if (creating || values.capacity !== String(event.capacity ?? '')) {
+      data.capacity = values.capacity ? Number(values.capacity) : 0;
     }
     onSubmit(data);
   }
@@ -102,6 +107,10 @@ export default function EventForm({ event, plan = false, categories, busy, error
           <option value="">Choose a category</option>
           {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
         </select>
+      </Field>
+      <Field name="capacity" label="Places (optional)" error={errors.capacity}
+        hint="How many people can join, from 1 to 50. Leave empty for no limit. When it’s full, others can join a waitlist.">
+        <input type="number" inputMode="numeric" min="1" max="50" step="1" defaultValue={event?.capacity ?? ''} />
       </Field>
       <Field name="price" label="Price in euros" error={errors.price} hint="0 means free.">
         <input type="number" inputMode="decimal" min="0" step="0.01" defaultValue={event?.price ?? '0'} />

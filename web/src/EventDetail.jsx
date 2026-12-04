@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { date, price } from './format.js';
+import { date, places, price } from './format.js';
 import Icon from './Icon.jsx';
 import { accentStyle } from './theme.js';
 
@@ -11,6 +11,8 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
   const [confirming, setConfirming] = useState(false);
   const plan = event.kind === 'PLAN';
   const noun = plan ? 'plan' : 'event';
+  const waiting = event.myStatus === 'WAITLISTED';
+  const full = event.capacity != null && event.placesLeft === 0;
   const closed = event.status !== 'PUBLISHED' || event.ended;
   const manageable = canManage && !closed;
   return <main style={accentStyle(event.category)}>
@@ -37,14 +39,21 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
         <dd><a href={event.ticketLink} target="_blank" rel="noopener noreferrer">Buy tickets (opens the seller’s site)</a></dd></div>}
     </dl>
     <div className="join">
-      <p className="count" aria-live="polite"><Icon name="people" size={22} />{event.goingCount} going</p>
+      <p className="count" aria-live="polite"><Icon name="people" size={22} />{places(event)}</p>
       <div className="actions">
         {onHide && !canManage && <button type="button" className="text-button" disabled={busy} onClick={onHide}>
           Not interested</button>}
-        <button className={event.subscribed ? 'secondary' : undefined} disabled={busy || (!event.subscribed && closed)} onClick={onToggle}>
-          {event.subscribed ? 'Not going anymore' : <><Icon name="check" />I’m going</>}</button>
+        <button className={event.subscribed || waiting ? 'secondary' : undefined}
+          disabled={busy || (!event.subscribed && !waiting && closed)} onClick={onToggle}>
+          {event.subscribed ? 'Not going anymore'
+            : waiting ? 'Leave the waitlist'
+              : full ? 'Join the waitlist' : <><Icon name="check" />I’m going</>}</button>
       </div>
     </div>
+    {waiting && <p className="banner" role="status">You’re number {event.waitlistPosition} on the waitlist. We’ll email
+      you if a place opens up.</p>}
+    {!waiting && !event.subscribed && full && !closed && event.waitlistCount > 0 &&
+      <p className="hint">{event.waitlistCount} already waiting.</p>}
     {error && <p role="alert">{error}</p>}
     {manageable && <section className="manage" aria-labelledby="manage-title">
       <h2 id="manage-title">Your {noun}</h2>

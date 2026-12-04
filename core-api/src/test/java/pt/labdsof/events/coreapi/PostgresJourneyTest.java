@@ -1,6 +1,14 @@
 package pt.labdsof.events.coreapi;
 
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -77,6 +85,71 @@ class PostgresJourneyTest {
 		Event left = student.delete().uri(path).retrieve().body(Event.class);
 		assertThat(left.goingCount()).isEqualTo(event.goingCount());
 		assertThat(left.subscribed()).isFalse();
+	}
+
+	record Place(UUID id, String myStatus, int goingCount, int waitlistCount) { }
+
+	/** F21: two students race for the last place; the one who leaves hands it to the other, who gets an email. */
+	@Test
+	void theLastPlaceGoesToOneStudentAndAFreedPlaceToTheWaitlist() throws SQLException {
+		RestClient http = RestClient.create("http://localhost:" + port + "/api/v1");
+		RestClient organiser = signedIn(http, "demo.organiser@uni-demo.pt");
+		RestClient ana = signedIn(http, "demo.student@uni-demo.pt");
+		RestClient ben = signedIn(http, "acceptance.student@uni-demo.pt");
+		Place created = organiser.post().uri("/events").body(Map.of("title", "Douro boat trip",
+				"startsAt", Instant.now().plus(60, ChronoUnit.DAYS).toString(),
+				"endsAt", Instant.now().plus(60, ChronoUnit.DAYS).plus(4, ChronoUnit.HOURS).toString(),
+				"place", Map.of("name", "Cais da Ribeira"), "categoryId", DemoData.CULTURE.toString(),
+				"price", 0, "capacity", 1)).retrieve().body(Place.class);
+		String path = "/events/" + created.id() + "/subscription";
+
+		CountDownLatch start = new CountDownLatch(1);
+		var first = CompletableFuture.supplyAsync(() -> take(ana, path, start));
+		var second = CompletableFuture.supplyAsync(() -> take(ben, path, start));
+		start.countDown();
+		List<Place> results = List.of(first.join(), second.join());
+		assertThat(results).extracting(Place::myStatus).containsExactlyInAnyOrder("GOING", "WAITLISTED");
+
+		RestClient going = results.get(0).myStatus().equals("GOING") ? ana : ben;
+		RestClient waiting = going == ana ? ben : ana;
+		UUID waitingId = going == ana ? UUID.fromString("00000000-0000-0000-0000-000000000104") : DemoData.STUDENT_ID;
+		going.delete().uri(path).retrieve().toBodilessEntity();
+
+		Place promoted = waiting.get().uri("/events/" + created.id()).retrieve().body(Place.class);
+		assertThat(promoted.myStatus()).isEqualTo("GOING");
+		assertThat(promoted.goingCount()).isEqualTo(1);
+		assertThat(promoted.waitlistCount()).isZero();
+		// The notifier role sees the queued email (row-level security allows WAITLIST_PROMOTED).
+		try (Connection admin = DriverManager.getConnection("jdbc:postgresql://" + DATABASE.getHost() + ":"
+				+ DATABASE.getMappedPort(5432) + "/postgres", "postgres", "container-only");
+				Statement sql = admin.createStatement()) {
+			sql.execute("set role notify_subscribers");
+			try (PreparedStatement query = admin.prepareStatement("select recipient_id from core.outbox"
+					+ " where type = 'WAITLIST_PROMOTED' and payload->>'eventId' = ?")) {
+				query.setString(1, created.id().toString());
+				try (ResultSet rows = query.executeQuery()) {
+					assertThat(rows.next()).isTrue();
+					assertThat(rows.getObject(1, UUID.class)).isEqualTo(waitingId);
+					assertThat(rows.next()).isFalse();
+				}
+			}
+		}
+	}
+
+	private static RestClient signedIn(RestClient http, String email) {
+		Token auth = http.post().uri("/auth/login").body(Map.of("email", email, "password", DemoData.DEMO_PASSWORD))
+				.retrieve().body(Token.class);
+		return http.mutate().defaultHeaders(h -> h.setBearerAuth(auth.token())).build();
+	}
+
+	private static Place take(RestClient student, String path, CountDownLatch start) {
+		try {
+			start.await();
+		} catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException(ex);
+		}
+		return student.put().uri(path).retrieve().body(Place.class);
 	}
 
 	private int join(RestClient student, String path, CountDownLatch start) {

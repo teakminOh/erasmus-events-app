@@ -72,3 +72,34 @@ Deno.test("event changes commit with their jobs; deliveries retry, deduplicate a
     await Promise.all([db.end(), notifier.end()]);
   }
 });
+
+Deno.test("a student who moves up from a waitlist is emailed, and a cancellation also tells the waitlist", async () => {
+  const db = postgres("postgres://postgres:ci-only@127.0.0.1:5432/postgres", { max: 1 });
+  const notifier = postgres("postgres://ci_notifier:ci-only@127.0.0.1:5432/postgres", { max: 1 });
+  const student = "00000000-0000-0000-0000-000000000104";
+  const event = crypto.randomUUID();
+  try {
+    await db`
+      insert into core.events (id, organiser_id, category_id, place_name, title, starts_at, ends_at, price, status, capacity)
+      select ${event}, organiser_id, category_id, 'Fixture venue', 'Waitlist fixture', starts_at, ends_at, price, status, 1
+      from core.events where id = '00000000-0000-0000-0000-000000000401'`;
+    // Queued by the Core API (as core_api) when a place opens up.
+    await db.begin(async (tx) => {
+      await tx`set local role core_api`;
+      await tx`insert into core.outbox (type, recipient_id, payload)
+        values ('WAITLIST_PROMOTED', ${student}, ${tx.json({ v: 1, eventId: event, title: "Waitlist fixture" })})`;
+    });
+    const sent: { subject: string; text: string }[] = [];
+    const provider = async (_id: string, _email: string, subject: string, text: string) => { sent.push({ subject, text }); };
+    assert.equal((await drain(notifier, provider)).sent, 1);
+    assert.equal(sent[0].subject, "Erasmus Events: a place opened up");
+    assert.match(sent[0].text, /you're now going to Waitlist fixture/);
+
+    await db`insert into core.waitlist (event_id, user_id) values (${event}, ${student})`;
+    await db`update core.events set status = 'CANCELLED' where id = ${event}`;
+    const [job] = await db`select recipient_id from core.outbox where type = 'EVENT_CANCELLED' and payload->>'eventId' = ${event}`;
+    assert.equal(job.recipient_id, student);
+  } finally {
+    await Promise.all([db.end(), notifier.end()]);
+  }
+});

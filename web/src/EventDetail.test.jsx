@@ -30,6 +30,26 @@ describe('EventDetail', () => {
     expect(screen.getByText('Verified organiser')).toBeInTheDocument();
   });
 
+  it('shows the places left, and a full plan offers the waitlist (F21)', async () => {
+    show({ capacity: 4, placesLeft: 1, goingCount: 3 });
+    expect(screen.getByText('3/4 going · 1 left')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'I’m going' })).toBeEnabled();
+  });
+
+  it('offers the waitlist when every place is taken', async () => {
+    const { onToggle } = show({ capacity: 2, placesLeft: 0, goingCount: 2, waitlistCount: 3, myStatus: 'NONE' });
+    expect(screen.getByText('2/2 going · Full')).toBeInTheDocument();
+    expect(screen.getByText('3 already waiting.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Join the waitlist' }));
+    expect(onToggle).toHaveBeenCalled();
+  });
+
+  it('tells a waiting student their place and lets them leave the waitlist', () => {
+    show({ capacity: 2, placesLeft: 0, goingCount: 2, waitlistCount: 2, waitlistPosition: 2, myStatus: 'WAITLISTED' });
+    expect(screen.getByRole('status')).toHaveTextContent('You’re number 2 on the waitlist');
+    expect(screen.getByRole('button', { name: 'Leave the waitlist' })).toBeEnabled();
+  });
+
   it('shows the event and how many are going', () => {
     show();
     expect(screen.getByRole('heading', { name: 'Welcome Party' })).toBeInTheDocument();

@@ -4,7 +4,7 @@ import EventDetail, { Host } from './EventDetail.jsx';
 import EventForm from './EventForm.jsx';
 import FilterBar from './FilterBar.jsx';
 import { fromSearch, hasFilters, NO_FILTERS, toApiQuery, toSearch } from './filters.js';
-import { date, day, month, withEnded } from './format.js';
+import { date, day, month, places, withEnded } from './format.js';
 import { groupByCategory } from './groups.js';
 import Icon from './Icon.jsx';
 import { accentStyle } from './theme.js';
@@ -116,7 +116,9 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
   function toggle() {
     run(async api => {
       try {
-        update(await api('/events/' + detail.id + '/subscription', { method: detail.subscribed ? 'DELETE' : 'PUT' }));
+        // Leaving works the same for going and for the waitlist (F21).
+        const leaving = detail.subscribed || detail.myStatus === 'WAITLISTED';
+        update(await api('/events/' + detail.id + '/subscription', { method: leaving ? 'DELETE' : 'PUT' }));
       } catch (err) {
         if (err.status === 409) update(await api('/events/' + detail.id));
         throw err;
@@ -199,7 +201,8 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
             <span className="meta"><Icon name="pin" size={16} />{item.place.name}</span>
             <span className="going">
               {item.subscribed && <span className="pill yes"><Icon name="check" size={14} />You’re going</span>}
-              <span className="meta"><Icon name="people" size={16} />{item.goingCount} going</span>
+              {item.myStatus === 'WAITLISTED' && <span className="pill">On the waitlist</span>}
+              <span className="meta"><Icon name="people" size={16} />{places(item)}</span>
             </span>
           </span>
         </button>
