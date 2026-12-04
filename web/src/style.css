@@ -194,6 +194,13 @@ dd { margin: .1rem 0 0; }
 .join .count { display: flex; align-items: center; gap: .5rem; font-weight: 700; font-size: 1.1rem; margin: 0; }
 .join .count .icon { color: var(--accent); }
 .join .actions { margin-left: auto; }
+/* Who's going and the group chat (F22). */
+.people { margin-top: 1.5rem; padding: 1.1rem 1.3rem; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }
+.people h2 { font-size: 1.15rem; margin: 0 0 .6rem; }
+.names { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; padding: 0; margin: 0 0 1rem; }
+.names li { padding: .2rem .7rem; border-radius: 999px; background: var(--brand-tint); color: var(--brand); font-weight: 650; }
+a.button { display: inline-flex; align-items: center; gap: .4rem; padding: .6rem 1.1rem; border-radius: 999px; background: var(--brand); color: #fff; font-weight: 700; text-decoration: none; }
+a.button:hover { background: var(--brand-dark); }
 .manage { margin-top: 2rem; padding: 1.3rem; border-radius: var(--radius); border: 2px dashed var(--line); }
 .manage h2 { font-size: 1.15rem; margin: 0 0 .8rem; }
 .manage p { margin: 0; flex-basis: 100%; }

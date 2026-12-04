@@ -34,7 +34,8 @@ class PostgresEvents implements EventStore {
 			rs.getString("title"), rs.getString("description"), rs.getTimestamp("starts_at").toInstant(),
 			rs.getTimestamp("ends_at").toInstant(), rs.getBigDecimal("price"), rs.getString("ticket_link"),
 			EventStatus.valueOf(rs.getString("status")), instantOrNull(rs.getTimestamp("changed_at")),
-			EventKind.valueOf(rs.getString("kind")), rs.getObject("capacity", Integer.class));
+			EventKind.valueOf(rs.getString("kind")), rs.getObject("capacity", Integer.class),
+			rs.getString("chat_link"));
 
 	private static Instant instantOrNull(Timestamp timestamp) {
 		return timestamp == null ? null : timestamp.toInstant();
@@ -115,17 +116,17 @@ class PostgresEvents implements EventStore {
 	public void save(Event event) {
 		jdbc.sql("""
 				insert into core.events (id, organiser_id, category_id, place_name, place_address, title, description,
-					starts_at, ends_at, price, ticket_link, status, changed_at, kind, capacity)
-					values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+					starts_at, ends_at, price, ticket_link, status, changed_at, kind, capacity, chat_link)
+					values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 				on conflict (id) do update set category_id = excluded.category_id, place_name = excluded.place_name,
 					place_address = excluded.place_address, title = excluded.title, description = excluded.description,
 					starts_at = excluded.starts_at, ends_at = excluded.ends_at, price = excluded.price,
 					ticket_link = excluded.ticket_link, status = excluded.status, changed_at = excluded.changed_at,
-					capacity = excluded.capacity
+					capacity = excluded.capacity, chat_link = excluded.chat_link
 				""").params(event.id(), event.organiserId(), event.categoryId(), event.place().name(),
 						event.place().address(), event.title(), event.description(), Timestamp.from(event.startsAt()),
 						Timestamp.from(event.endsAt()), event.price(), event.ticketLink(), event.status().name(),
 						event.changedAt() == null ? null : Timestamp.from(event.changedAt()), event.kind().name(),
-						event.capacity()).update();
+						event.capacity(), event.chatLink()).update();
 	}
 }

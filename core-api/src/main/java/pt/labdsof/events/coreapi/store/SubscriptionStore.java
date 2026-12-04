@@ -19,6 +19,9 @@ public interface SubscriptionStore {
 
 	int countByEvent(UUID eventId);
 
+	/** Who is going (F22). */
+	java.util.List<UUID> participants(UUID eventId);
+
 	/** Adds the user to the end of the waitlist; returns false if they were already on it. */
 	boolean addToWaitlist(UUID eventId, UUID userId);
 

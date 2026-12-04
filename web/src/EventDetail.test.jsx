@@ -50,6 +50,19 @@ describe('EventDetail', () => {
     expect(screen.getByRole('button', { name: 'Leave the waitlist' })).toBeEnabled();
   });
 
+  it('shows who is going and the group chat to someone going (F22)', () => {
+    show({ subscribed: true, myStatus: 'GOING', participants: ['Ana', 'Zoe'], chatLink: 'https://chat.whatsapp.com/AbC' });
+    expect(screen.getByRole('heading', { name: 'Who’s going' })).toBeInTheDocument();
+    expect(screen.getByText('Ana')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open the group chat' })).toHaveAttribute('href', 'https://chat.whatsapp.com/AbC');
+  });
+
+  it('tells someone not going that joining shows the group', () => {
+    show({ participants: null, chatLink: null });
+    expect(screen.queryByRole('heading', { name: 'Who’s going' })).not.toBeInTheDocument();
+    expect(screen.getByText('Join to see who’s going and get the group chat link.')).toBeInTheDocument();
+  });
+
   it('shows the event and how many are going', () => {
     show();
     expect(screen.getByRole('heading', { name: 'Welcome Party' })).toBeInTheDocument();

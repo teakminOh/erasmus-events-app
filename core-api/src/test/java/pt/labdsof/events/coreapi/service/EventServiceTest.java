@@ -199,6 +199,53 @@ class EventServiceTest {
 		assertError(() -> planWithPlaces(51), HttpStatus.BAD_REQUEST, "INVALID_EVENT");
 	}
 
+	// ---------- participants and group chat (F22) ----------
+
+	private CurrentUser savedStudent(String name) {
+		CurrentUser user = anotherStudent();
+		users.save(new User(user.id(), name, user.id() + "@isep.ipp.pt", "hash", Role.STUDENT, null,
+				AccountStatus.ACTIVE, null, null));
+		return user;
+	}
+
+	private UUID planWithChat(String link) {
+		EventDetails d = details("Hike to Peneda-Gerês", inDays(3), "0");
+		return service.create(student, new EventDetails(d.title(), d.description(), d.startsAt(), d.endsAt(), d.place(),
+				d.categoryId(), d.price(), null, null, link)).event().id();
+	}
+
+	@Test
+	void onlyTheCreatorAndThoseGoingSeeWhoIsGoingAndTheGroupChat() {
+		UUID plan = planWithChat(" https://chat.whatsapp.com/AbCdEf123 ");
+		CurrentUser zoe = savedStudent("Zoe Martin");
+		CurrentUser ana = savedStudent("Ana Silva");
+		CurrentUser outsider = savedStudent("Ola");
+		service.subscribe(zoe, plan);
+		service.subscribe(ana, plan);
+
+		EventView going = service.get(zoe, plan);
+		assertThat(going.participants()).containsExactly("Ana", "Zoe");
+		assertThat(going.visibleChatLink()).isEqualTo("https://chat.whatsapp.com/AbCdEf123");
+		assertThat(service.get(student, plan).participants()).containsExactly("Ana", "Zoe"); // the creator
+
+		EventView notGoing = service.get(outsider, plan);
+		assertThat(notGoing.participants()).isNull();
+		assertThat(notGoing.visibleChatLink()).isNull();
+		assertThat(service.feed(zoe, new FeedFilter(null, null, null, null, null, null), null, 20).items())
+			.allSatisfy(row -> assertThat(row.visibleChatLink()).isNull());
+	}
+
+	@Test
+	void theGroupChatMustBeAWhatsAppOrTelegramInviteAndCanBeRemoved() {
+		assertError(() -> planWithChat("https://evil.example/join"), HttpStatus.BAD_REQUEST, "INVALID_CHAT_LINK");
+		assertError(() -> planWithChat("http://chat.whatsapp.com/abc"), HttpStatus.BAD_REQUEST, "INVALID_CHAT_LINK");
+		UUID plan = planWithChat("https://t.me/+porto_hikers");
+
+		EventView removed = service.update(student, plan,
+				new EventDetails(null, null, null, null, null, null, null, null, null, ""));
+		assertThat(removed.event().chatLink()).isNull();
+	}
+
 	private static EventDetails capacity(int places) {
 		return new EventDetails(null, null, null, null, null, null, null, null, places);
 	}

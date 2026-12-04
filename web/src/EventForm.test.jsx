@@ -88,6 +88,14 @@ describe('EventForm', () => {
     expect(onSubmit.mock.calls[2][0].capacity).toBe(0); // empty means no limit
   });
 
+  it('accepts only a WhatsApp or Telegram invite as the group chat', async () => {
+    const onSubmit = vi.fn();
+    render(<EventForm plan categories={categories} busy={false} error="" onSubmit={onSubmit} onCancel={vi.fn()} />);
+    await userEvent.type(screen.getByLabelText('Group chat link (optional)'), 'https://evil.example/join');
+    await userEvent.click(screen.getByRole('button', { name: 'Post plan' }));
+    expect(screen.getByLabelText('Group chat link (optional)')).toHaveAttribute('aria-invalid', 'true');
+  });
+
   it('refuses more than 50 places', async () => {
     const onSubmit = vi.fn();
     render(<EventForm plan categories={categories} busy={false} error="" onSubmit={onSubmit} onCancel={vi.fn()} />);

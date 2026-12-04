@@ -42,6 +42,12 @@ class PostgresSubscriptions implements SubscriptionStore {
 	}
 
 	@Override
+	public java.util.List<UUID> participants(UUID eventId) {
+		return jdbc.sql("select user_id from core.subscriptions where event_id = ?").param(eventId).query(UUID.class)
+				.list();
+	}
+
+	@Override
 	public boolean addToWaitlist(UUID eventId, UUID userId) {
 		return jdbc.sql("insert into core.waitlist (event_id, user_id) values (?, ?) on conflict do nothing")
 				.params(eventId, userId).update() == 1;

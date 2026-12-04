@@ -54,6 +54,16 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
       you if a place opens up.</p>}
     {!waiting && !event.subscribed && full && !closed && event.waitlistCount > 0 &&
       <p className="hint">{event.waitlistCount} already waiting.</p>}
+    {event.participants
+      ? <section className="people" aria-labelledby="people-title">
+        <h2 id="people-title">Who’s going</h2>
+        {event.participants.length > 0
+          ? <ul className="names">{event.participants.map((name, i) => <li key={i}>{name}</li>)}</ul>
+          : <p>Nobody yet.</p>}
+        {event.chatLink && <a className="button" href={event.chatLink} target="_blank" rel="noopener noreferrer">
+          Open the group chat</a>}
+      </section>
+      : !closed && <p className="hint">Join to see who’s going and get the group chat link.</p>}
     {error && <p role="alert">{error}</p>}
     {manageable && <section className="manage" aria-labelledby="manage-title">
       <h2 id="manage-title">Your {noun}</h2>
