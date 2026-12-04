@@ -121,7 +121,10 @@ class EventServiceTest {
 	@Test
 	void studentsJoinUntilThePlacesAreTakenThenWaitInOrder() {
 		UUID plan = planWithPlaces(2);
-		CurrentUser ana = anotherStudent(), ben = anotherStudent(), carla = anotherStudent(), dan = anotherStudent();
+		CurrentUser ana = anotherStudent();
+		CurrentUser ben = anotherStudent();
+		CurrentUser carla = anotherStudent();
+		CurrentUser dan = anotherStudent();
 
 		assertThat(service.subscribe(ana, plan).subscribed()).isTrue();
 		assertThat(service.subscribe(ben, plan).subscribed()).isTrue();
@@ -138,7 +141,9 @@ class EventServiceTest {
 	@Test
 	void aFreedPlaceGoesToTheFirstStudentOnTheWaitlist() {
 		UUID plan = planWithPlaces(1);
-		CurrentUser ana = anotherStudent(), ben = anotherStudent(), carla = anotherStudent();
+		CurrentUser ana = anotherStudent();
+		CurrentUser ben = anotherStudent();
+		CurrentUser carla = anotherStudent();
 		service.subscribe(ana, plan);
 		service.subscribe(ben, plan);
 		service.subscribe(carla, plan);
@@ -154,7 +159,8 @@ class EventServiceTest {
 	@Test
 	void leavingTheWaitlistMovesNobodyUp() {
 		UUID plan = planWithPlaces(1);
-		CurrentUser ana = anotherStudent(), ben = anotherStudent();
+		CurrentUser ana = anotherStudent();
+		CurrentUser ben = anotherStudent();
 		service.subscribe(ana, plan);
 		service.subscribe(ben, plan);
 
@@ -169,7 +175,9 @@ class EventServiceTest {
 	@Test
 	void moreOrUnlimitedPlacesMoveWaitingStudentsUpButFewerThanGoingIsRefused() {
 		UUID plan = planWithPlaces(1);
-		CurrentUser ana = anotherStudent(), ben = anotherStudent(), carla = anotherStudent();
+		CurrentUser ana = anotherStudent();
+		CurrentUser ben = anotherStudent();
+		CurrentUser carla = anotherStudent();
 		service.subscribe(ana, plan);
 		service.subscribe(ben, plan);
 		service.subscribe(carla, plan);

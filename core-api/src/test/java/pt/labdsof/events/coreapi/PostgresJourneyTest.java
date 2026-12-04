@@ -3,6 +3,7 @@ package pt.labdsof.events.coreapi;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -123,11 +124,14 @@ class PostgresJourneyTest {
 				+ DATABASE.getMappedPort(5432) + "/postgres", "postgres", "container-only");
 				Statement sql = admin.createStatement()) {
 			sql.execute("set role notify_subscribers");
-			try (ResultSet rows = sql.executeQuery("select recipient_id from core.outbox where type = 'WAITLIST_PROMOTED'"
-					+ " and payload->>'eventId' = '" + created.id() + "'")) {
-				assertThat(rows.next()).isTrue();
-				assertThat(rows.getObject(1, UUID.class)).isEqualTo(waitingId);
-				assertThat(rows.next()).isFalse();
+			try (PreparedStatement query = admin.prepareStatement("select recipient_id from core.outbox"
+					+ " where type = 'WAITLIST_PROMOTED' and payload->>'eventId' = ?")) {
+				query.setString(1, created.id().toString());
+				try (ResultSet rows = query.executeQuery()) {
+					assertThat(rows.next()).isTrue();
+					assertThat(rows.getObject(1, UUID.class)).isEqualTo(waitingId);
+					assertThat(rows.next()).isFalse();
+				}
 			}
 		}
 	}
