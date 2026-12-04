@@ -9,19 +9,21 @@ import { accentStyle } from './theme.js';
  */
 export default function EventDetail({ event, busy, error, onBack, onToggle, onHide, canManage, onEdit, onCancelEvent }) {
   const [confirming, setConfirming] = useState(false);
+  const plan = event.kind === 'PLAN';
+  const noun = plan ? 'plan' : 'event';
   const closed = event.status !== 'PUBLISHED' || event.ended;
   const manageable = canManage && !closed;
   return <main style={accentStyle(event.category)}>
     <button className="link" disabled={busy} onClick={onBack}>← All events</button>
     {event.status === 'CANCELLED'
-      ? <p className="banner cancelled"><strong>This event has been cancelled.</strong></p>
+      ? <p className="banner cancelled"><strong>This {noun} has been cancelled.</strong></p>
       : event.changedAt && <p className="banner"><span>
         <strong>The time or place changed</strong> on {date.format(new Date(event.changedAt))}. The details below are up to date.
       </span></p>}
     <div className="event-hero">
       <span className="category">{event.category.name}</span>
       <h1>{event.title}</h1>
-      {event.organisationName && <p className="organiser"><Icon name="shield" />Organised by {event.organisationName}</p>}
+      <Host event={event} />
       {event.description && <p>{event.description}</p>}
     </div>
     <dl className="facts">
@@ -45,17 +47,32 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
     </div>
     {error && <p role="alert">{error}</p>}
     {manageable && <section className="manage" aria-labelledby="manage-title">
-      <h2 id="manage-title">Your event</h2>
+      <h2 id="manage-title">Your {noun}</h2>
       {confirming
         ? <div className="actions">
-          <p>Cancel this event? Everyone going will be told by email. This can’t be undone.</p>
-          <button className="danger" disabled={busy} onClick={onCancelEvent}>Yes, cancel the event</button>
+          <p>Cancel this {noun}? Everyone going will be told by email. This can’t be undone.</p>
+          <button className="danger" disabled={busy} onClick={onCancelEvent}>Yes, cancel the {noun}</button>
           <button type="button" className="text-button" onClick={() => setConfirming(false)}>Keep it</button>
         </div>
         : <div className="actions">
-          <button disabled={busy} onClick={onEdit}>Edit event</button>
-          <button type="button" className="text-button" disabled={busy} onClick={() => setConfirming(true)}>Cancel event</button>
+          <button disabled={busy} onClick={onEdit}>Edit {noun}</button>
+          <button type="button" className="text-button" disabled={busy} onClick={() => setConfirming(true)}>Cancel {noun}</button>
         </div>}
     </section>}
   </main>;
+}
+
+/** Who posted it: a student's plan (F20), or an official event from a verified organiser (F2, rule 4). */
+export function Host({ event, compact = false }) {
+  if (event.kind === 'PLAN') {
+    if (!event.hostName) return null;
+    const by = <><Icon name="user" size={compact ? 16 : 18} />Plan by {event.hostName}</>;
+    return compact ? <span className="meta">{by}</span> : <p className="organiser">{by}</p>;
+  }
+  const badge = <span className="pill official"><Icon name="shield" size={14} />Verified organiser</span>;
+  if (compact) return badge;
+  const name = event.organisationName || event.hostName;
+  return <div className="organiser-row">
+    {name && <p className="organiser"><Icon name="shield" />Organised by {name}</p>}{badge}
+  </div>;
 }

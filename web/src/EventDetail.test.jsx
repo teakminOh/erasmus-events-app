@@ -17,6 +17,19 @@ function show(changes = {}, props = {}) {
 }
 
 describe('EventDetail', () => {
+  it('shows a student’s plan with the first name of who posts it', () => {
+    show({ kind: 'PLAN', hostName: 'Inês' }, { canManage: true, onEdit: vi.fn(), onCancelEvent: vi.fn() });
+    expect(screen.getByText('Plan by Inês')).toBeInTheDocument();
+    expect(screen.queryByText('Verified organiser')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit plan' })).toBeInTheDocument();
+  });
+
+  it('marks an official event as coming from a verified organiser', () => {
+    show({ kind: 'OFFICIAL', hostName: 'Rui', organisationName: null });
+    expect(screen.getByText('Organised by Rui')).toBeInTheDocument();
+    expect(screen.getByText('Verified organiser')).toBeInTheDocument();
+  });
+
   it('shows the event and how many are going', () => {
     show();
     expect(screen.getByRole('heading', { name: 'Welcome Party' })).toBeInTheDocument();

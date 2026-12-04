@@ -7,15 +7,18 @@ import java.util.UUID;
 
 /**
  * An event. Immutable: changes return a new instance, which the store saves. {@code changedAt} is when the time or
- * place last changed (null if never), the same changes that notify subscribers (F16).
+ * place last changed (null if never), the same changes that notify subscribers (F16). {@code kind} is fixed when the
+ * event is created.
  */
 public record Event(UUID id, UUID organiserId, UUID categoryId, Place place, String title, String description,
-		Instant startsAt, Instant endsAt, BigDecimal price, String ticketLink, EventStatus status, Instant changedAt) {
+		Instant startsAt, Instant endsAt, BigDecimal price, String ticketLink, EventStatus status, Instant changedAt,
+		EventKind kind) {
 
-	/** A new event, never changed. */
+	/** A new official event, never changed. */
 	public Event(UUID id, UUID organiserId, UUID categoryId, Place place, String title, String description,
 			Instant startsAt, Instant endsAt, BigDecimal price, String ticketLink, EventStatus status) {
-		this(id, organiserId, categoryId, place, title, description, startsAt, endsAt, price, ticketLink, status, null);
+		this(id, organiserId, categoryId, place, title, description, startsAt, endsAt, price, ticketLink, status, null,
+				EventKind.OFFICIAL);
 	}
 
 	public boolean hasEnded(Instant now) {
@@ -36,12 +39,12 @@ public record Event(UUID id, UUID organiserId, UUID categoryId, Place place, Str
 		boolean timeOrPlaceChanged = !startsAt.equals(this.startsAt) || !endsAt.equals(this.endsAt)
 				|| !Objects.equals(place, this.place);
 		return new Event(id, organiserId, categoryId, place, title, description, startsAt, endsAt, price, ticketLink,
-				status, timeOrPlaceChanged ? now : changedAt);
+				status, timeOrPlaceChanged ? now : changedAt, kind);
 	}
 
 	public Event cancel() {
 		return new Event(id, organiserId, categoryId, place, title, description, startsAt, endsAt, price, ticketLink,
-				EventStatus.CANCELLED, changedAt);
+				EventStatus.CANCELLED, changedAt, kind);
 	}
 
 }

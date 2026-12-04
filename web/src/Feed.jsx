@@ -1,6 +1,6 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { request } from './api.js';
-import EventDetail from './EventDetail.jsx';
+import EventDetail, { Host } from './EventDetail.jsx';
 import EventForm from './EventForm.jsx';
 import FilterBar from './FilterBar.jsx';
 import { fromSearch, hasFilters, NO_FILTERS, toApiQuery, toSearch } from './filters.js';
@@ -163,7 +163,8 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
   }
 
   if (form) {
-    return <EventForm event={form === 'edit' ? detail : null} categories={categories} busy={busy} error={error}
+    const plan = form === 'edit' ? detail.kind === 'PLAN' : user?.role !== 'ORGANISER';
+    return <EventForm event={form === 'edit' ? detail : null} plan={plan} categories={categories} busy={busy} error={error}
       onSubmit={saveEvent} onCancel={() => { setError(''); setForm(null); }} />;
   }
   if (detail) {
@@ -173,8 +174,9 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
   }
   return <main><div className="title-row"><h1>Upcoming events</h1>
     <div className="actions">
-      {user?.role === 'ORGANISER' && <button type="button" onClick={() => openForm('create')}>
-        <Icon name="plus" />New event</button>}
+      {/* Students post plans (F20); verified organisers publish official events. */}
+      {(user?.role === 'ORGANISER' || user?.role === 'STUDENT') && <button type="button" onClick={() => openForm('create')}>
+        <Icon name="plus" />{user.role === 'ORGANISER' ? 'New event' : 'New plan'}</button>}
       {onReview && <button type="button" onClick={onReview}><Icon name="shield" />Organiser requests</button>}
       {onEditStay && <button type="button" className="text-button" onClick={onEditStay}>Edit my stay</button>}
       {onBecomeOrganiser && <button type="button" className="text-button" onClick={onBecomeOrganiser}>Become an organiser</button>}
@@ -192,6 +194,7 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
           </span>
           <span className="event-body">
             <strong id={'title-' + item.id}>{item.title}</strong>
+            <Host event={item} compact />
             <span className="meta"><Icon name="calendar" size={16} />{date.format(new Date(item.startsAt))}</span>
             <span className="meta"><Icon name="pin" size={16} />{item.place.name}</span>
             <span className="going">

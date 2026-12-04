@@ -169,17 +169,26 @@ class ApiTest {
 	}
 
 	@Test
-	void aStudentCannotCreateEvents() {
-		Response res = call(HttpMethod.POST, "/api/v1/events", Map.of(
-				"title", "Party",
+	void aStudentPostsAPlanAndAModeratorCannotCreateEvents() {
+		Map<String, Object> plan = Map.of(
+				"title", "Algarve this weekend",
 				"startsAt", Instant.now().plus(1, ChronoUnit.DAYS).toString(),
 				"endsAt", Instant.now().plus(2, ChronoUnit.DAYS).toString(),
-				"place", Map.of("name", "Bar"),
+				"place", Map.of("name", "Lagos"),
 				"categoryId", DemoData.PARTIES.toString(),
-				"price", 0), token(STUDENT));
+				"price", 0);
+		String student = token(STUDENT);
 
-		assertThat(res.status()).isEqualTo(403);
-		assertThat(res.body()).containsEntry("code", "NOT_ORGANISER");
+		Response created = call(HttpMethod.POST, "/api/v1/events", plan, student);
+		assertThat(created.status()).isEqualTo(201);
+		assertThat(created.body()).containsEntry("kind", "PLAN").containsEntry("hostName", "Demo")
+			.containsEntry("organisationName", null);
+		// Cancelled again, so the demo feed stays the same for the other tests.
+		call(HttpMethod.POST, "/api/v1/events/" + created.body().get("id") + "/cancel", null, student);
+
+		Response moderator = call(HttpMethod.POST, "/api/v1/events", plan, token(MODERATOR));
+		assertThat(moderator.status()).isEqualTo(403);
+		assertThat(moderator.body()).containsEntry("code", "CANNOT_CREATE_EVENTS");
 	}
 
 	@Test

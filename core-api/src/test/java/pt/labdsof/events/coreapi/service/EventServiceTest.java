@@ -20,6 +20,7 @@ import pt.labdsof.events.coreapi.domain.AccountStatus;
 import pt.labdsof.events.coreapi.domain.Category;
 import pt.labdsof.events.coreapi.domain.CurrentUser;
 import pt.labdsof.events.coreapi.domain.Event;
+import pt.labdsof.events.coreapi.domain.EventKind;
 import pt.labdsof.events.coreapi.domain.EventStatus;
 import pt.labdsof.events.coreapi.domain.Place;
 import pt.labdsof.events.coreapi.domain.Role;
@@ -92,9 +93,23 @@ class EventServiceTest {
 	}
 
 	@Test
-	void aStudentCannotCreateEvents() {
-		assertError(() -> service.create(student, details("Party", inDays(3), "0")), HttpStatus.FORBIDDEN,
-				"NOT_ORGANISER");
+	void aStudentPostsAPlanAndAnOrganiserAnOfficialEvent() {
+		users.save(new User(student.id(), "Inês Costa", "ines@isep.ipp.pt", "hash", Role.STUDENT, null,
+				AccountStatus.ACTIVE, null, null));
+		EventView plan = service.create(student, details("Hike to Peneda-Gerês", inDays(3), "0"));
+		assertThat(plan.event().kind()).isEqualTo(EventKind.PLAN);
+		assertThat(plan.hostName()).isEqualTo("Inês");
+		assertThat(plan.organisationName()).isNull();
+
+		assertThat(service.create(organiser, details("Welcome Party", inDays(3), "0")).event().kind())
+			.isEqualTo(EventKind.OFFICIAL);
+	}
+
+	@Test
+	void aModeratorCannotCreateEvents() {
+		CurrentUser moderator = new CurrentUser(UUID.randomUUID(), Role.MODERATOR);
+		assertError(() -> service.create(moderator, details("Party", inDays(3), "0")), HttpStatus.FORBIDDEN,
+				"CANNOT_CREATE_EVENTS");
 	}
 
 	@Test

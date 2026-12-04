@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ import pt.labdsof.events.coreapi.common.ApiException;
 import pt.labdsof.events.coreapi.domain.Category;
 import pt.labdsof.events.coreapi.domain.CurrentUser;
 import pt.labdsof.events.coreapi.domain.Event;
+import pt.labdsof.events.coreapi.domain.EventKind;
 import pt.labdsof.events.coreapi.domain.EventView;
 import pt.labdsof.events.coreapi.domain.FeedFilter;
 import pt.labdsof.events.coreapi.domain.EventStatus;
@@ -77,10 +79,9 @@ public class EventService {
 		List<EventView> rows = events.feed(user.id(), filter, clock.instant(), after, limit + 1);
 		boolean more = rows.size() > limit;
 		// One lookup per organiser on the page, not per event.
-		Map<UUID, String> organisations = new HashMap<>();
+		Map<UUID, Optional<User>> hosts = new HashMap<>();
 		List<EventView> page = (more ? rows.subList(0, limit) : rows).stream()
-			.map(row -> row.withOrganisationName(organisations.computeIfAbsent(row.event().organiserId(),
-					this::organisationName)))
+			.map(row -> withHost(row, hosts.computeIfAbsent(row.event().organiserId(), users::findById)))
 			.toList();
 		return new Page(page, more ? page.get(page.size() - 1).event().id() : null);
 	}
@@ -91,10 +92,13 @@ public class EventService {
 
 	// ---------- organiser actions ----------
 
-	/** Only organisers create events (rule 2), and every event follows rule 5. */
+	/**
+	 * Verified organisers publish official events and students post plans (rule 2, F20); moderators publish nothing.
+	 * Every event follows rule 5.
+	 */
 	public EventView create(CurrentUser user, EventDetails details) {
-		if (!user.is(Role.ORGANISER)) {
-			throw ApiException.forbidden("NOT_ORGANISER", "Only verified organisers can create events");
+		if (!user.is(Role.ORGANISER) && !user.is(Role.STUDENT)) {
+			throw ApiException.forbidden("CANNOT_CREATE_EVENTS", "Only students and verified organisers can create events");
 		}
 		validate(details);
 		if (!details.startsAt().isAfter(clock.instant())) {
@@ -102,7 +106,7 @@ public class EventService {
 		}
 		Event event = new Event(UUID.randomUUID(), user.id(), details.categoryId(), details.place(),
 				details.title().trim(), description(details), details.startsAt(), details.endsAt(), details.price(),
-				details.ticketLink(), EventStatus.PUBLISHED);
+				details.ticketLink(), EventStatus.PUBLISHED, null, user.is(Role.ORGANISER) ? EventKind.OFFICIAL : EventKind.PLAN);
 		events.save(event);
 		return view(event, user);
 	}
@@ -227,13 +231,18 @@ public class EventService {
 
 	private EventView view(Event event, CurrentUser user) {
 		String categoryName = categories.findById(event.categoryId()).map(Category::name).orElse(null);
-		return new EventView(event, categoryName, subscriptions.countByEvent(event.id()),
-				subscriptions.exists(event.id(), user.id()), organisationName(event.organiserId()));
+		return withHost(new EventView(event, categoryName, subscriptions.countByEvent(event.id()),
+				subscriptions.exists(event.id(), user.id())), users.findById(event.organiserId()));
 	}
 
-	/** Rule 4: the association or programme the organiser represents, or null when they publish as themselves. */
-	private String organisationName(UUID organiserId) {
-		return users.findById(organiserId).map(User::organisationName).filter(name -> !name.isBlank()).orElse(null);
+	/**
+	 * Who posted the event: their first name, and for an organiser the association or programme they represent, or
+	 * null when they publish as themselves (rule 4).
+	 */
+	private static EventView withHost(EventView view, Optional<User> host) {
+		String firstName = host.map(User::name).map(name -> name.trim().split("\\s+")[0]).orElse(null);
+		String organisation = host.map(User::organisationName).filter(name -> !name.isBlank()).orElse(null);
+		return view.withHost(firstName, organisation);
 	}
 
 }

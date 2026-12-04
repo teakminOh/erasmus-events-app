@@ -34,9 +34,13 @@ function Field({ name, label, error, hint, children }) {
   </div>;
 }
 
-/** Create or edit an event (F3, #25). The API checks the same rules; its message is shown if it still refuses. */
-export default function EventForm({ event, categories, busy, error, onSubmit, onCancel }) {
+/**
+ * Create or edit an event (F3, #25) or a student's plan (F20). The API checks the same rules; its message is shown
+ * if it still refuses.
+ */
+export default function EventForm({ event, plan = false, categories, busy, error, onSubmit, onCancel }) {
   const creating = !event;
+  const noun = plan ? 'plan' : 'event';
   const [errors, setErrors] = useState({});
 
   function submit(e) {
@@ -69,7 +73,7 @@ export default function EventForm({ event, categories, busy, error, onSubmit, on
   }
 
   return <main className="login form-wide"><section>
-    <h1>{creating ? 'New event' : 'Edit event'}</h1>
+    <h1>{creating ? 'New ' + noun : 'Edit ' + noun}</h1>
     <form onSubmit={submit} noValidate>
       <Field name="title" label="Title" error={errors.title}>
         <input maxLength={120} defaultValue={event?.title} />
@@ -107,7 +111,7 @@ export default function EventForm({ event, categories, busy, error, onSubmit, on
       </Field>
       {error && <p role="alert">{error}</p>}
       <div className="actions">
-        <button disabled={busy}>{busy ? 'Saving…' : creating ? 'Publish event' : 'Save changes'}</button>
+        <button disabled={busy}>{busy ? 'Saving…' : creating ? (plan ? 'Post plan' : 'Publish event') : 'Save changes'}</button>
         <button type="button" className="text-button" onClick={onCancel}>Back</button>
       </div>
     </form>

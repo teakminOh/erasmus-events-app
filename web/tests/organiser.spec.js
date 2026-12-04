@@ -43,7 +43,27 @@ test('an organiser publishes, edits and cancels an event', async ({ page }) => {
   await expect(page.getByRole('button', { name: new RegExp(title) })).toHaveCount(0);
 });
 
-test('a student cannot create or change events', async ({ page }) => {
+test('a student posts and cancels a plan (F20)', async ({ page }) => {
+  const title = 'Hike to Peneda-Gerês ' + Date.now();
+  await signIn(page, 'demo.student@uni-demo.pt');
+
+  await page.getByRole('button', { name: 'New plan' }).click();
+  await expect(page.getByRole('heading', { name: 'New plan' })).toBeVisible();
+  await page.getByLabel('Title').fill(title);
+  await page.getByLabel('Starts').fill('2099-06-01T08:00');
+  await page.getByLabel('Ends').fill('2099-06-01T19:00');
+  await page.getByLabel('Place', { exact: true }).fill('Peneda-Gerês National Park');
+  await page.getByLabel('Category').selectOption({ label: 'Sports' });
+  await page.getByRole('button', { name: 'Post plan' }).click();
+
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  await expect(page.getByText('Plan by Demo')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel plan' }).click();
+  await page.getByRole('button', { name: 'Yes, cancel the plan' }).click();
+  await expect(page.getByText('This plan has been cancelled.')).toBeVisible();
+});
+
+test('a student cannot publish official events or change others’ events', async ({ page }) => {
   await signIn(page, 'demo.student@uni-demo.pt');
   await expect(page.getByRole('button', { name: 'New event' })).toHaveCount(0);
   await page.getByRole('button', { name: /Welcome Party/ }).click();
