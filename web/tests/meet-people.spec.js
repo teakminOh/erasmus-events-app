@@ -20,6 +20,9 @@ test('a student asks people for a coffee and another joins with one tap', async 
   await host.getByRole('button', { name: /Coffee or a drink/ }).click();
   await expect(host.getByLabel('Places (optional)')).toHaveValue('4');
   await expect(host.getByLabel('Category')).toHaveValue('6a0c1f2e-0001-4c5e-9b1a-000000000004');
+  // The feed is shared with the other tests: post under Parties, whose section is already first, so a plan
+  // starting in two hours doesn't change the category order that filters.spec.js checks.
+  await host.getByLabel('Category').selectOption({ label: 'Parties' });
   await host.getByLabel('Title').fill(title);
   await host.getByLabel('Place', { exact: true }).fill('Majestic Café');
   await host.getByRole('button', { name: 'Post plan' }).click();
