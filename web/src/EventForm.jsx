@@ -42,8 +42,10 @@ function Field({ name, label, error, hint, children }) {
  * Create or edit an event (F3, #25) or a student's plan (F20). The API checks the same rules; its message is shown
  * if it still refuses.
  */
-export default function EventForm({ event, plan = false, categories, busy, error, onSubmit, onCancel }) {
+export default function EventForm({ event, template, plan = false, categories, busy, error, onSubmit, onCancel }) {
   const creating = !event;
+  // A quick plan (F25) only fills in the new form; the student can still change everything.
+  const initial = event ?? template ?? null;
   const noun = plan ? 'plan' : 'event';
   const [errors, setErrors] = useState({});
 
@@ -88,17 +90,17 @@ export default function EventForm({ event, plan = false, categories, busy, error
     <h1>{creating ? 'New ' + noun : 'Edit ' + noun}</h1>
     <form onSubmit={submit} noValidate>
       <Field name="title" label="Title" error={errors.title}>
-        <input maxLength={120} defaultValue={event?.title} />
+        <input maxLength={120} defaultValue={initial?.title} />
       </Field>
       <Field name="description" label="Description (optional)">
         <textarea rows={4} maxLength={2000} defaultValue={event?.description} />
       </Field>
       <div className="pair">
         <Field name="startsAt" label="Starts" error={errors.startsAt}>
-          <input type="datetime-local" defaultValue={toLocalInput(event?.startsAt)} />
+          <input type="datetime-local" defaultValue={toLocalInput(initial?.startsAt)} />
         </Field>
         <Field name="endsAt" label="Ends" error={errors.endsAt}>
-          <input type="datetime-local" defaultValue={toLocalInput(event?.endsAt)} />
+          <input type="datetime-local" defaultValue={toLocalInput(initial?.endsAt)} />
         </Field>
       </div>
       <div className="pair">
@@ -109,15 +111,17 @@ export default function EventForm({ event, plan = false, categories, busy, error
           <input maxLength={200} defaultValue={event?.place.address} />
         </Field>
       </div>
+      {/* The select is re-created when the categories arrive, so the default (an edited event or a quick plan) is
+          applied even if the form opened before they loaded. */}
       <Field name="categoryId" label="Category" error={errors.categoryId}>
-        <select defaultValue={event?.category.id ?? ''}>
+        <select key={categories.length} defaultValue={initial?.category?.id ?? ''}>
           <option value="">Choose a category</option>
           {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
         </select>
       </Field>
       <Field name="capacity" label="Places (optional)" error={errors.capacity}
         hint="How many people can join, from 1 to 50. Leave empty for no limit. When it’s full, others can join a waitlist.">
-        <input type="number" inputMode="numeric" min="1" max="50" step="1" defaultValue={event?.capacity ?? ''} />
+        <input type="number" inputMode="numeric" min="1" max="50" step="1" defaultValue={initial?.capacity ?? ''} />
       </Field>
       <Field name="chatLink" label="Group chat link (optional)" error={errors.chatLink}
         hint="A WhatsApp or Telegram invite. Only people going see it, so you can arrange the details together.">

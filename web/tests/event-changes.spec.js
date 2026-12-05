@@ -24,5 +24,5 @@ test('a student opening the email link sees that the place changed', async ({ pa
   await expect(page).not.toHaveURL(/event=/);
 
   await page.getByRole('button', { name: '← All events' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Upcoming events' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Plans and events' })).toBeVisible();
 });
