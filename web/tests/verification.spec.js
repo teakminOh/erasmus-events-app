@@ -15,7 +15,7 @@ async function signIn(page, email) {
   await page.getByLabel('University email').fill(email);
   await page.getByLabel('Password').fill('skeleton-demo');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Upcoming events' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Plans and events' })).toBeVisible();
 }
 
 test('a student sends an organiser request with a photo of their ID card', async ({ page }) => {

@@ -20,7 +20,7 @@ test('a student saves valid stay dates and interests', async ({ page }) => {
   await page.getByRole('checkbox', { name: 'Spanish' }).check();
   await page.getByRole('button', { name: 'Save' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Upcoming events' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Plans and events' })).toBeVisible();
   // F20, F24: the new filters are offered once the stay is saved.
   await page.getByLabel('Show').selectOption({ label: 'Plans by students' });
   await page.getByRole('checkbox', { name: 'Only during my stay' }).check();

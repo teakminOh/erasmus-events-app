@@ -6,7 +6,7 @@ async function signIn(page, email) {
   await page.getByLabel('University email').fill(email);
   await page.getByLabel('Password').fill('skeleton-demo');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Upcoming events' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Plans and events' })).toBeVisible();
 }
 
 async function openPlan(page, title) {

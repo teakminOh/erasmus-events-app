@@ -60,7 +60,7 @@ describe('"Not interested" (#38)', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Not interested' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Upcoming events' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Plans and events' })).toBeInTheDocument();
     expect(screen.getByText(/is hidden from your feed/)).toBeInTheDocument();
     expect(card('Welcome Party')).not.toBeInTheDocument();
   });

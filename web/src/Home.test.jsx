@@ -34,7 +34,7 @@ describe('Home', () => {
     fireEvent.change(screen.getByLabelText('Arrival date'), { target: { value: dates.arrivalDate } });
     fireEvent.change(screen.getByLabelText('Departure date'), { target: { value: dates.departureDate } });
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByRole('heading', { name: 'Upcoming events' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Plans and events' })).toBeInTheDocument();
   });
 
   it('shows the feed to a student with dates, who can still edit the stay', async () => {
@@ -63,7 +63,7 @@ describe('Home', () => {
     api({ role: 'ORGANISER', arrivalDate: null, departureDate: null, interests: [] });
     render(<Home token="jwt" onExpire={vi.fn()} />);
 
-    expect(await screen.findByRole('heading', { name: 'Upcoming events' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Plans and events' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit my stay' })).not.toBeInTheDocument();
   });
 
