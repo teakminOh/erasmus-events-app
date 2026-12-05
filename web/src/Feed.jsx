@@ -7,6 +7,8 @@ import { fromSearch, hasFilters, NO_FILTERS, toApiQuery, toSearch } from './filt
 import { date, day, month, places, withEnded } from './format.js';
 import { groupByCategory } from './groups.js';
 import Icon from './Icon.jsx';
+import MeetPeople from './MeetPeople.jsx';
+import { fromQuickPlan } from './quickPlans.js';
 import { accentStyle } from './theme.js';
 
 // Removes ?event=<id> from the address bar and keeps the filters.
@@ -21,7 +23,8 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
   const [items, setItems] = useState([]);
   const [next, setNext] = useState(null);
   const [detail, setDetail] = useState(null);
-  const [form, setForm] = useState(null); // 'create' or 'edit' (organisers only)
+  const [form, setForm] = useState(null); // 'create' or 'edit'
+  const [template, setTemplate] = useState(null); // a quick plan that fills in the new form (F25)
   const [hidden, setHidden] = useState(null); // the last hidden event, for "Undo"
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -147,8 +150,9 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
   }
 
   // ---------- organiser actions (F3, #25) ----------
-  function openForm(mode) {
+  function openForm(mode, quickPlan = null) {
     setError('');
+    setTemplate(quickPlan && fromQuickPlan(quickPlan));
     setForm(mode);
   }
   function saveEvent(data) {
@@ -166,7 +170,8 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
 
   if (form) {
     const plan = form === 'edit' ? detail.kind === 'PLAN' : user?.role !== 'ORGANISER';
-    return <EventForm event={form === 'edit' ? detail : null} plan={plan} categories={categories} busy={busy} error={error}
+    return <EventForm event={form === 'edit' ? detail : null} template={form === 'create' ? template : null} plan={plan}
+      categories={categories} busy={busy} error={error}
       onSubmit={saveEvent} onCancel={() => { setError(''); setForm(null); }} />;
   }
   if (detail) {
@@ -174,7 +179,7 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
       canManage={user?.id === detail.organiserId} onEdit={() => openForm('edit')} onCancelEvent={cancelEvent}
       onBack={() => {setDetail(null); load(null);}} />;
   }
-  return <main><div className="title-row"><h1>Upcoming events</h1>
+  return <main><div className="title-row"><h1>Plans and events</h1>
     <div className="actions">
       {/* Students post plans (F20); verified organisers publish official events. */}
       {(user?.role === 'ORGANISER' || user?.role === 'STUDENT') && <button type="button" onClick={() => openForm('create')}>
@@ -183,6 +188,10 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
       {onEditStay && <button type="button" className="text-button" onClick={onEditStay}>Edit my stay</button>}
       {onBecomeOrganiser && <button type="button" className="text-button" onClick={onBecomeOrganiser}>Become an organiser</button>}
     </div></div>
+    {/* F25: a newcomer first sees plans to join this week and a quick way to ask others to meet. */}
+    {user?.role === 'STUDENT' && <MeetPeople token={token} user={user} onExpire={onExpire}
+      onOpen={plan => run(async api => update(await api('/events/' + plan.id)))}
+      onJoined={joined => { update(joined); }} onQuickPlan={quickPlan => openForm('create', quickPlan)} />}
     <FilterBar key={toSearch(filters)} filters={filters} categories={categories} busy={busy}
       hasStay={Boolean(user?.arrivalDate && user?.departureDate)}
       onApply={applyFilters} onClear={() => applyFilters(NO_FILTERS)} />

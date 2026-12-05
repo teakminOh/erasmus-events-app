@@ -6,7 +6,7 @@ async function signIn(page, email) {
   await page.getByLabel('University email').fill(email);
   await page.getByLabel('Password').fill('skeleton-demo');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Upcoming events' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Plans and events' })).toBeVisible();
 }
 
 test('an organiser publishes, edits and cancels an event', async ({ page }) => {
@@ -39,7 +39,7 @@ test('an organiser publishes, edits and cancels an event', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Edit event' })).toHaveCount(0);
 
   await page.getByRole('button', { name: '← All events' }).click();
-  await expect(page.getByRole('heading', { name: 'Upcoming events' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Plans and events' })).toBeVisible();
   await expect(page.getByRole('button', { name: new RegExp(title) })).toHaveCount(0);
 });
 
@@ -52,8 +52,9 @@ test('a student posts and cancels a plan (F20)', async ({ page }) => {
   await page.getByLabel('Title').fill(title);
   await page.getByLabel('Starts').fill('2099-06-01T08:00');
   await page.getByLabel('Ends').fill('2099-06-01T19:00');
+  // Culture, like the other tests that post: filters.spec.js filters on Sports while this test may be running.
   await page.getByLabel('Place', { exact: true }).fill('Peneda-Gerês National Park');
-  await page.getByLabel('Category').selectOption({ label: 'Sports' });
+  await page.getByLabel('Category').selectOption({ label: 'Culture' });
   await page.getByRole('button', { name: 'Post plan' }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2025" height="670" viewBox="0 0 2025 670" font-family="Arial, Helvetica, sans-serif" fill="#222">
+<defs><marker id="seq" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#333"/></marker></defs>
+<rect width="2025" height="670" fill="#fff"/>
+<text x="40" y="20" font-size="15" font-weight="bold">BPMN 11 – Post a plan, join it, and move up from the waitlist (F20–F22, F25)</text>
+<rect x="40" y="30" width="1975" height="620" fill="none" stroke="#333" stroke-width="1.5"/>
+<rect x="40" y="30" width="30" height="620" fill="#f4f4f4" stroke="#333"/>
+<text x="78" y="46" font-size="12" font-weight="bold" fill="#555">Student who posts</text>
+<line x1="70" y1="160" x2="2015" y2="160" stroke="#333"/>
+<text x="78" y="176" font-size="12" font-weight="bold" fill="#555">Student who joins</text>
+<line x1="70" y1="290" x2="2015" y2="290" stroke="#333"/>
+<text x="78" y="306" font-size="12" font-weight="bold" fill="#555">Core API</text>
+<line x1="70" y1="520" x2="2015" y2="520" stroke="#333"/>
+<text x="78" y="536" font-size="12" font-weight="bold" fill="#555">notify-subscribers (Edge Function)</text>
+<polyline points="183,79.4 265,79.4" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#seq)"/>
+<polyline points="415,79.4 427.5,79.4 427.5,349.8 440,349.8" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#seq)"/>
+<polyline points="590,349.8 602.5,349.8 602.5,209.4 615,209.4" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#seq)"/>
+<polyline points="765,209.4 790,209.4" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#seq)"/>
+<polyline points="940,209.4 952.5,209.4 952.5,349.8 965,349.8" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#seq)"/>
+<polyline points="1115,349.8 1190,349.8" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#seq)"/>
+<polyline points="1240,349.8 1315,349.8" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#seq)"/>
+<text x="1246" y="343.8" font-size="11">yes</text>
+<polyline points="1215,374.8 1215,455.6 1315,455.6" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#seq)"/>
+<text x="1221" y="390.8" font-size="11">full</text>
+<polyline points="1465,349.8 1477.5,349.8 1477.5,209.4 1490,209.4" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#seq)"/>
+<polyline points="1640,209.4 1722,209.4" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#seq)"/>
+<polyline points="1465,455.6 1547,455.6" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#seq)"/>
+<polyline points="1583,455.6 1665,455.6" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#seq)"/>
+<polyline points="1740,491.6 1740,533.4" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#seq)"/>
+<polyline points="1815,569.4 1897,569.4" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#seq)"/>
+<circle cx="165" cy="79.4" r="18" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="165" y="111.4" font-size="11" text-anchor="middle">Arrives, knows no</text>
+<text x="165" y="124.4" font-size="11" text-anchor="middle">one</text>
+<rect x="265" y="43.400000000000006" width="150" height="72" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="340" y="76.4" font-size="12" text-anchor="middle">Post a plan or tap a</text>
+<text x="340" y="90.4" font-size="12" text-anchor="middle">quick plan</text>
+<rect x="440" y="313.8" width="150" height="72" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="515" y="346.8" font-size="12" text-anchor="middle">Save PLAN with</text>
+<text x="515" y="360.8" font-size="12" text-anchor="middle">places and chat link</text>
+<rect x="615" y="173.4" width="150" height="72" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="690" y="206.4" font-size="12" text-anchor="middle">See it in &quot;Meet</text>
+<text x="690" y="220.4" font-size="12" text-anchor="middle">people this week&quot;</text>
+<rect x="790" y="173.4" width="150" height="72" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="865" y="213.4" font-size="12" text-anchor="middle">Tap &quot;I'm in&quot;</text>
+<rect x="965" y="313.8" width="150" height="72" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="1040" y="353.8" font-size="12" text-anchor="middle">Lock the event row</text>
+<path d="M1215 324.8 L1240 349.8 L1215 374.8 L1190 349.8 Z" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<path d="M1206 340.8 L1224 358.8 M1224 340.8 L1206 358.8" stroke="#333" stroke-width="3"/>
+<text x="1215" y="316.8" font-size="11" text-anchor="middle">Places left?</text>
+<rect x="1315" y="313.8" width="150" height="72" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="1390" y="346.8" font-size="12" text-anchor="middle">Add subscription</text>
+<text x="1390" y="360.8" font-size="12" text-anchor="middle">(going)</text>
+<rect x="1490" y="173.4" width="150" height="72" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="1565" y="206.4" font-size="12" text-anchor="middle">See who's going,</text>
+<text x="1565" y="220.4" font-size="12" text-anchor="middle">open group chat</text>
+<circle cx="1740" cy="209.4" r="18" fill="#fff" stroke="#333" stroke-width="4"/>
+<text x="1740" y="241.4" font-size="11" text-anchor="middle">Meets people</text>
+<rect x="1315" y="419.6" width="150" height="72" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="1390" y="459.6" font-size="12" text-anchor="middle">Add to waitlist</text>
+<circle cx="1565" cy="455.6" r="18" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<circle cx="1565" cy="455.6" r="14" fill="none" stroke="#333" stroke-width="1.5"/><rect x="1557" y="450.6" width="16" height="11" fill="#fff" stroke="#333"/><path d="M1557 450.6 L1565 456.6 L1573 450.6" fill="none" stroke="#333"/>
+<text x="1565" y="487.6" font-size="11" text-anchor="middle">A student going</text>
+<text x="1565" y="500.6" font-size="11" text-anchor="middle">leaves</text>
+<rect x="1665" y="419.6" width="150" height="72" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="1740" y="445.6" font-size="12" text-anchor="middle">Move first</text>
+<text x="1740" y="459.6" font-size="12" text-anchor="middle">waitlisted to going,</text>
+<text x="1740" y="473.6" font-size="12" text-anchor="middle">add outbox row</text>
+<rect x="1665" y="533.4" width="150" height="72" rx="10" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="1740" y="566.4" font-size="12" text-anchor="middle">Email &quot;A place</text>
+<text x="1740" y="580.4" font-size="12" text-anchor="middle">opened up&quot;</text>
+<circle cx="1915" cy="569.4" r="18" fill="#fff" stroke="#333" stroke-width="4"/>
+<text x="1915" y="601.4" font-size="11" text-anchor="middle">Student is going</text>
+</svg>

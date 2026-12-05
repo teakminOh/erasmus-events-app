@@ -89,6 +89,12 @@ public class DemoData implements ApplicationRunner {
 		categories.save(new Category(SPORTS, "Sports", true));
 		categories.save(new Category(CULTURE, "Culture", true));
 		categories.save(new Category(BOARD_GAMES, "Board games", false)); // suggested, waiting for a moderator
+		// The Erasmus categories, with the ids of migration 20261203000100, so quick plans work locally (F20, F25).
+		String[] erasmus = { "Weekend trip", "Hike & nature", "Language exchange", "Food & drinks", "Study group" };
+		for (int i = 0; i < erasmus.length; i++) {
+			categories.save(new Category(UUID.fromString("6a0c1f2e-0001-4c5e-9b1a-00000000000" + (i + 1)), erasmus[i],
+					true));
+		}
 
 		Place bar = new Place("Student Union Bar", "Main Campus, Building A");
 		Place hall = new Place("University Sports Hall", "Main Campus, Building F");
