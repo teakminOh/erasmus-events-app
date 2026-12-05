@@ -141,14 +141,14 @@ Outbox rows are small and **versioned**, for example `{ "v": 1, "type": "EVENT_C
 ### Main business rules
 
 1. A user can only register with an email whose domain belongs to a registered host **University**. After verifying the email, a student must enter an **arrivalDate** and a **departureDate**: the departure must be after the arrival, and the stay can't be longer than 12 months.
-2. Only users with role **ORGANISER** can create events. A student becomes an organiser when a **VerificationRequest** is **APPROVED** by a moderator.
+2. Users with role **ORGANISER** create **OFFICIAL** events, shown with a "Verified organiser" badge. A student becomes an organiser when a **VerificationRequest** is **APPROVED** by a moderator. Since Sprint 2, an active **STUDENT** can create **PLAN**s (F20), which follow the same rules as events. Moderators can create neither (`403 CANNOT_CREATE_EVENTS`). The kind is set once, from the creator's role at creation.
 3. The ID card image is deleted after the request is decided; only the decision is kept.
 4. An association, the international office or a buddy programme is not a separate account: the person who publishes is verified as an organiser, and the name of what they represent is stored in **organisationName** (optional, so individual students can also organise). The moderator checks it during verification, and it is shown on that organiser's events.
 5. An event must have a title, a start and end date, a place, a category and a price in euros (**0** means free; it can't be negative). The ticket link and image are optional; the ticket link must be an `https://` URL.
-6. A user can subscribe to an event only once, and only while the event is **PUBLISHED** and has not ended.
+6. A user can subscribe to an event only once, and only while the event is **PUBLISHED** and has not ended. If the event has a **capacity** (1–50 places) and is full, the student is put on the **waitlist** instead (F21).
 7. A friendship is created as **PENDING** by the *requester* and becomes **ACCEPTED** only when the *addressee* accepts.
 8. A report targets **either** an event **or** a user, never both. When it is decided, the reviewing moderator and the date are recorded.
-9. An event's **going count** is its number of subscriptions. The names of other subscribers are never shown, except the student's friends.
+9. An event's **going count** is its number of subscriptions. The names of other subscribers are never shown, except the student's friends and, for the creator and the students going, the first names (and home countries, if given) of everyone going to that event (F22, F23).
 10. A suggested **Category** is not visible in filters until a moderator approves it.
 11. Only **PUBLISHED** events that haven't ended can be recommended or mentioned by the assistant. Events with an **OPEN** report, and events that start after the student's **departureDate**, are excluded.
 12. Every "For you" event and every **Recommendation** has a human-readable **reason** that is shown to the student.
@@ -159,6 +159,9 @@ Outbox rows are small and **versioned**, for example `{ "v": 1, "type": "EVENT_C
 17. Assistant conversations are deleted after **6 months**, or right away when the student clears their history.
 18. When a user deletes their account, its status becomes **DELETED**, the name, school email and mobility dates are replaced with anonymous values, and their subscriptions, friendships, recommendations and assistant conversations are deleted. Events they organised are cancelled.
 19. **30 days after the departureDate**, the account is deleted as in rule 18 by a nightly job, and a reminder email is sent 7 days before. If the student changes their departure date, the expiry date moves with it.
+20. When a place is freed (a student going leaves, or the creator raises the capacity), the first student on the **waitlist** becomes going **in the same transaction**, and a `WAITLIST_PROMOTED` outbox row is added. The capacity can't be lowered below the number going (`409 CAPACITY_BELOW_GOING`). Joins and leaves lock the event row, so two students can't take the last place.
+21. An event's optional **chat link** must be a `https://chat.whatsapp.com/…` or `https://t.me/…` invite, and is returned only to the creator and the students going.
+22. **Home country** (ISO 3166 code) and up to 6 **languages** (ISO 639 codes) are optional profile fields, stored apart from `core.users` in `core.student_profiles`, and are not part of the anonymised AI views.
 
 ---
 
@@ -197,7 +200,7 @@ The Frontend talks only to the Core API's **Events REST API** (`/api/v1`, JSON o
 
 An event can have many subscribers, and sending one email each would make the organiser wait and fail if the email service is down. The work is therefore split in two:
 
-1. **Request (synchronous).** The organiser changes the time or place, or cancels the event. The **Core API** saves the event and, **in the same database transaction**, adds one `EVENT_CHANGED` or `EVENT_CANCELLED` row per subscriber to `core.outbox` (status `PENDING`). It then answers the organiser straight away. The same happens when an organiser's account is deleted or expires, because their events are cancelled (rule 18).
+1. **Request (synchronous).** The organiser changes the time or place, or cancels the event. The **Core API** saves the event and, **in the same database transaction**, adds one `EVENT_CHANGED` or `EVENT_CANCELLED` row per subscriber to `core.outbox` (status `PENDING`). A cancellation also adds a row for each student on the waitlist. When a waitlisted student is moved up (rule 20), the Core API adds a `WAITLIST_PROMOTED` row in the same transaction ("A place opened up: you're now going to …"). It then answers the organiser straight away. The same happens when an organiser's account is deleted or expires, because their events are cancelled (rule 18).
 2. **Background job (asynchronous).** Every minute, **pg_cron** calls the `notify-subscribers` Edge Function (through pg_net). The function takes a batch of `PENDING` rows, reads each recipient's email through `core.v_email_recipient`, sends the email through the email service and marks the row `SENT`.
 
 - **Nothing lost:** the event change and its outbox rows are saved in one transaction, so a change is never saved without its notifications.

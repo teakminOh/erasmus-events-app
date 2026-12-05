@@ -4,17 +4,19 @@ The **motive** for the product (why it needs to exist) is in [01-problem-opportu
 
 ## Vision
 
-> **Every Erasmus student makes the most of their exchange: from their first week to their last, they know what is happening for them in their host city and never miss the chance to meet people because they found out too late.**
+> **No Erasmus student spends their exchange alone: from the day they arrive, they can find people to do things with, ask others to join them, and know what is happening for them in their host city.**
+
+*Updated after the Sprint 2 review on 3 December 2026.* The professor asked for a sharper focus on the student who arrives in a foreign city knowing no one. The product now starts from **people meeting each other**: any verified student can post a **plan** ("Algarve this weekend", "hike to Peneda-Gerês", "coffee, anyone?") and others join it, next to the official events from verified organisers.
 
 ## Positioning statement
 
-> **For** Erasmus and exchange students **who** have only a few months in a new city and want to meet people and take part in its student life, **our app** is a free web and mobile events hub **that** gathers the events organised for them in one place, keeps each event up to date and suggests events that match their interests. **Unlike** the WhatsApp groups and Instagram pages they use today, or general platforms like Meetup and Eventbrite, **our product** is made only for exchange students, only verified organisers can publish, and every change or cancellation reaches the students who are going.
+> **For** Erasmus and exchange students **who** have only a few months in a new city and want to meet people and take part in its student life, **our app** is a free web and mobile hub **where** they join plans posted by other exchange students or post their own, and find the official events organised for them, kept up to date and matched to their interests. **Unlike** the WhatsApp groups and Instagram pages they use today, or general platforms like Meetup and Eventbrite, **our product** is made only for exchange students, only verified organisers can publish, and every change or cancellation reaches the students who are going.
 
 ## Value proposition
 
 | For | Value |
 |---|---|
-| **Erasmus students** | One place with all the events for internationals, from their first week. Filter by category and price, see how many other students and which friends are going, and get notified when an event changes or is cancelled. A "For you" feed suggests events that match their interests, an AI "Surprise me" tab suggests something new, and an AI assistant answers questions like *"What's on this Friday night?"*, so a short stay isn't wasted. |
+| **Erasmus students** | From the first screen, plans by other exchange students this week that they can join with one tap, and quick plans to ask others to meet them ("coffee or a drink", "language exchange", "hike this weekend"). Once going, they see who else is going, where they come from, and the plan's group chat. One place with all the events for internationals, from their first week. Filter by category and price, see how many other students and which friends are going, and get notified when an event changes or is cancelled. A "For you" feed suggests events that match their interests, an AI "Surprise me" tab suggests something new, and an AI assistant answers questions like *"What's on this Friday night?"*, so a short stay isn't wasted. |
 | **Organisers** (international student associations, international office, buddy programmes) | One channel to reach every incoming student, including those who aren't in their group chats yet. A verified badge builds trust, a subscriber count shows interest, and one edit updates everyone who is going instead of reposting in many chats. |
 
 ## Success criteria (MVP)
@@ -25,7 +27,9 @@ Measured **per semester**, starting with the first semester of the pilot (one ho
 |---|---|
 | Incoming Erasmus students at the pilot university who register | ≥ 30 % of the semester's incoming students |
 | Verified organisers | ≥ 1 (from the pilot association) |
-| Published events | ≥ 20 in the first month of the semester |
+| Published events and student plans | ≥ 20 in the first month of the semester |
+| Student plans that get at least one other student going | ≥ 30 % of plans |
+| Registered students who join or post a plan in their first two weeks | ≥ 30 % |
 | Students who subscribe to at least one event | ≥ 40 % of registered students |
 | Notification emails delivered after an event changes or is cancelled | ≥ 99 % within 5 minutes |
 | Fake/spam events reported and removed | 100 % reviewed within 48 h |
@@ -46,7 +50,7 @@ Measured **per semester**, starting with the first semester of the pilot (one ho
 | **Context** | Arrived two weeks ago and knows almost nobody. Was added to a dozen WhatsApp groups (associations, faculty, housing) and has them muted because of the noise. |
 | **Goals** | Make friends quickly, go to trips, parties and cultural events, and make the most of her five months. |
 | **Pain points** | Event messages get lost in the group chats. She often finds out about an event the day after. She doesn't know anyone going, so she hesitates to go alone. When an event moved, she only found out at the door. |
-| **How the app helps** | A single feed of events for internationals, filtered by category and price. She sees how many students are going and, later, which friends. She is notified when an event she's going to changes. She asks the AI assistant *"anything free and outdoors this weekend?"* instead of scrolling, and opens "Surprise me" to try something new. |
+| **How the app helps** | The first screen shows plans by other students this week. She taps "I'm in" on a Saturday hike, sees who's going (Ana from Italy, Zoe from France) and joins the group chat. The next week she posts "coffee, anyone?" herself and two students join. A single feed of events for internationals, filtered by category and price. She sees how many students are going and, later, which friends. She is notified when an event she's going to changes. She asks the AI assistant *"anything free and outdoors this weekend?"* instead of scrolling, and opens "Surprise me" to try something new. |
 | **Quote** | *"I only find out about events when someone posts the photos."* |
 
 ### Rui – the association events volunteer (secondary persona)
@@ -160,6 +164,12 @@ Only the event's organiser can edit or cancel it. A cancelled event keeps its pa
 
 A **timer start event** runs the `expire-accounts` Edge Function every night. First it emails a reminder to students whose account expires in 7 days. Then it finds students whose departure date was more than 30 days ago and asks the Core API to expire each account. The Core API anonymises their name, email and mobility dates, deletes their personal data, queues the clean-up of their AI data, and cancels the events they organised, which notifies those events' subscribers (business rules 18 and 19 in [07-technical-design.md](07-technical-design.md#main-business-rules)).
 
+#### BPMN 11 – Post a plan, join it, and move up from the waitlist
+
+![BPMN 11](diagrams/bpmn/11-post-and-join-plan.svg)
+
+A student who knows no one posts a plan, or taps a quick plan such as "Coffee or a drink" (F20, F25). Another student sees it in "Meet people this week" and taps "I'm in". Under a lock on the event row, the Core API either adds them as going, and they see who's going and the group chat (F22), or puts them on the waitlist when it's full (F21). When someone going leaves, the first student on the waitlist is moved up in the same transaction, and `notify-subscribers` emails them "A place opened up" through the outbox (rule 20 in [07-technical-design.md](07-technical-design.md#main-business-rules)).
+
 ---
 
 ## MVP definition
@@ -172,6 +182,7 @@ The MVP is the smallest product that lets the pilot association run a semester o
 |---|---|
 | Accounts | Sign-up with host-university email and mobility dates (F1), account expiry after departure (F18) |
 | Organisers | Organiser verification (F2), create / edit / cancel events (F3) |
+| Meeting people | Student plans (F20), places and waitlist (F21), who's going and group chat (F22), home country and languages (F23), "only during my stay" (F24), "Meet people this week" first screen (F25) |
 | Discovery | Event feed by category (F4), search and filters by category, place, date and price (F5), subscribe (F6), going count (F17), "For you" feed with a reason for each event (F19) |
 | Keeping up to date | Email notification on change or cancellation (F16), **asynchronous** |
 | Trust | Reports and moderation (F7) |
@@ -179,4 +190,4 @@ The MVP is the smallest product that lets the pilot association run a semester o
 
 **Not in the MVP:** the assistant (AI2), friends (F8, F9), suggested categories (F11) and support form (F12) are planned for later sprints (see the [release plan](05-product-backlog.md#initial-release-plan)). Paid promotion, group chat, ticket selling and scraping are out of scope for this release.
 
-**The MVP is ready when** a verified organiser can publish an event, a student can find it in the feed, in "For you" or in "Surprise me" and subscribe, and a change to the event reaches that student by email without the organiser waiting for it.
+**The MVP is ready when** a newly arrived student can join a plan by another student, or post one that others join, and a verified organiser can publish an event, a student can find it in the feed, in "For you" or in "Surprise me" and subscribe, and a change to the event reaches that student by email without the organiser waiting for it.
