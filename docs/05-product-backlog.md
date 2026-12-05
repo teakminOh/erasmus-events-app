@@ -16,6 +16,12 @@ Prioritised using **MoSCoW**. *Must* features form the MVP (see [MVP definition]
 | F16 | **Notify subscribers** (by email, asynchronously) when an event they subscribed to changes time or place, or is cancelled | Inês, Rui | **Must** |
 | F17 | **Going count**: each event shows how many students are going | Inês | **Must** |
 | F18 | **Account expiry**: the account is anonymised and personal data deleted 30 days after the departure date, with a reminder 7 days before | Inês | **Must** |
+| F20 | **Student plans**: any verified student can post a plan (a trip, a hike, a coffee) that others join. Organisers keep publishing **official** events, shown with a "Verified organiser" badge | Inês | **Must** |
+| F21 | **Places and waitlist**: a plan or event can have 1–50 places or no limit. When it's full, students join a waitlist, and a freed place goes to the first one, who is emailed | Inês | **Must** |
+| F22 | **Who's going and group chat**: the creator and the students going see each other's first names and an optional WhatsApp or Telegram group link | Inês | **Must** |
+| F23 | **Home country and languages** on the profile, shown to the people going to the same plan | Inês | **Should** |
+| F24 | **"Only during my stay"** filter: only plans and events that overlap the student's stay | Inês | **Should** |
+| F25 | **"Meet people this week"**: the first screen shows plans to join with one tap and quick plans to ask others to meet ("coffee or a drink", "language exchange", "hike") | Inês | **Must** |
 | F19 | **"For you" feed**: events ranked by a database query on the student's interests, subscription history, friends' activity and popularity, each with a short *"why you're seeing this"* reason | Inês, Rui | **Must** |
 | AI1 | **"Surprise me" tab**: AI picks a few events *outside* the student's usual categories that still match their profile or history, to break the filter bubble | Inês | **Must** |
 | AI2 | **Event assistant chatbot**: answers questions about events in natural language (*"what's on Friday night?"*, *"is there a ticket for the Douro trip?"*) and shows matching event cards | Inês | **Should** |
@@ -24,7 +30,7 @@ Prioritised using **MoSCoW**. *Must* features form the MVP (see [MVP definition]
 | F11 | **Suggest a new category** | Inês, Rui | **Could** |
 | F12 | **Support** contact form | All | **Could** |
 | F10 | **Promoted events** (paid by the organiser, shown higher in the feed) | Rui | **Won't (this release)** |
-| F13 | **Event group chat** | Inês | **Won't (this release)** |
+| F13 | **In-app event group chat** (F22 links to an external WhatsApp or Telegram group instead) | Inês | **Won't (this release)** |
 | F14 | Ticket selling inside the app | Rui | **Won't (this release)** |
 | F15 | Scraping events from external sources | – | **Won't (this release)** |
 
@@ -97,6 +103,33 @@ Given / When / Then criteria for the *Must* features. Each story must also meet 
 - **Given** a student whose departure date was more than 30 days ago, **when** the nightly job runs, **then** the account is anonymised and the student's personal data is deleted as in business rule 19 of [07-technical-design.md](07-technical-design.md#main-business-rules).
 - **Given** a student updates their departure date (e.g. extends the stay), **then** the expiry date moves with it.
 
+### F20 – Student plans
+
+- **Given** an active student, **when** they post a plan with a title, start and end, place and category, **then** it is published as a `PLAN` with "Plan by <first name>". An organiser's event is published as `OFFICIAL` with the "Verified organiser" badge.
+- **Given** a moderator, **when** they try to create a plan or event (including through the API), **then** it is refused with `403 CANNOT_CREATE_EVENTS`.
+- **Given** the student who posted a plan, **then** they can edit and cancel it like an organiser's event (F3), and everyone going is emailed on a change or cancellation (F16).
+
+### F21 – Places and waitlist
+
+- **Given** a plan with N places and fewer than N going, **when** a student joins, **then** they are going and the plan shows "x/N going · y left".
+- **Given** a full plan, **when** a student joins, **then** they are put on the waitlist and see their position.
+- **Given** a student going leaves, **then** the first student on the waitlist is moved to going in the same transaction and is emailed "A place opened up".
+- **Given** two students take the last place at the same time, **then** exactly one is going and the other is on the waitlist.
+- **Given** the creator lowers the places below the number going, **then** the change is refused (`409 CAPACITY_BELOW_GOING`). Raising them moves waitlisted students up in order.
+
+### F22 – Who's going and group chat
+
+- **Given** the creator or a student going, **when** they open the plan, **then** they see the first names of everyone going and the "Open the group chat" link, if there is one.
+- **Given** any other student, and in the feed, **then** the API returns neither the names nor the link.
+- **Given** a chat link that is not `https://chat.whatsapp.com/…` or `https://t.me/…`, **then** it is refused (`400 INVALID_CHAT_LINK`).
+
+### F25 – Meet people this week
+
+- **Given** a student opens the site, **then** the first section shows up to 4 plans by other students in the next 7 days that still have places, each with "I'm in".
+- **Given** the student taps "I'm in", **then** they are going and the plan opens with who's going and the group chat.
+- **Given** the student taps a quick plan, **then** the new-plan form is filled in (title, category, time, 4 places) and only the place is left to enter.
+- **Given** there are no plans this week, **then** the section invites the student to post the first one.
+
 ### F19 – "For you" feed
 
 - **Given** a student with interests, **when** they open "For you", **then** up to 20 upcoming events are shown, each with a reason (e.g. *"Because you like Trips"*), ranked by matching interests, then friends going, then students going, then soonest date. The AI is not called.
@@ -117,7 +150,7 @@ The course has **three sprints** (see [team-process.md](team-process.md#methodol
 | Sprint | Objective |
 |---|---|
 | **Sprint 1** | Understand the problem and design the product: research, vision, backlog, Responsible AI, architecture and ADRs. Deliver a **walking skeleton** that goes from the deployed frontend through the containerised backend to the database. |
-| **Sprint 2** | A **verified organiser can publish events and students can find, filter and subscribe to them**, and changes reach subscribers through the asynchronous notification workflow. |
+| **Sprint 2** | A **verified organiser can publish events and students can find, filter and subscribe to them**, and changes reach subscribers through the asynchronous notification workflow. After the review on 3 December, extended so that **a newly arrived student can join plans by other students or post their own** (F20–F25), with the "Surprise me" AI (AI1). |
 | **Sprint 3** | **Complete the MVP and add AI:** "For you", "Surprise me", going count and account expiry. Then, if time allows, the assistant and friends. Pilot with one international student association. |
 
 ## Initial release plan
@@ -125,6 +158,6 @@ The course has **three sprints** (see [team-process.md](team-process.md#methodol
 | Release | End of | Contents | Who uses it |
 |---|---|---|---|
 | **0.1 – Walking skeleton** | Sprint 1 | Login, list seeded events from the database through the backend API, CI/CD to Vercel and the container host | Team |
-| **0.2 – Core events** | Sprint 2 | F1, F2, F3, F4, F5, F6, F7, F16 | Team and a test group of Erasmus students |
-| **1.0 – MVP** | Sprint 3 | F17, F18, F19, AI1, plus AI2, F8, F9 if time allows | Pilot: one host university, one international student association and its incoming students |
+| **0.2 – Core events and plans** | Sprint 2 | F1, F2, F3, F4, F5, F6, F16, F17, F20–F25, AI1 | Team and a test group of Erasmus students |
+| **1.0 – MVP** | Sprint 3 | F7, F18, F19, a language for each plan and a language filter (moved from F23), an opt-in list of other Erasmus students here now, plus AI2, F8, F9 if time allows | Pilot: one host university, one international student association and its incoming students |
 | Later | After the course | F11, F12 and anything not finished above | – |

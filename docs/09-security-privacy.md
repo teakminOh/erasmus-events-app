@@ -79,6 +79,10 @@ The trees are PlantUML files in [diagrams/uml](diagrams/uml) (`attack-tree-*.pum
 | **ID card image** | Supabase Storage, `id-cards` (private) | **Very high** (identity document) | Uploaded directly with a signed URL, seen only by the reviewing moderator, deleted when the request is decided. Only the decision is kept (rule 3, ADR-011) |
 | **Password** | `core.users.password_hash` | High | Stored only as a BCrypt hash. Never logged or returned by the API |
 | **School email, name** | `core.users` | Personal data | Used for login and emails only. Read by the email functions through the narrow view `core.v_email_recipient`, never stored in outbox rows (07, [Asynchronous workflow](07-technical-design.md#asynchronous-workflow)). Not shown to other students |
+| **Home country and languages** (F23) | `core.student_profiles` | Personal data, **optional** ("Prefer not to say" is the default) | Shown only to the creator and the students going to the same plan, next to the first name. Not in the anonymised AI views. Deleted with the account (rule 19) |
+| **Who's going** (first names, F22) | `core.subscriptions` + `core.users` | Personal data | Returned by the API only to the plan's creator and the students going; never in the feed. Only the first name, never the email |
+| **Group chat link** (F22) | `core.events.chat_link` | Confidential to the people going | Only `https://chat.whatsapp.com/…` and `https://t.me/…` invites are accepted (`INVALID_CHAT_LINK`), so a plan can't link to a phishing page. Returned only to the creator and the students going |
+| **Waitlist** (F21) | `core.waitlist` | Personal data (behaviour) | Visible to the student as their own position; others see only the count. Promotion emails go through the outbox, which holds ids only |
 | **Arrival and departure dates** | `core.users` | Personal data | Used to filter recommendations and to set the account expiry (rule 19) |
 | **Interests, subscriptions, hidden events, friends** | `core` | Personal data (behaviour, social graph) | Shown only to the student, except the going count and friends going (rule 9). The AI sees them only through `core.v_student_profile`, without name or email |
 | **Assistant conversations** | `ai` schema | Personal data (free text may contain anything) | Deleted after 6 months or when the student clears the history (rule 17). Not logged |
@@ -89,7 +93,7 @@ The trees are PlantUML files in [diagrams/uml](diagrams/uml) (`attack-tree-*.pum
 | **Event data** | `core.events`, public `event-images` bucket | Public | Meant to be seen by all students |
 | **Survey answers** | [`University Events Survey.csv`](../University%20Events%20Survey.csv) | None | Anonymous, no personal data collected ([03-user-research.md](03-user-research.md)) |
 
-The app collects **no** nationality, home university, phone number, photo, home address, location tracking, payment data (tickets are only external links) or special categories of data (GDPR art. 9).
+Apart from the optional home country (F23), the app collects **no** nationality, home university, phone number, photo, home address, location tracking, payment data (tickets are only external links) or special categories of data (GDPR art. 9).
 
 **Legal basis and processors (GDPR)**
 
@@ -112,8 +116,9 @@ The app collects **no** nationality, home university, phone number, photo, home 
 |---|---|---|---|---|
 | Log in, see the feed and event details, subscribe, suggest categories | ✅ | ✅ | ✅ | – |
 | See and change **own** profile, delete own account, clear own history | ✅ | ✅ | ✅ | – |
-| Create events | – | ✅ | – | – |
-| Change or cancel an event | – | Only **their own**, while published and not ended | – | – |
+| Create events | Plans only (F20) | Official events | – | – |
+| Change or cancel an event or plan | Only **their own** plan, while published and not ended | Only **their own**, while published and not ended | – | – |
+| See who's going and the group chat link (F22) | Only for plans they created or are going to | Same | – | – |
 | Report an event or user | ✅ | ✅ | ✅ | – |
 | See report and verification queues, decide | – | – | ✅ | – |
 | See an ID card image | – | – | Only the **reviewing** moderator, through a short-lived signed URL | – |
@@ -138,12 +143,13 @@ The app collects **no** nationality, home university, phone number, photo, home 
 
 | Measure | Where |
 |---|---|
-| Only the data each feature needs: no nationality, phone, photo, home address, home university, location tracking or payment data | Domain model ([07](07-technical-design.md#data-model-uml-class-diagram)) |
+| Only the data each feature needs: home country and languages are optional, and there is no phone, photo, home address, home university, location tracking or payment data | Domain model ([07](07-technical-design.md#data-model-uml-class-diagram)) |
 | ID card images deleted as soon as the request is decided; only the decision and the reason are kept | Rule 3, F2 |
 | The AI provider receives anonymous ids, the question, anonymised profiles and active events only, never name or email | ADR-009, [06-responsible-ai.md](06-responsible-ai.md) |
 | Functions read personal data through narrow views: `v_student_profile` without name or email, `v_email_recipient` only when sending an email | ADR-005 |
 | Outbox rows hold only ids and the type of change, never emails or names; sent rows deleted after 30 days | [Asynchronous workflow](07-technical-design.md#asynchronous-workflow) |
 | Other students see only the going count; names only of the student's friends | Rule 9, F17 |
+| First names, home countries and the group chat link are shown only to the people going to the same plan, and the check is in the API, not the UI | F22, F23 |
 | Personalisation can be turned off; "For you" then ignores the subscription history | Rule 15 |
 | The Core API sends the `assistant` function only the user id and the question | ADR-009 |
 | Logs hold ids and error codes, not personal data | [Sensitive data](#sensitive-data) |
@@ -156,7 +162,7 @@ The periods are set by NFR8 in [07-technical-design.md](07-technical-design.md#n
 
 | Data | Kept for | Then |
 |---|---|---|
-| **Account** (name, school email, mobility dates, interests) | Until **30 days after the departure date** (reminder 7 days before) | Nightly `expire-accounts` anonymises it: name, email and dates replaced; subscriptions, friendships, recommendations and conversations deleted; events they organised cancelled (rules 18, 19) |
+| **Account** (name, school email, mobility dates, interests, home country, languages) | Until **30 days after the departure date** (reminder 7 days before) | Nightly `expire-accounts` anonymises it: name, email and dates replaced; subscriptions, friendships, recommendations and conversations deleted; events they organised cancelled (rules 18, 19) |
 | **Account deleted by the user** | Removed right away | `DELETE /me` + `ai-cleanup` (rule 18) |
 | **ID card image** | Until the moderator decides | Deleted by the Core API (rule 3) |
 | **Assistant conversations** | **6 months**, or until the student clears the history | Deleted by `ai-cleanup` (rule 17) |
@@ -196,3 +202,4 @@ The walking skeleton is only the Core API, with data in memory ([10-walking-skel
 | Assistant limit of 5 questions per day and the internal-call secret (Sprint 3) | T6, T13, AC6, NFR7 |
 | Data processing agreements, Supabase in an EU region, and the privacy notice (before the pilot) | [Sensitive data](#sensitive-data) |
 | Dependency and secret scanning in CI (for example GitHub Dependabot and secret scanning) | NFR6, NFR12 |
+| **Report a plan or a user** (Sprint 3). Since Sprint 2 any verified student can post a plan (F20), so verification of organisers (F2) is no longer the only gate against spam or unsafe meetups. Until then, only verified university accounts can post, chat links are limited to WhatsApp and Telegram, and the creator's first name is shown on every plan | T4, F7, F20 |
