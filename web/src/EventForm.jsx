@@ -111,8 +111,10 @@ export default function EventForm({ event, template, plan = false, categories, b
           <input maxLength={200} defaultValue={event?.place.address} />
         </Field>
       </div>
+      {/* The select is re-created when the categories arrive, so the default (an edited event or a quick plan) is
+          applied even if the form opened before they loaded. */}
       <Field name="categoryId" label="Category" error={errors.categoryId}>
-        <select defaultValue={initial?.category?.id ?? ''}>
+        <select key={categories.length} defaultValue={initial?.category?.id ?? ''}>
           <option value="">Choose a category</option>
           {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
         </select>
