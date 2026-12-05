@@ -1,5 +1,39 @@
 # Sprint 2 handoff
 
+## Status · 5 December 2026
+
+The professor asked, at the review on 3 December, for the app to focus on students who arrive knowing no one. Student plans shipped in four PRs, all reviewed by Tomas and merged on 4 December:
+
+| PR | Feature |
+|---|---|
+| #129 | Student plans (F20) |
+| #130 | Places and a waitlist (F21) |
+| #131 | Who's going and a group chat link (F22) |
+| #132 | Home country, languages and Erasmus filters (F23, F24) |
+
+**Deployment:**
+- `main` at `f245349` is deployed. CI/CD, the student web client and CodeQL passed.
+- The hosted smoke test passed again on 5 December.
+- The CI deploy of `f191ea6` (#131) failed its smoke test once: subscribing returned 500. The next deploy and every later run passed, and the cause is not known. Watch for it during the rehearsal.
+- `notify-subscribers` was redeployed on 5 December with the `WAITLIST_PROMOTED` email.
+
+**Open:**
+
+| Item | Next action |
+|---|---|
+| #134 "Meet people this week" first screen (F25) | Tomas reviews, then merge and deploy. Web only, plus demo categories. |
+| Hosted run of the plan flow | Post a plan with 1 place, a second student joins, a third joins the waitlist, the second leaves. Check that the "A place opened up" email reaches the ISEP inbox within 5 minutes. Record the commit and the run, without personal data. |
+| #50, #52, #53, #55, #56 Surprise me (AI1) | Branch `feature/52-rule-based-picks` has one commit (30 November) and no PR. If #52 and #55 are not merged on 5 December, show AI1 as in progress at the review, with the evaluation plan (#56). |
+| #19 Organiser verification | Tomas records the hosted browser journey and closes the story. |
+| Moved to Sprint 3 | Reporting plans and users (F7, #47, more important now that any student can post), a language for each plan and a language filter, and an opt-in list of other Erasmus students here now. |
+
+**Docs updated for the review:**
+- Vision: the vision, success criteria, Inês, the MVP and BPMN 11.
+- Backlog: F20–F25 with acceptance criteria, the Sprint 2 goal and the release plan.
+- Business rules 2, 6, 9 and 20–22, and the waitlist email.
+- ADR-020.
+- Security and privacy: who sees names, countries and the chat link, and the reporting gap.
+
 ## Status · 30 November 2026
 
 `main` is at `c2a68cb` and deployed. CI/CD, the student web client and CodeQL all passed. The Sprint 2 milestone has 47 issues closed and 6 open, and all open ones belong to Tomas (`TK-dev-ptfl`). There are no open PRs.
