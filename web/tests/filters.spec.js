@@ -6,7 +6,7 @@ async function login(page) {
   await page.getByLabel('University email').fill('demo.student@uni-demo.pt');
   await page.getByLabel('Password').fill('skeleton-demo');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Upcoming events' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Plans and events' })).toBeVisible();
 }
 
 const cards = page => page.locator('.events .event-body > strong');

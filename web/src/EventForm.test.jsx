@@ -152,4 +152,14 @@ describe('EventForm', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('approved category');
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
   });
+
+  it('applies a quick plan’s category even when the categories arrive after the form opened (F25)', () => {
+    const template = { title: 'Coffee', category: { id: 'c2' }, startsAt: '2099-12-10T18:00:00Z',
+      endsAt: '2099-12-10T20:00:00Z', capacity: 4 };
+    const props = { template, plan: true, busy: false, error: '', onSubmit: vi.fn(), onCancel: vi.fn() };
+    const { rerender } = render(<EventForm {...props} categories={[]} />);
+    rerender(<EventForm {...props} categories={categories} />);
+    expect(screen.getByLabelText('Category')).toHaveValue('c2');
+    expect(screen.getByLabelText('Places (optional)')).toHaveValue(4);
+  });
 });

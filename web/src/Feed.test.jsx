@@ -88,7 +88,7 @@ describe('Feed', () => {
     expect(location.search).toBe('');
 
     await userEvent.click(screen.getByRole('button', { name: '← All events' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Upcoming events' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Plans and events' })).toBeInTheDocument();
   });
 
   it('keeps the filters when it removes the event link', async () => {
