@@ -8,6 +8,7 @@ import { date, day, month, places, withEnded } from './format.js';
 import { groupByCategory } from './groups.js';
 import Icon from './Icon.jsx';
 import MeetPeople from './MeetPeople.jsx';
+import SurpriseMe from './SurpriseMe.jsx';
 import { fromQuickPlan } from './quickPlans.js';
 import { accentStyle } from './theme.js';
 
@@ -192,6 +193,9 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
     {user?.role === 'STUDENT' && <MeetPeople token={token} user={user} onExpire={onExpire}
       onOpen={plan => run(async api => update(await api('/events/' + plan.id)))}
       onJoined={joined => { update(joined); }} onQuickPlan={quickPlan => openForm('create', quickPlan)} />}
+    {/* AI1: picks outside the student's usual categories, computed in the background. */}
+    {user?.role === 'STUDENT' && <SurpriseMe token={token} onExpire={onExpire}
+      onOpen={id => run(async api => update(await api('/events/' + id)))} />}
     <FilterBar key={toSearch(filters)} filters={filters} categories={categories} busy={busy}
       hasStay={Boolean(user?.arrivalDate && user?.departureDate)}
       onApply={applyFilters} onClear={() => applyFilters(NO_FILTERS)} />
