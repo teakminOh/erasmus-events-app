@@ -25,6 +25,7 @@ One section per decision, numbered in order (ADR-001, ADR-002, …). The archite
 | [ADR-017](#adr-017--resend-as-the-email-service) | Resend as the email service | Accepted |
 | [ADR-018](#adr-018--render-as-the-container-host) | Render as the container host | Accepted |
 | [ADR-019](#adr-019--gemini-as-the-ai-provider) | Gemini as the AI provider | Accepted |
+| [ADR-020](#adr-020--student-plans-share-the-events-table-with-a-separate-waitlist-and-api-gated-participants) | Student plans share the events table, with a separate waitlist and API-gated participants | Accepted |
 
 ---
 
@@ -641,6 +642,46 @@ The Core API runs on **Render** as a Docker web service. GitHub Actions builds a
 - **Free-tier limits are low and can change**. Development and test may hit them, especially when `surprise-me` processes many students. When a limit is hit, the normal fallbacks apply (ADR-007).
 - Test data sent on the free tier may be read by Google's reviewers, so it must never contain real student data.
 - Changing provider means changing the provider module and re-creating all embeddings, because embeddings from different models can't be compared.
+
+---
+
+## ADR-020 – Student plans share the events table, with a separate waitlist and API-gated participants
+
+**Status:** Accepted (3 December 2026)
+
+**Context**
+
+After the Sprint 2 review, the product had to focus on students who arrive knowing no one (see [04-product-vision.md](04-product-vision.md)). Any verified student can now post a **plan** that others join (F20). A plan can have limited places with a waitlist (F21), and the people going see each other and a group chat link (F22). The work had to fit in Sprint 2 without breaking what reads `core.subscriptions`: the going count, the change and cancel emails (F16), and the recommendations view that "Surprise me" uses (AI1).
+
+**Decision**
+
+- A plan is a row in `core.events` with `kind = 'PLAN'`. An organiser's event has `kind = 'OFFICIAL'`. The kind is set at creation from the creator's role.
+- `capacity` is a nullable column on `core.events`; null means no limit.
+- The waitlist is a **separate table**, `core.waitlist`. `core.subscriptions` keeps meaning "going".
+- Joining and leaving lock the event row (`select … for update`). Moving the first waitlisted student up is one SQL statement that deletes them from the waitlist, adds the subscription and adds a `WAITLIST_PROMOTED` outbox row.
+- Who's going and the group chat link are returned **only by the API**, and only to the creator and the students going. The feed never includes them.
+- The group chat is an external **WhatsApp or Telegram link**, not a chat inside the app.
+- The optional home country and languages are stored in a separate table, `core.student_profiles`.
+
+**Alternatives considered**
+
+- **A separate `plans` table:** every feed, filter, subscription, email and test would have needed a second version.
+- **A status column on `core.subscriptions`** (`GOING` or `WAITLISTED`): every reader of the table, including the AI views, would have had to add a filter, and a missed filter would count waitlisted students as going.
+- **Hiding names and the chat link only in the website:** the API would still send them to everyone, so anyone could read them from the response.
+- **A chat inside the app** (F13): real-time messaging, moderation and storage of messages were too much for the time left, and students already use WhatsApp.
+
+**Decision rationale**
+
+- Plans reuse the existing feed, filters, subscriptions, edit and cancel rules and change emails, so they shipped in Sprint 2.
+- The separate waitlist table leaves every reader of `core.subscriptions` unchanged.
+- The row lock and the single statement mean two students can't take the last place, and a promotion is never saved without its email.
+- Checking access in the API follows the principle that the frontend only hides buttons ([09-security-privacy.md](09-security-privacy.md#access-control-requirements)).
+
+**Consequences and trade-offs**
+
+- Verified organisers are no longer the only people who can publish, so reporting plans and users (F7) matters more. It is planned for Sprint 3. Until then, only verified university accounts can post.
+- The chat link only allows WhatsApp and Telegram, so students using other apps can't add theirs.
+- The notifier's row-level security policies and `core.v_email_recipient` had to be updated for the new email type.
 
 ---
 

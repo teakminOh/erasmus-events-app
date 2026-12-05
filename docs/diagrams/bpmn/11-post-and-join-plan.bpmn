@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_11_post_and_join_plan" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_11">
+    <bpmn:participant id="Participant_11" name="Student Events App" processRef="Process_11" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_11" name="BPMN 11 – Post a plan, join it, and move up from the waitlist" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_11">
+      <bpmn:lane id="Lane_host" name="Student who posts">
+        <bpmn:flowNodeRef>start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tPost</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_guest" name="Student who joins">
+        <bpmn:flowNodeRef>tSee</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tJoin</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tWho</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>end</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_api" name="Core API">
+        <bpmn:flowNodeRef>tSave</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tLock</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gFull</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tGoing</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tWait</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tLeave</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tPromote</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_notify" name="notify-subscribers (Edge Function)">
+        <bpmn:flowNodeRef>tEmail</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>endP</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="start" name="Arrives, knows no one"></bpmn:startEvent>
+    <bpmn:task id="tPost" name="Post a plan or tap a quick plan"></bpmn:task>
+    <bpmn:task id="tSave" name="Save PLAN with places and chat link"></bpmn:task>
+    <bpmn:task id="tSee" name="See it in &quot;Meet people this week&quot;"></bpmn:task>
+    <bpmn:task id="tJoin" name="Tap &quot;I'm in&quot;"></bpmn:task>
+    <bpmn:task id="tLock" name="Lock the event row"></bpmn:task>
+    <bpmn:exclusiveGateway id="gFull" name="Places left?"></bpmn:exclusiveGateway>
+    <bpmn:task id="tGoing" name="Add subscription (going)"></bpmn:task>
+    <bpmn:task id="tWho" name="See who's going, open group chat"></bpmn:task>
+    <bpmn:endEvent id="end" name="Meets people"></bpmn:endEvent>
+    <bpmn:task id="tWait" name="Add to waitlist"></bpmn:task>
+    <bpmn:intermediateCatchEvent id="tLeave" name="A student going leaves">
+      <bpmn:messageEventDefinition id="tLeave_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="tPromote" name="Move first waitlisted to going, add outbox row"></bpmn:task>
+    <bpmn:task id="tEmail" name="Email &quot;A place opened up&quot;"></bpmn:task>
+    <bpmn:endEvent id="endP" name="Student is going"></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f0" sourceRef="start" targetRef="tPost" />
+    <bpmn:sequenceFlow id="f1" sourceRef="tPost" targetRef="tSave" />
+    <bpmn:sequenceFlow id="f2" sourceRef="tSave" targetRef="tSee" />
+    <bpmn:sequenceFlow id="f3" sourceRef="tSee" targetRef="tJoin" />
+    <bpmn:sequenceFlow id="f4" sourceRef="tJoin" targetRef="tLock" />
+    <bpmn:sequenceFlow id="f5" sourceRef="tLock" targetRef="gFull" />
+    <bpmn:sequenceFlow id="f6" sourceRef="gFull" targetRef="tGoing" name="yes" />
+    <bpmn:sequenceFlow id="f7" sourceRef="gFull" targetRef="tWait" name="full" />
+    <bpmn:sequenceFlow id="f8" sourceRef="tGoing" targetRef="tWho" />
+    <bpmn:sequenceFlow id="f9" sourceRef="tWho" targetRef="end" />
+    <bpmn:sequenceFlow id="f10" sourceRef="tWait" targetRef="tLeave" />
+    <bpmn:sequenceFlow id="f11" sourceRef="tLeave" targetRef="tPromote" />
+    <bpmn:sequenceFlow id="f12" sourceRef="tPromote" targetRef="tEmail" />
+    <bpmn:sequenceFlow id="f13" sourceRef="tEmail" targetRef="endP" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_11">
+    <bpmndi:BPMNPlane id="Plane_11" bpmnElement="Collaboration_11">
+      <bpmndi:BPMNShape id="Participant_11_di" bpmnElement="Participant_11" isHorizontal="true"><dc:Bounds x="40" y="30" width="1975" height="620" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="147" y="61.400000000000006" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tPost_di" bpmnElement="tPost"><dc:Bounds x="265" y="43.400000000000006" width="150" height="72" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tSave_di" bpmnElement="tSave"><dc:Bounds x="440" y="313.8" width="150" height="72" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tSee_di" bpmnElement="tSee"><dc:Bounds x="615" y="173.4" width="150" height="72" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tJoin_di" bpmnElement="tJoin"><dc:Bounds x="790" y="173.4" width="150" height="72" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tLock_di" bpmnElement="tLock"><dc:Bounds x="965" y="313.8" width="150" height="72" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gFull_di" bpmnElement="gFull" isMarkerVisible="true"><dc:Bounds x="1190" y="324.8" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tGoing_di" bpmnElement="tGoing"><dc:Bounds x="1315" y="313.8" width="150" height="72" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tWho_di" bpmnElement="tWho"><dc:Bounds x="1490" y="173.4" width="150" height="72" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="end_di" bpmnElement="end"><dc:Bounds x="1722" y="191.4" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tWait_di" bpmnElement="tWait"><dc:Bounds x="1315" y="419.6" width="150" height="72" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tLeave_di" bpmnElement="tLeave"><dc:Bounds x="1547" y="437.6" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tPromote_di" bpmnElement="tPromote"><dc:Bounds x="1665" y="419.6" width="150" height="72" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tEmail_di" bpmnElement="tEmail"><dc:Bounds x="1665" y="533.4" width="150" height="72" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="endP_di" bpmnElement="endP"><dc:Bounds x="1897" y="551.4" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f0_di" bpmnElement="f0"><di:waypoint x="183" y="79.4" /><di:waypoint x="265" y="79.4" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="415" y="79.4" /><di:waypoint x="427.5" y="79.4" /><di:waypoint x="427.5" y="349.8" /><di:waypoint x="440" y="349.8" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="590" y="349.8" /><di:waypoint x="602.5" y="349.8" /><di:waypoint x="602.5" y="209.4" /><di:waypoint x="615" y="209.4" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="765" y="209.4" /><di:waypoint x="790" y="209.4" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f4_di" bpmnElement="f4"><di:waypoint x="940" y="209.4" /><di:waypoint x="952.5" y="209.4" /><di:waypoint x="952.5" y="349.8" /><di:waypoint x="965" y="349.8" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f5_di" bpmnElement="f5"><di:waypoint x="1115" y="349.8" /><di:waypoint x="1190" y="349.8" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f6_di" bpmnElement="f6"><di:waypoint x="1240" y="349.8" /><di:waypoint x="1315" y="349.8" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f7_di" bpmnElement="f7"><di:waypoint x="1215" y="374.8" /><di:waypoint x="1215" y="455.6" /><di:waypoint x="1315" y="455.6" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f8_di" bpmnElement="f8"><di:waypoint x="1465" y="349.8" /><di:waypoint x="1477.5" y="349.8" /><di:waypoint x="1477.5" y="209.4" /><di:waypoint x="1490" y="209.4" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f9_di" bpmnElement="f9"><di:waypoint x="1640" y="209.4" /><di:waypoint x="1722" y="209.4" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f10_di" bpmnElement="f10"><di:waypoint x="1465" y="455.6" /><di:waypoint x="1547" y="455.6" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f11_di" bpmnElement="f11"><di:waypoint x="1583" y="455.6" /><di:waypoint x="1665" y="455.6" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f12_di" bpmnElement="f12"><di:waypoint x="1740" y="491.6" /><di:waypoint x="1740" y="533.4" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f13_di" bpmnElement="f13"><di:waypoint x="1815" y="569.4" /><di:waypoint x="1897" y="569.4" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Lane_host_di" bpmnElement="Lane_host" isHorizontal="true"><dc:Bounds x="70" y="30" width="1945" height="130" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_guest_di" bpmnElement="Lane_guest" isHorizontal="true"><dc:Bounds x="70" y="160" width="1945" height="130" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_api_di" bpmnElement="Lane_api" isHorizontal="true"><dc:Bounds x="70" y="290" width="1945" height="230" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_notify_di" bpmnElement="Lane_notify" isHorizontal="true"><dc:Bounds x="70" y="520" width="1945" height="130" /></bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
