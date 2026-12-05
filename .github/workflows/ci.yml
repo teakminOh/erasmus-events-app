@@ -105,7 +105,7 @@ jobs:
         run: |
           psql postgresql://postgres:ci-only@localhost:5432/postgres -v ON_ERROR_STOP=1 \
             -c "create user ci_surprise password 'ci-only' in role surprise_me"
-          deno check index.ts
+          deno check index.ts eval/evaluate.ts
           deno test --allow-env --allow-net=127.0.0.1:5432 picks_test.ts gemini_test.ts worker_test.ts
       - name: Verify subscriptions survive an API restart
         working-directory: .
