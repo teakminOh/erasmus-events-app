@@ -43,8 +43,9 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
     <div className="join">
       <p className="count" aria-live="polite"><Icon name="people" size={22} />{places(event)}</p>
       <div className="actions">
-        {/* The host of a plan is always there; to call it off they cancel the plan. */}
-        {!(plan && canManage) && <button className={event.subscribed || waiting ? 'secondary' : undefined}
+        {/* The host of a plan is always there; to call it off they cancel the plan. A host who joined it before
+            this rule can still leave, to give the place back. */}
+        {(!(plan && canManage) || event.subscribed || waiting) && <button className={event.subscribed || waiting ? 'secondary' : undefined}
           disabled={busy || (!event.subscribed && !waiting && closed)} onClick={onToggle}>
           {event.subscribed ? 'Not going anymore'
             : waiting ? 'Leave the waitlist'

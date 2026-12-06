@@ -33,4 +33,20 @@ describe('event dates', () => {
   it('adds the year for an event next year', () => {
     expect(startLabel(new Date(2027, 0, 20, 18).toISOString(), now)).toMatch(/2027/);
   });
+
+  it('adds the year when an event goes on into next year', () => {
+    const text = when(new Date(2026, 11, 31, 22).toISOString(), new Date(2027, 0, 1, 4).toISOString(), now);
+    expect(text).toMatch(/2027/);
+  });
+
+  it('still shows the dates in browsers without formatRange', () => {
+    const formatRange = Intl.DateTimeFormat.prototype.formatRange;
+    delete Intl.DateTimeFormat.prototype.formatRange;
+    try {
+      const start = new Date(2026, 11, 7, 19, 30);
+      const text = when(start.toISOString(), new Date(2026, 11, 7, 22, 30).toISOString(), now);
+      expect(text).toContain(' – ');
+      expect(weekdays(text, start)).toBe(2);
+    } finally { Intl.DateTimeFormat.prototype.formatRange = formatRange; }
+  });
 });

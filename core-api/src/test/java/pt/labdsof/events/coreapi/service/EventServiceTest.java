@@ -239,6 +239,20 @@ class EventServiceTest {
 	}
 
 	@Test
+	void theHostOfAPlanIsNotListedAmongThePeopleGoing() {
+		users.save(new User(student.id(), "Pierre Dubois", "pierre@isep.ipp.pt", "hash", Role.STUDENT, null,
+				AccountStatus.ACTIVE, null, null));
+		UUID plan = planWithChat(null);
+		CurrentUser zoe = savedStudent("Zoe Martin");
+		service.subscribe(student, plan); // a host who joined their own plan before the web app hid the button
+		service.subscribe(zoe, plan);
+
+		EventView view = service.get(student, plan);
+		assertThat(view.participants()).extracting(Participant::firstName).containsExactly("Zoe");
+		assertThat(view.subscribed()).isTrue(); // so the host can still leave and give the place back
+	}
+
+	@Test
 	void theGroupChatMustBeAWhatsAppOrTelegramInviteAndCanBeRemoved() {
 		assertError(() -> planWithChat("https://evil.example/join"), HttpStatus.BAD_REQUEST, "INVALID_CHAT_LINK");
 		assertError(() -> planWithChat("http://chat.whatsapp.com/abc"), HttpStatus.BAD_REQUEST, "INVALID_CHAT_LINK");

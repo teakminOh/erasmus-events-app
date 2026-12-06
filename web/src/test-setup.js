@@ -6,3 +6,4 @@ afterEach(() => cleanup());
 
 // jsdom does not scroll; screens call window.scrollTo when they change.
 window.scrollTo = () => {};
+Element.prototype.scrollIntoView = () => {};

@@ -187,4 +187,10 @@ describe('EventDetail', () => {
     expect(screen.getByText('Inês · host')).toBeInTheDocument();
     expect(screen.getByText('Nobody has joined yet.')).toBeInTheDocument();
   });
+
+  it('lets a host who joined their own plan leave it, to give the place back', () => {
+    show({ kind: 'PLAN', hostName: 'Inês', subscribed: true, participants: [] },
+      { canManage: true, onEdit: vi.fn(), onCancelEvent: vi.fn() });
+    expect(screen.getByRole('button', { name: 'Not going anymore' })).toBeEnabled();
+  });
 });

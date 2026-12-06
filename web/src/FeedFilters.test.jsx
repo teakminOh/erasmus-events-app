@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { request } from './api.js';
@@ -126,5 +126,34 @@ describe('Feed filters (F5)', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(toggle);
     expect(screen.getByRole('button', { name: 'Fewer filters' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('"See all plans" keeps the other filters, and tapping it again does not leave the feed loading', async () => {
+    history.replaceState(null, '', '/?free=1');
+    const plan = { ...event('p1', 'Coffee'), kind: 'PLAN', organiserId: 'host', hostName: 'Ana', placesLeft: null };
+    api({ items: [plan], nextCursor: null });
+    render(<Feed token="jwt" user={{ id: 'me', role: 'STUDENT' }} onExpire={vi.fn()} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'See all plans' }));
+    expect(new URLSearchParams(location.search).get('free')).toBe('1');
+    expect(new URLSearchParams(location.search).get('kind')).toBe('PLAN');
+    await waitFor(() => expect(document.querySelector('.events button.event')).toBeEnabled());
+    await userEvent.click(screen.getByRole('button', { name: 'See all plans' }));
+    expect(screen.queryByText('Loading events…')).not.toBeInTheDocument();
+    expect(document.querySelector('.events button.event')).toBeEnabled();
+  });
+
+  it('going back from an event keeps the loaded events, without asking the API again', async () => {
+    api({ items: [event('e1', 'Movie Night')], nextCursor: 'c2' }, { items: [event('e2', 'Quiz')], nextCursor: null },
+      event('e2', 'Quiz'));
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Load more events' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Quiz/ }));
+    await userEvent.click(await screen.findByRole('button', { name: '← All events' }));
+    const before = eventCalls().length;
+
+    expect(screen.getByRole('button', { name: /^Movie Night/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Quiz/ })).toBeInTheDocument();
+    expect(eventCalls()).toHaveLength(before);
   });
 });

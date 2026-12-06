@@ -24,7 +24,7 @@ test('a student asks people for a coffee and another joins with one tap', async 
   // starting in two hours doesn't change the category order that filters.spec.js checks.
   await host.getByLabel('Category').selectOption({ label: 'Parties' });
   await host.getByLabel('Title').fill(title);
-  await host.getByLabel('Place', { exact: true }).fill('Majestic Café');
+  await host.getByRole('textbox', { name: 'Place', exact: true }).fill('Majestic Café');
   await host.getByRole('button', { name: 'Post plan' }).click();
   await expect(host.getByRole('heading', { level: 1, name: title })).toBeVisible();
 
@@ -32,5 +32,5 @@ test('a student asks people for a coffee and another joins with one tap', async 
   await guest.getByRole('button', { name: 'I’m in: ' + title }).click();
   await expect(guest.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await expect(guest.getByRole('heading', { name: 'Who’s going' })).toBeVisible();
-  await expect(guest.getByText('1/4 going · 3 left')).toBeVisible();
+  await expect(guest.getByRole('main').getByText('1/4 going · 3 left')).toBeVisible();
 });

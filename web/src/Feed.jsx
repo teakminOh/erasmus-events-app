@@ -33,6 +33,10 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
   const [error, setError] = useState('');
   const [filters, setFilters] = useState(() => fromSearch(location.search));
   const [categories, setCategories] = useState([]);
+  // Events changed while the feed was hidden, so "Meet people" drops plans the student has just joined.
+  const [changed, setChanged] = useState({});
+  // A new event is not in the list yet, so the feed reloads when the student goes back to it.
+  const stale = useRef(false);
   // An event opened from a link, such as the one in the change email: ?event=<id> (#45).
   const [linkedEvent] = useState(() => new URLSearchParams(location.search).get('event'));
   const active = useRef(null);
@@ -109,7 +113,8 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
   function applyFilters(nextFilters) {
     // The URL keeps the filters, so a reload or a shared link shows the same results.
     history.replaceState(null, '', location.pathname + toSearch(nextFilters));
-    setBusy(true);
+    // The same request again would not be sent, so it must not wait for it.
+    if (toApiQuery(nextFilters) !== query) setBusy(true);
     setFailed(false);
     setError('');
     setFilters(nextFilters);
@@ -124,7 +129,7 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
     setFilters(nextFilters);
   }
   function seeAllPlans() {
-    applyFilters({ ...NO_FILTERS, view: filters.view, kind: 'PLAN' });
+    applyFilters({ ...filters, kind: 'PLAN' });
     document.querySelector('.filters')?.scrollIntoView();
   }
   const byDay = filters.view === 'date';
@@ -132,6 +137,7 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
   function update(item) {
     setDetail(withEnded(item));
     setItems(previous => previous.map(old => old.id === item.id ? item : old));
+    setChanged(previous => ({ ...previous, [item.id]: item }));
   }
   function toggle() {
     run(async api => {
@@ -177,6 +183,7 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
       const saved = form === 'create'
         ? await api('/events', { method: 'POST', data })
         : await api('/events/' + detail.id, { method: 'PATCH', data });
+      if (form === 'create') stale.current = true;
       update(saved);
       setForm(null);
     });
@@ -185,18 +192,25 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
     run(async api => update(await api('/events/' + detail.id + '/cancel', { method: 'POST' })));
   }
 
+  function back() {
+    setDetail(null);
+    if (stale.current) { stale.current = false; load(null); }
+  }
+
+  let page = null;
   if (form) {
     const plan = form === 'edit' ? detail.kind === 'PLAN' : user?.role !== 'ORGANISER';
-    return <EventForm event={form === 'edit' ? detail : null} template={form === 'create' ? template : null} plan={plan}
+    page = <EventForm event={form === 'edit' ? detail : null} template={form === 'create' ? template : null} plan={plan}
       categories={categories} busy={busy} error={error}
       onSubmit={saveEvent} onCancel={() => { setError(''); setForm(null); }} />;
   }
-  if (detail) {
-    return <EventDetail event={detail} busy={busy} error={error} onToggle={toggle} onHide={() => hide(detail)}
+  else if (detail) {
+    page = <EventDetail event={detail} busy={busy} error={error} onToggle={toggle} onHide={() => hide(detail)}
       canManage={user?.id === detail.organiserId} onEdit={() => openForm('edit')} onCancelEvent={cancelEvent}
-      onBack={() => {setDetail(null); load(null);}} />;
+      onBack={back} />;
   }
-  return <main><div className="title-row"><h1>Plans and events</h1>
+  // The feed stays mounted under the form and the event, so going back returns to the same place in it.
+  return <>{page}<main hidden={page !== null}><div className="title-row"><h1>Plans and events</h1>
     <div className="actions">
       {/* Students post plans (F20); verified organisers publish official events. */}
       {(user?.role === 'ORGANISER' || user?.role === 'STUDENT') && <button type="button" onClick={() => openForm('create')}>
@@ -209,7 +223,7 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
     {user?.role === 'STUDENT' && <MeetPeople token={token} user={user} onExpire={onExpire}
       onOpen={plan => run(async api => update(await api('/events/' + plan.id)))}
       onJoined={joined => { update(joined); }} onQuickPlan={quickPlan => openForm('create', quickPlan)}
-      onSeeAll={seeAllPlans} />}
+      onSeeAll={seeAllPlans} changed={changed} />}
     {/* AI1: picks outside the student's usual categories, computed in the background. */}
     {user?.role === 'STUDENT' && <SurpriseMe token={token} onExpire={onExpire}
       onOpen={id => run(async api => update(await api('/events/' + id)))} />}
@@ -260,5 +274,5 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
         <button type="button" className="text-button" onClick={() => setHidden(null)}>Dismiss</button>
       </div>}
     </div>
-  </main>;
+  </main></>;
 }
