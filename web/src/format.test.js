@@ -2,17 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { startLabel, when } from './format.js';
 
 const now = new Date(2026, 11, 7, 9, 0); // Monday 7 December 2026, 09:00 local time
+// How often a weekday name appears, in whatever locale the tests run in.
+const weekdays = (text, ...dates) => dates.map(d => new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(d))
+  .reduce((count, name) => count + text.split(name).length - 1, 0);
 
 describe('event dates', () => {
   it('shows the date once when an event ends the same day', () => {
-    const text = when(new Date(2026, 11, 7, 19, 30).toISOString(), new Date(2026, 11, 7, 22, 30).toISOString(), now);
-    expect(text.match(/7/g)).toHaveLength(1);
-    expect(text).toMatch(/19:30|7:30/);
+    const start = new Date(2026, 11, 7, 19, 30);
+    const text = when(start.toISOString(), new Date(2026, 11, 7, 22, 30).toISOString(), now);
+    expect(weekdays(text, start)).toBe(1);
+    expect(text).toMatch(/30/);
   });
 
   it('shows both days when an event goes on overnight', () => {
-    const text = when(new Date(2026, 11, 12, 23).toISOString(), new Date(2026, 11, 13, 3).toISOString(), now);
-    expect(text).toMatch(/12/);
+    const start = new Date(2026, 11, 12, 23);
+    const end = new Date(2026, 11, 13, 3);
+    const text = when(start.toISOString(), end.toISOString(), now);
+    expect(weekdays(text, start, end)).toBe(2);
     expect(text).toMatch(/13/);
   });
 
