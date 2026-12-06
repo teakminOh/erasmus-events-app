@@ -1,6 +1,6 @@
 import React, { useEffect, useEffectEvent, useState } from 'react';
 import { request } from './api.js';
-import { date, places } from './format.js';
+import { places, startLabel } from './format.js';
 import Icon from './Icon.jsx';
 import { QUICK_PLANS } from './quickPlans.js';
 
@@ -16,7 +16,7 @@ export function openPlans(items, userId) {
  * "New here? Meet people this week" (F25): the first thing a student sees. It shows plans they can join with one
  * tap and quick plans to ask others to meet them.
  */
-export default function MeetPeople({ token, user, onExpire, onOpen, onJoined, onQuickPlan }) {
+export default function MeetPeople({ token, user, onExpire, onOpen, onJoined, onQuickPlan, onSeeAll }) {
   const [plans, setPlans] = useState(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -50,11 +50,12 @@ export default function MeetPeople({ token, user, onExpire, onOpen, onJoined, on
       : plans.length === 0 ? <p>No plans yet this week. Be the first: post one and people will join.</p>
         : <ul className="meet-plans">{plans.map(plan => <li key={plan.id}>
           <button type="button" className="link" onClick={() => onOpen(plan)}><strong>{plan.title}</strong></button>
-          <span className="meta"><Icon name="calendar" size={16} />{date.format(new Date(plan.startsAt))}</span>
+          <span className="meta"><Icon name="calendar" size={16} />{startLabel(plan.startsAt)}</span>
           <span className="meta"><Icon name="user" size={16} />Plan by {plan.hostName} · {places(plan)}</span>
           <button type="button" disabled={busy !== ''} onClick={() => join(plan)}
             aria-label={'I’m in: ' + plan.title}><Icon name="check" />I’m in</button>
         </li>)}</ul>}
+    {plans?.length > 0 && onSeeAll && <button type="button" className="text-button" onClick={onSeeAll}>See all plans</button>}
     {error && <p role="alert">{error}</p>}
     <h3>Ask people to meet you</h3>
     <div className="quick-plans">{QUICK_PLANS.map(plan => <button key={plan.key} type="button" className="secondary"

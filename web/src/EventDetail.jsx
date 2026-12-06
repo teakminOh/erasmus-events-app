@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { date, places, price } from './format.js';
+import { date, places, price, when } from './format.js';
 import { countryName } from './erasmus.js';
 import Icon from './Icon.jsx';
 import { accentStyle } from './theme.js';
@@ -31,9 +31,10 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
     </div>
     <dl className="facts">
       <div><dt><Icon name="calendar" />When</dt>
-        <dd>{date.format(new Date(event.startsAt))} – {date.format(new Date(event.endsAt))}</dd></div>
+        <dd>{when(event.startsAt, event.endsAt)}</dd></div>
       <div><dt><Icon name="pin" />Where</dt>
-        <dd>{event.place.name}{event.place.address && ', ' + event.place.address}</dd></div>
+        <dd>{event.place.name}{event.place.address && ', ' + event.place.address}
+          <br /><a href={mapsLink(event.place)} target="_blank" rel="noopener noreferrer">Open in Maps</a></dd></div>
       <div><dt><Icon name="euro" />Price</dt>
         <dd>{Number(event.price) ? price.format(event.price) : 'Free'}</dd></div>
       {event.ticketLink && <div><dt><Icon name="ticket" />Tickets</dt>
@@ -42,13 +43,14 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
     <div className="join">
       <p className="count" aria-live="polite"><Icon name="people" size={22} />{places(event)}</p>
       <div className="actions">
-        {onHide && !canManage && <button type="button" className="text-button" disabled={busy} onClick={onHide}>
-          Not interested</button>}
-        <button className={event.subscribed || waiting ? 'secondary' : undefined}
+        {/* The host of a plan is always there; to call it off they cancel the plan. */}
+        {!(plan && canManage) && <button className={event.subscribed || waiting ? 'secondary' : undefined}
           disabled={busy || (!event.subscribed && !waiting && closed)} onClick={onToggle}>
           {event.subscribed ? 'Not going anymore'
             : waiting ? 'Leave the waitlist'
-              : full ? 'Join the waitlist' : <><Icon name="check" />I’m going</>}</button>
+              : full ? 'Join the waitlist' : <><Icon name="check" />I’m going</>}</button>}
+        {onHide && !canManage && <button type="button" className="text-button" disabled={busy} onClick={onHide}>
+          Not interested</button>}
       </div>
     </div>
     {waiting && <p className="banner" role="status">You’re number {event.waitlistPosition} on the waitlist. We’ll email
@@ -58,11 +60,13 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
     {event.participants
       ? <section className="people" aria-labelledby="people-title">
         <h2 id="people-title">Who’s going</h2>
-        {event.participants.length > 0
-          ? <ul className="names">{event.participants.map((person, i) => <li key={i}>
+        {/* The host of a plan is listed first: they are there even though they don't take a place. */}
+        {(event.participants.length > 0 || (plan && event.hostName)) && <ul className="names">
+          {plan && event.hostName && <li>{event.hostName} · host</li>}
+          {event.participants.map((person, i) => <li key={i}>
             {person.firstName}{person.homeCountry && <span className="country"> · {countryName(person.homeCountry)}</span>}
-          </li>)}</ul>
-          : <p>Nobody yet.</p>}
+          </li>)}</ul>}
+        {event.participants.length === 0 && <p>{plan ? 'Nobody has joined yet.' : 'Nobody yet.'}</p>}
         {event.chatLink && <a className="button" href={event.chatLink} target="_blank" rel="noopener noreferrer">
           Open the group chat</a>}
       </section>
@@ -82,6 +86,11 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
         </div>}
     </section>}
   </main>;
+}
+
+/** A Google Maps search for the place, opened only when the student taps it. */
+function mapsLink(place) {
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([place.name, place.address].filter(Boolean).join(', '));
 }
 
 /** Who posted it: a student's plan (F20), or an official event from a verified organiser (F2, rule 4). */

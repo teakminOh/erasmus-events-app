@@ -4,6 +4,7 @@ import { Logo } from './Icon.jsx';
 import Home from './Home.jsx';
 import Login from './Login.jsx';
 import Signup from './Signup.jsx';
+import useScrollTop from './useScrollTop.js';
 import VerifyEmail from './VerifyEmail.jsx';
 
 // The emailed link is https://<site>/#verify-email=<token>; the fragment never reaches a server log.
@@ -42,6 +43,7 @@ export default function App() {
     setScreen({ name: 'login' });
   }
   const checkEmail = email => setScreen({ name: 'check-email', email });
+  useScrollTop(token ? 'home' : screen.name);
 
   let page;
   if (token) {

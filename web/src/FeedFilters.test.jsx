@@ -101,4 +101,30 @@ describe('Feed filters (F5)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('on or after the “from” date');
     expect(eventCalls()).toHaveLength(before);
   });
+
+  it('groups the feed by day without asking the API again, and remembers it in the URL', async () => {
+    const sport = { ...event('e2', 'Futsal'), category: { id: 'c2', name: 'Sports' }, startsAt: '2099-12-11T20:00:00Z' };
+    api({ items: [event('e1', 'Movie Night'), sport], nextCursor: null });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+    expect(await screen.findByRole('heading', { level: 2, name: 'Culture' })).toBeInTheDocument();
+    const before = eventCalls().length;
+
+    await userEvent.click(screen.getByRole('button', { name: 'By date' }));
+    expect(screen.getByRole('button', { name: 'By date' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('heading', { level: 2, name: 'Culture' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 2 }).filter(h => /10|11/.test(h.textContent))).toHaveLength(2);
+    expect(location.search).toBe('?view=date');
+    expect(eventCalls()).toHaveLength(before);
+    // Grouping is not a filter, so there is nothing to clear.
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+
+  it('folds the detailed filters behind a button, open when some are in use', async () => {
+    api({ items: [], nextCursor: null });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+    const toggle = await screen.findByRole('button', { name: 'More filters' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Fewer filters' })).toHaveAttribute('aria-expanded', 'true');
+  });
 });

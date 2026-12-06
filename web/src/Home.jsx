@@ -4,6 +4,7 @@ import Feed from './Feed.jsx';
 import Mobility from './Mobility.jsx';
 import ModeratorQueue from './ModeratorQueue.jsx';
 import OrganiserRequest from './OrganiserRequest.jsx';
+import useScrollTop from './useScrollTop.js';
 
 /** Signed in: a student without stay dates sets them first (#14), everyone else goes to the feed. */
 export default function Home({ token, onExpire }) {
@@ -11,6 +12,7 @@ export default function Home({ token, onExpire }) {
   const [editing, setEditing] = useState(false);
   const [screen, setScreen] = useState('feed');
   const [error, setError] = useState('');
+  useScrollTop(editing ? 'stay' : screen);
 
   const loaded = useEffectEvent((result, err) => {
     if (result) setProfile(result);
