@@ -9,12 +9,12 @@ export function toLocalInput(iso) {
 }
 
 /** Rule 5: title, start and end (end after start), place, category and a price ≥ 0; an optional https ticket link. */
-export function validate(values, creating) {
+export function validate(values, creating, noun = 'event') {
   const errors = {};
   if (!values.title) errors.title = 'Enter a title.';
-  if (!values.startsAt) errors.startsAt = 'Enter when the event starts.';
+  if (!values.startsAt) errors.startsAt = `Enter when the ${noun} starts.`;
   else if (creating && new Date(values.startsAt) <= new Date()) errors.startsAt = 'The start must be in the future.';
-  if (!values.endsAt) errors.endsAt = 'Enter when the event ends.';
+  if (!values.endsAt) errors.endsAt = `Enter when the ${noun} ends.`;
   else if (values.startsAt && new Date(values.endsAt) <= new Date(values.startsAt)) errors.endsAt = 'The end must be after the start.';
   if (!values.placeName) errors.placeName = 'Enter the place.';
   if (!values.categoryId) errors.categoryId = 'Choose a category.';
@@ -54,7 +54,12 @@ export default function EventForm({ event, template, plan = false, categories, b
     const f = new FormData(e.currentTarget);
     const values = Object.fromEntries(['title', 'description', 'startsAt', 'endsAt', 'placeName', 'placeAddress',
       'categoryId', 'price', 'ticketLink', 'capacity', 'chatLink'].map(key => [key, String(f.get(key) ?? '').trim()]));
-    const found = validate(values, creating);
+    if (plan) {
+      // A plan has no price or tickets: those fields are hidden, and an edit keeps what the plan already has.
+      values.price = String(event?.price ?? 0);
+      values.ticketLink = event?.ticketLink ?? '';
+    }
+    const found = validate(values, creating, noun);
     setErrors(found);
     if (Object.keys(found).length > 0) {
       // Move to the first field to fix, so keyboard and screen-reader users land on it.
@@ -120,19 +125,22 @@ export default function EventForm({ event, template, plan = false, categories, b
         </select>
       </Field>
       <Field name="capacity" label="Places (optional)" error={errors.capacity}
-        hint="How many people can join, from 1 to 50. Leave empty for no limit. When it’s full, others can join a waitlist.">
+        hint={(plan ? 'How many people can join you' : 'How many people can join')
+          + ', from 1 to 50. Leave empty for no limit. When it’s full, others can join a waitlist.'}>
         <input type="number" inputMode="numeric" min="1" max="50" step="1" defaultValue={initial?.capacity ?? ''} />
       </Field>
       <Field name="chatLink" label="Group chat link (optional)" error={errors.chatLink}
         hint="A WhatsApp or Telegram invite. Only people going see it, so you can arrange the details together.">
         <input type="url" maxLength={300} placeholder="https://chat.whatsapp.com/…" defaultValue={event?.chatLink ?? ''} />
       </Field>
-      <Field name="price" label="Price in euros" error={errors.price} hint="0 means free.">
-        <input type="number" inputMode="decimal" min="0" step="0.01" defaultValue={event?.price ?? '0'} />
-      </Field>
-      <Field name="ticketLink" label="Ticket link (optional)" error={errors.ticketLink}>
-        <input type="url" maxLength={500} placeholder="https://" defaultValue={event?.ticketLink ?? ''} />
-      </Field>
+      {!plan && <>
+        <Field name="price" label="Price in euros" error={errors.price} hint="0 means free.">
+          <input type="number" inputMode="decimal" min="0" step="0.01" defaultValue={event?.price ?? '0'} />
+        </Field>
+        <Field name="ticketLink" label="Ticket link (optional)" error={errors.ticketLink}>
+          <input type="url" maxLength={500} placeholder="https://" defaultValue={event?.ticketLink ?? ''} />
+        </Field>
+      </>}
       {error && <p role="alert">{error}</p>}
       <div className="actions">
         <button disabled={busy}>{busy ? 'Saving…' : creating ? (plan ? 'Post plan' : 'Publish event') : 'Save changes'}</button>

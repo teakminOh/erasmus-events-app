@@ -44,6 +44,16 @@ describe('Meet people this week (F25)', () => {
     expect(await screen.findByText(/No plans yet this week/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Coffee or a drink/ }));
     expect(onQuickPlan).toHaveBeenCalledWith(QUICK_PLANS[0]);
+    expect(screen.queryByRole('button', { name: 'See all plans' })).not.toBeInTheDocument();
+  });
+
+  it('leads to all plans when there are some', async () => {
+    const onSeeAll = vi.fn();
+    request.mockResolvedValue({ items: [plan('a')], nextCursor: null });
+    render(<MeetPeople token="jwt" user={{ id: 'me' }} onExpire={vi.fn()} onOpen={vi.fn()} onJoined={vi.fn()}
+      onQuickPlan={vi.fn()} onSeeAll={onSeeAll} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'See all plans' }));
+    expect(onSeeAll).toHaveBeenCalled();
   });
 });
 

@@ -162,4 +162,23 @@ describe('EventForm', () => {
     expect(screen.getByLabelText('Category')).toHaveValue('c2');
     expect(screen.getByLabelText('Places (optional)')).toHaveValue(4);
   });
+
+  it('asks a student only what a plan needs: no price or ticket link, and says "plan" (F20)', async () => {
+    const onSubmit = vi.fn();
+    render(<EventForm plan categories={categories} busy={false} error="" onSubmit={onSubmit} onCancel={vi.fn()} />);
+    expect(screen.queryByLabelText('Price in euros')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Ticket link (optional)')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Places (optional)')).toHaveAccessibleDescription(/How many people can join you/);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Post plan' }));
+    expect(screen.getByText('Enter when the plan starts.')).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('Title'), 'Coffee');
+    fireEvent.change(screen.getByLabelText('Starts'), { target: { value: '2099-12-10T10:00' } });
+    fireEvent.change(screen.getByLabelText('Ends'), { target: { value: '2099-12-10T11:00' } });
+    await userEvent.type(screen.getByLabelText('Place'), 'Majestic Café');
+    await userEvent.selectOptions(screen.getByLabelText('Category'), 'c1');
+    await userEvent.click(screen.getByRole('button', { name: 'Post plan' }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ title: 'Coffee', price: 0, ticketLink: null }));
+  });
 });

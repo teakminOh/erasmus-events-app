@@ -160,4 +160,31 @@ describe('EventDetail', () => {
     await userEvent.click(screen.getByRole('button', { name: '← All events' }));
     expect(onBack).toHaveBeenCalledOnce();
   });
+
+  it('links the place to a map search', () => {
+    show({ place: { name: 'Café Santiago', address: 'Rua de Passos Manuel 226, Porto' } });
+    const link = screen.getByRole('link', { name: 'Open in Maps' });
+    expect(link).toHaveAttribute('href',
+      'https://www.google.com/maps/search/?api=1&query=Caf%C3%A9%20Santiago%2C%20Rua%20de%20Passos%20Manuel%20226%2C%20Porto');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('puts the main button before "Not interested"', () => {
+    show({}, { onHide: vi.fn() });
+    const buttons = screen.getAllByRole('button').map(button => button.textContent);
+    expect(buttons.indexOf('I’m going')).toBeLessThan(buttons.indexOf('Not interested'));
+  });
+
+  it('lists the host of a plan first in who’s going', () => {
+    show({ kind: 'PLAN', hostName: 'Pierre', subscribed: true, participants: [{ firstName: 'Marta', homeCountry: 'PL' }] });
+    const names = screen.getAllByRole('listitem').map(item => item.textContent);
+    expect(names).toEqual(['Pierre · host', 'Marta · Poland']);
+  });
+
+  it('does not offer the host to join or leave their own plan', () => {
+    show({ kind: 'PLAN', hostName: 'Inês', participants: [] }, { canManage: true, onEdit: vi.fn(), onCancelEvent: vi.fn() });
+    expect(screen.queryByRole('button', { name: /I’m going|Not going anymore/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Inês · host')).toBeInTheDocument();
+    expect(screen.getByText('Nobody has joined yet.')).toBeInTheDocument();
+  });
 });

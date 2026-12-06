@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { request } from './api.js';
-import { date } from './format.js';
+import { startLabel } from './format.js';
 import Icon from './Icon.jsx';
 
 /**
@@ -37,7 +37,7 @@ export default function SurpriseMe({ token, onExpire, onOpen }) {
     {picks?.length === 0 && <p>No surprises yet. Picks are refreshed every few hours.</p>}
     {picks?.length > 0 && <ul className="surprise-picks">{picks.map(pick => <li key={pick.eventId}>
       <button type="button" className="link" onClick={() => onOpen(pick.eventId)}><strong>{pick.title}</strong></button>
-      <span className="meta"><Icon name="calendar" size={16} />{date.format(new Date(pick.startsAt))}</span>
+      <span className="meta"><Icon name="calendar" size={16} />{startLabel(pick.startsAt)}</span>
       <p>{pick.reason}</p>
       <span className={pick.fallback ? 'pill' : 'pill ai'}>
         {pick.fallback ? 'Picked by simple rules' : 'AI suggestion: may not be perfect'}</span>

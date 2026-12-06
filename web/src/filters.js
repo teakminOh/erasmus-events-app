@@ -2,7 +2,8 @@
 // and translated to the API's GET /events parameters.
 
 // kind: '' (both), 'PLAN' or 'OFFICIAL' (F20). stay: only events during the student's stay (F24).
-export const NO_FILTERS = { categories: [], q: '', place: '', from: '', to: '', free: false, kind: '', stay: false };
+// view: '' groups the feed by category, 'date' by day. It is kept in the URL but is not a filter.
+export const NO_FILTERS = { categories: [], q: '', place: '', from: '', to: '', free: false, kind: '', stay: false, view: '' };
 const KINDS = ['PLAN', 'OFFICIAL'];
 
 export function fromSearch(search) {
@@ -15,7 +16,8 @@ export function fromSearch(search) {
     to: params.get('to') ?? '',
     free: params.get('free') === '1',
     kind: KINDS.includes(params.get('kind')) ? params.get('kind') : '',
-    stay: params.get('stay') === '1'
+    stay: params.get('stay') === '1',
+    view: params.get('view') === 'date' ? 'date' : ''
   };
 }
 
@@ -29,6 +31,7 @@ export function toSearch(filters) {
   if (filters.free) params.set('free', '1');
   if (filters.kind) params.set('kind', filters.kind);
   if (filters.stay) params.set('stay', '1');
+  if (filters.view) params.set('view', filters.view);
   const text = params.toString();
   return text ? '?' + text : '';
 }
@@ -50,5 +53,5 @@ export function toApiQuery(filters, cursor) {
 }
 
 export function hasFilters(filters) {
-  return toSearch(filters) !== '';
+  return toSearch({ ...filters, view: '' }) !== '';
 }

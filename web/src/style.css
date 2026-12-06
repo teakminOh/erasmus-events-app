@@ -130,6 +130,10 @@ button.danger:hover:not(:disabled) { background: #7a321f; }
 .filters p { margin: 0; }
 .filter-search { display: flex; flex-wrap: wrap; align-items: end; gap: .7rem; }
 .filter-search label { flex: 1 1 16rem; }
+/* Grid and flex children may shrink below their content, so date inputs can't push the card wider than a phone. */
+.filters > *, .more-filters > *, .filter-fields > label, .filter-search > label { min-width: 0; }
+.more-filters { display: grid; gap: 1rem; }
+.filters-toggle { display: none; }
 .filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .8rem; }
 .filter-fields label, .filter-search label { font-size: .85rem; }
 .filter-chips { display: flex; flex-wrap: wrap; align-items: end; gap: .8rem 1rem; }
@@ -169,7 +173,7 @@ button.danger:hover:not(:disabled) { background: #7a321f; }
 .going { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .3rem; font-size: .9rem; font-weight: 600; }
 .pill { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .65rem; border-radius: 999px; font-size: .82rem; font-weight: 700; }
 .pill.yes { background: var(--brand-tint); color: var(--brand); }
-.pill.official { align-self: flex-start; border: 1px solid currentColor; color: var(--brand); }
+.pill.official { align-self: flex-start; justify-self: start; border: 1px solid currentColor; color: var(--brand); }
 .organiser-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .text-button.hide { justify-self: end; font-size: .85rem; color: var(--muted); text-decoration: none; }
 .text-button.hide:hover:not(:disabled) { color: var(--text); text-decoration: underline; }
@@ -194,6 +198,8 @@ dd { margin: .1rem 0 0; }
 .join .count { display: flex; align-items: center; gap: .5rem; font-weight: 700; font-size: 1.1rem; margin: 0; }
 .join .count .icon { color: var(--accent); }
 .join .actions { margin-left: auto; }
+/* The note under the join card ("Join to see who's going…") keeps its distance from it. */
+main > .hint { margin-top: .9rem; }
 /* Meet people this week (F25): the first thing a student sees. */
 .meet { margin: 0 0 1.5rem; padding: 1.2rem 1.3rem; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }
 .meet h2 { font-size: 1.25rem; margin: 0 0 .8rem; }
@@ -201,6 +207,11 @@ dd { margin: .1rem 0 0; }
 .meet-plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem; list-style: none; padding: 0; margin: 0; }
 .meet-plans li { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); }
 .meet-plans li > button:last-child { margin-top: auto; }
+/* Plan titles are left-aligned links, whatever their length. */
+.meet-plans .link, .surprise-picks .link { margin: 0; justify-content: flex-start; text-align: left; }
+.meet > .text-button { margin-top: .6rem; }
+.view-switch { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 0; }
+.view-switch button { padding: .45rem 1rem; font-size: .92rem; }
 .quick-plans { display: flex; flex-wrap: wrap; gap: .5rem; }
 /* Surprise me (AI1). */
 .surprise { margin: 0 0 1.5rem; padding: 1.2rem 1.3rem; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }
@@ -243,7 +254,12 @@ a.button:hover { background: var(--brand-dark); }
 
 @media (max-width: 40rem) {
   main { margin-top: 1.5rem; }
-  .join .actions { margin-left: 0; width: 100%; flex-direction: row-reverse; justify-content: flex-end; }
+  .join .actions { margin-left: 0; width: 100%; }
+  /* Phones: the events come sooner. Two plans to join, compact quick plans, and the detailed filters folded. */
+  .meet-plans li:nth-child(n+3) { display: none; }
+  .quick-plans button { padding: .45rem .9rem; font-size: .92rem; }
+  .filters-toggle { display: inline-flex; }
+  .more-filters.folded { display: none; }
   .snackbar { border-radius: var(--radius); }
 }
 @media (prefers-reduced-motion: reduce) {

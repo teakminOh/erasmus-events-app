@@ -4,13 +4,14 @@ import EventDetail, { Host } from './EventDetail.jsx';
 import EventForm from './EventForm.jsx';
 import FilterBar from './FilterBar.jsx';
 import { fromSearch, hasFilters, NO_FILTERS, toApiQuery, toSearch } from './filters.js';
-import { date, day, month, places, withEnded } from './format.js';
-import { groupByCategory } from './groups.js';
+import { day, month, places, startLabel, withEnded } from './format.js';
+import { groupByCategory, groupByDay } from './groups.js';
 import Icon from './Icon.jsx';
 import MeetPeople from './MeetPeople.jsx';
 import SurpriseMe from './SurpriseMe.jsx';
 import { fromQuickPlan } from './quickPlans.js';
 import { accentStyle } from './theme.js';
+import useScrollTop from './useScrollTop.js';
 
 // Removes ?event=<id> from the address bar and keeps the filters.
 function removeEventFromUrl() {
@@ -36,6 +37,7 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
   const [linkedEvent] = useState(() => new URLSearchParams(location.search).get('event'));
   const active = useRef(null);
   const query = toApiQuery(filters);
+  useScrollTop(form ? 'form' : detail ? 'event ' + detail.id : 'feed', 'feed');
 
   async function run(action) {
     active.current?.abort();
@@ -112,6 +114,20 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
     setError('');
     setFilters(nextFilters);
   }
+
+  // Clearing the filters keeps how the feed is grouped.
+  const clearFilters = () => applyFilters({ ...NO_FILTERS, view: filters.view });
+  // Grouping by category or by day changes only the page, not the request.
+  function showBy(view) {
+    const nextFilters = { ...filters, view };
+    history.replaceState(null, '', location.pathname + toSearch(nextFilters));
+    setFilters(nextFilters);
+  }
+  function seeAllPlans() {
+    applyFilters({ ...NO_FILTERS, view: filters.view, kind: 'PLAN' });
+    document.querySelector('.filters')?.scrollIntoView();
+  }
+  const byDay = filters.view === 'date';
 
   function update(item) {
     setDetail(withEnded(item));
@@ -192,18 +208,25 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
     {/* F25: a newcomer first sees plans to join this week and a quick way to ask others to meet. */}
     {user?.role === 'STUDENT' && <MeetPeople token={token} user={user} onExpire={onExpire}
       onOpen={plan => run(async api => update(await api('/events/' + plan.id)))}
-      onJoined={joined => { update(joined); }} onQuickPlan={quickPlan => openForm('create', quickPlan)} />}
+      onJoined={joined => { update(joined); }} onQuickPlan={quickPlan => openForm('create', quickPlan)}
+      onSeeAll={seeAllPlans} />}
     {/* AI1: picks outside the student's usual categories, computed in the background. */}
     {user?.role === 'STUDENT' && <SurpriseMe token={token} onExpire={onExpire}
       onOpen={id => run(async api => update(await api('/events/' + id)))} />}
-    <FilterBar key={toSearch(filters)} filters={filters} categories={categories} busy={busy}
+    <FilterBar key={toApiQuery(filters)} filters={filters} categories={categories} busy={busy}
       hasStay={Boolean(user?.arrivalDate && user?.departureDate)}
-      onApply={applyFilters} onClear={() => applyFilters(NO_FILTERS)} />
+      onApply={applyFilters} onClear={clearFilters} />
+    <div className="view-switch" role="group" aria-label="Group the feed">
+      <button type="button" className={byDay ? 'secondary' : undefined} aria-pressed={!byDay}
+        onClick={() => showBy('')}>By category</button>
+      <button type="button" className={byDay ? undefined : 'secondary'} aria-pressed={byDay}
+        onClick={() => showBy('date')}>By date</button>
+    </div>
     {error && <p role="alert">{error}</p>}{failed && !busy && <button onClick={() => load(null)}>Try again</button>}
-    {groupByCategory(items).map(section => <section key={section.id} className="category-section"
-      aria-labelledby={'category-' + section.id} style={accentStyle(section)}>
+    {(byDay ? groupByDay(items) : groupByCategory(items)).map(section => <section key={section.id}
+      className="category-section" aria-labelledby={'category-' + section.id} style={byDay ? undefined : accentStyle(section)}>
       <h2 id={'category-' + section.id}>{section.name}</h2>
-      <ul className="events">{section.items.map(item => <li key={item.id}>
+      <ul className="events">{section.items.map(item => <li key={item.id} style={accentStyle(item.category)}>
         <button className="event" disabled={busy} onClick={() => run(async api => update(await api('/events/' + item.id)))}>
           <span className="date-badge" aria-hidden="true">
             <span>{month.format(new Date(item.startsAt))}</span><strong>{day.format(new Date(item.startsAt))}</strong>
@@ -211,7 +234,7 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
           <span className="event-body">
             <strong id={'title-' + item.id}>{item.title}</strong>
             <Host event={item} compact />
-            <span className="meta"><Icon name="calendar" size={16} />{date.format(new Date(item.startsAt))}</span>
+            <span className="meta"><Icon name="calendar" size={16} />{startLabel(item.startsAt)}</span>
             <span className="meta"><Icon name="pin" size={16} />{item.place.name}</span>
             <span className="going">
               {item.subscribed && <span className="pill yes"><Icon name="check" size={14} />You’re going</span>}
@@ -227,7 +250,7 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
     {busy && <p role="status">Loading events…</p>}
     {!busy && !failed && items.length === 0 && (hasFilters(filters)
       ? <div className="empty"><p>No events match your filters.</p>
-        <button type="button" onClick={() => applyFilters(NO_FILTERS)}>Clear filters</button></div>
+        <button type="button" onClick={clearFilters}>Clear filters</button></div>
       : <p>No upcoming events yet.</p>)}
     {next && <button disabled={busy} onClick={() => load(next)}>Load more events</button>}
     <div className="snackbar-area" role="status">

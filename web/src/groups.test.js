@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupByCategory } from './groups.js';
+import { groupByCategory, groupByDay } from './groups.js';
 
 const parties = { id: 'c1', name: 'Parties' };
 const sports = { id: 'c2', name: 'Sports' };
@@ -19,5 +19,17 @@ describe('groupByCategory', () => {
 
   it('has no sections for an empty feed', () => {
     expect(groupByCategory([])).toEqual([]);
+  });
+});
+
+describe('groupByDay', () => {
+  it('puts today and tomorrow first and keeps the feed order inside each day', () => {
+    const now = new Date(2026, 11, 7, 9, 0);
+    const at = (id, d, h) => ({ id, category: parties, startsAt: new Date(2026, 11, d, h).toISOString() });
+    const sections = groupByDay([at('a', 7, 19), at('b', 8, 10), at('c', 8, 17), at('d', 14, 18)], now);
+    expect(sections.map(s => s.name.startsWith('Today') || s.name.startsWith('Tomorrow') ? s.name : 'later'))
+      .toEqual(['Today', 'Tomorrow', 'later']);
+    expect(sections[1].items.map(item => item.id)).toEqual(['b', 'c']);
+    expect(sections[2].name).toMatch(/14/);
   });
 });

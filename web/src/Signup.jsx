@@ -42,8 +42,9 @@ export default function Signup({ onSent, onSignIn }) {
       <p id="password-hint" className="hint">At least 8 characters.</p>
       <section className="notice" aria-labelledby="privacy-title">
         <h2 id="privacy-title">Your data</h2>
-        <p>We keep your name, university email, stay dates, interests and the events you join, only to run this
-          service. Your account is deleted 30 days after your departure date, and you can ask for it to be deleted
+        <p>We keep your name, university email, stay dates, interests, the events you join and, if you add them, your
+          home country and languages, only to run this service. The host and the people going to the same plan see your
+          first name and home country. Your account is deleted 30 days after your departure date, and you can ask for it to be deleted
           at any time. Our providers are Supabase, Render, Vercel and Resend; recommendations use Google Gemini
           without your name or email.</p>
       </section>
