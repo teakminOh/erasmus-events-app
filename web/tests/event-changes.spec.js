@@ -20,7 +20,7 @@ test('a student opening the email link sees that the place changed', async ({ pa
 
   await expect(page.getByRole('heading', { level: 1, name: 'Futsal Tournament' })).toBeVisible();
   await expect(page.getByText('The time or place changed')).toBeVisible();
-  await expect(page.getByText(/University Sports Hall B/)).toBeVisible();
+  await expect(page.getByRole('main').getByText(/University Sports Hall B/)).toBeVisible();
   await expect(page).not.toHaveURL(/event=/);
 
   await page.getByRole('button', { name: '← All events' }).click();

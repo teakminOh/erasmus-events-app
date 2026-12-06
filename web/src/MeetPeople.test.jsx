@@ -55,6 +55,18 @@ describe('Meet people this week (F25)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'See all plans' }));
     expect(onSeeAll).toHaveBeenCalled();
   });
+
+  it('drops a plan the student joined on its own page', async () => {
+    request.mockResolvedValue({ items: [plan('a'), plan('b')], nextCursor: null });
+    const props = { token: 'jwt', user: { id: 'me' }, onExpire: vi.fn(), onOpen: vi.fn(), onJoined: vi.fn(),
+      onQuickPlan: vi.fn() };
+    const { rerender } = render(<MeetPeople {...props} />);
+    expect(await screen.findByText('Plan a')).toBeInTheDocument();
+
+    rerender(<MeetPeople {...props} changed={{ a: plan('a', { subscribed: true }) }} />);
+    expect(screen.queryByText('Plan a')).not.toBeInTheDocument();
+    expect(screen.getByText('Plan b')).toBeInTheDocument();
+  });
 });
 
 describe('quick plans', () => {

@@ -346,7 +346,9 @@ public class EventService {
 		if (!going && !event.isOrganisedBy(user.id())) {
 			return view;
 		}
+		// The host of a plan is shown on their own (hostName), so they are never listed twice.
 		return view.withParticipants(subscriptions.participants(event.id()).stream()
+				.filter(id -> event.kind() != EventKind.PLAN || !event.isOrganisedBy(id))
 				.map(id -> users.findById(id)
 					.map(found -> new Participant(firstName(found), users.profile(id).homeCountry())).orElse(null))
 				.filter(participant -> participant != null)

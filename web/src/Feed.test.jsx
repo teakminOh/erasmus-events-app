@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { request } from './api.js';
@@ -131,10 +131,10 @@ describe('Feed', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: /Welcome Party/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'I’m going' }));
-    expect(await screen.findByText('3 going')).toBeInTheDocument();
+    expect(await within(screen.getByRole('main')).findByText('3 going')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Not going anymore' }));
-    expect(await screen.findByText('2 going')).toBeInTheDocument();
+    expect(await within(screen.getByRole('main')).findByText('2 going')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'I’m going' })).toBeEnabled();
   });
 
@@ -156,7 +156,8 @@ describe('Feed', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'I’m going' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('already subscribed');
-    expect(screen.getByText('3 going')).toBeInTheDocument();
+    // The feed stays in the page, hidden, under the event; only the event is shown.
+    expect(within(screen.getByRole('main')).getByText('3 going')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Not going anymore' })).toBeEnabled();
   });
 });

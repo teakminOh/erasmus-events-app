@@ -16,8 +16,10 @@ export function openPlans(items, userId) {
  * "New here? Meet people this week" (F25): the first thing a student sees. It shows plans they can join with one
  * tap and quick plans to ask others to meet them.
  */
-export default function MeetPeople({ token, user, onExpire, onOpen, onJoined, onQuickPlan, onSeeAll }) {
-  const [plans, setPlans] = useState(null);
+export default function MeetPeople({ token, user, onExpire, onOpen, onJoined, onQuickPlan, onSeeAll, changed = {} }) {
+  const [loaded, setPlans] = useState(null);
+  // A plan joined or changed elsewhere, such as on its own page, is updated here too.
+  const plans = loaded && openPlans(loaded.map(plan => changed[plan.id] ?? plan), user.id);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
 

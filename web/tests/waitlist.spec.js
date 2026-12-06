@@ -25,17 +25,17 @@ test('a full plan has a waitlist, and a freed place goes to the next student', a
   await host.getByLabel('Title').fill(title);
   await host.getByLabel('Starts').fill('2099-07-03T08:00');
   await host.getByLabel('Ends').fill('2099-07-05T20:00');
-  await host.getByLabel('Place', { exact: true }).fill('Lagos');
+  await host.getByRole('textbox', { name: 'Place', exact: true }).fill('Lagos');
   await host.getByLabel('Category').selectOption({ label: 'Culture' });
   await host.getByLabel('Places (optional)').fill('1');
   await host.getByLabel('Group chat link (optional)').fill('https://chat.whatsapp.com/AlgarveTrip');
   await host.getByRole('button', { name: 'Publish event' }).click();
-  await expect(host.getByText('0/1 going · 1 left')).toBeVisible();
+  await expect(host.getByRole('main').getByText('0/1 going · 1 left')).toBeVisible();
 
   await signIn(ana, 'demo.student@uni-demo.pt');
   await openPlan(ana, title);
   await ana.getByRole('button', { name: 'I’m going' }).click();
-  await expect(ana.getByText('1/1 going · Full')).toBeVisible();
+  await expect(ana.getByRole('main').getByText('1/1 going · Full')).toBeVisible();
   // F22: someone going sees who else goes and the group chat.
   await expect(ana.getByRole('heading', { name: 'Who’s going' })).toBeVisible();
   await expect(ana.getByRole('link', { name: 'Open the group chat' }))
@@ -53,6 +53,6 @@ test('a full plan has a waitlist, and a freed place goes to the next student', a
   await ben.reload();
   await openPlan(ben, title);
   await expect(ben.getByRole('button', { name: 'Not going anymore' })).toBeVisible();
-  await expect(ben.getByText('1/1 going · Full')).toBeVisible();
+  await expect(ben.getByRole('main').getByText('1/1 going · Full')).toBeVisible();
   await expect(ben.getByRole('link', { name: 'Open the group chat' })).toBeVisible();
 });
