@@ -10,7 +10,7 @@ test('a student hides an event, it stays hidden after a reload, and undo brings 
   const futsal = page.locator('ul.events').getByRole('button', { name: /Futsal Tournament/ });
   await expect(futsal).toBeVisible();
 
-  await page.getByRole('listitem').filter({ has: futsal }).getByRole('button', { name: 'Not interested' }).click();
+  await page.locator('ul.events > li').filter({ hasText: 'Futsal Tournament' }).getByRole('button', { name: 'Not interested' }).click();
   await expect(page.getByText('“Futsal Tournament” is hidden from your feed.')).toBeVisible();
   await expect(futsal).toHaveCount(0);
 
