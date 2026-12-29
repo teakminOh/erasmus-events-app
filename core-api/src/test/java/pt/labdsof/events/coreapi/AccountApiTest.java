@@ -94,11 +94,9 @@ class AccountApiTest {
 		UUID category = category();
 		UUID upcoming = event(host, category, 5, null);
 		UUID hidden = event(host, category, 6, null);
-		UUID past = event(host, category, 7, null);
+		UUID past = event(host, category, -3, null); // ended: created in the past, so no change email is queued
 		going(me, upcoming);
 		going(me, past);
-		db.sql("update core.events set starts_at = now() - interval '3 days', ends_at = now() - interval '2 days' where id = ?")
-				.param(past).update();
 		db.sql("insert into core.hidden_events (user_id, event_id) values (?, ?)").params(me.id(), hidden).update();
 
 		assertThat(status(me, HttpMethod.DELETE, "/me/history")).isEqualTo(204);
