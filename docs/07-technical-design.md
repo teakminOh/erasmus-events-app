@@ -181,8 +181,8 @@ The Frontend talks only to the Core API's **Events REST API** (`/api/v1`, JSON o
 | **Friends** | `GET /friends`, `POST /friends/requests`, `POST /friends/requests/{id}/accept`, `DELETE /friends/{userId}` | Student | F8 |
 | **Categories** | `GET /categories`, `POST /categories` (suggest) | Student | F11 |
 | | `POST /categories/{id}/approve` | Moderator | F11 |
-| **Reports** | `POST /reports` (event or user) | Student | F7 |
-| | `GET /reports?status=OPEN`, `POST /reports/{id}/decision` (dismiss, remove event or suspend user) | Moderator | F7 |
+| **Reports** | `POST /reports` (`eventId` or `userId`, a reason `FAKE`, `SPAM`, `OFFENSIVE` or `OTHER`, optional details) | Student, organiser, moderator | F7 |
+| | `GET /reports?status=OPEN`, `POST /reports/{id}/decision` (`DISMISS`, `REMOVE_EVENT` or `SUSPEND_USER`; closes every open report on the same target) | Moderator | F7 |
 | **Verification** | `POST /verification-requests` (returns a signed upload URL for the ID card) | Student | F2 |
 | | `GET /verification-requests?status=PENDING`, `GET /verification-requests/{id}/id-card-url`, `POST /verification-requests/{id}/decision` | Moderator | F2 |
 | **Internal** | `POST /internal/accounts/{id}/expire` (internal-call secret, not reachable with a user token) | `expire-accounts` | F18 |

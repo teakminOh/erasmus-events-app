@@ -26,12 +26,15 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import pt.labdsof.events.coreapi.store.UserStore;
 
 /**
  * Authentication and roles in the Core API (ADR-010): the Core API issues an HS256 JWT at login and
@@ -41,7 +44,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http,
+	SecurityFilterChain securityFilterChain(HttpSecurity http, UserStore users,
 			@Value("${app.cors.allowed-origins}") List<String> allowedOrigins) throws Exception {
 		http.csrf(csrf -> csrf.disable())
 			.cors(cors -> cors.configurationSource(corsSource(allowedOrigins)))
@@ -57,6 +60,7 @@ public class SecurityConfig {
 			.oauth2ResourceServer(oauth -> oauth
 				.jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter()))
 				.authenticationEntryPoint(jsonError(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Log in first")))
+			.addFilterAfter(new AccountStatusFilter(users), BearerTokenAuthenticationFilter.class)
 			.exceptionHandling(e -> e
 				.authenticationEntryPoint(jsonError(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Log in first"))
 				.accessDeniedHandler(accessDenied()))
@@ -118,7 +122,7 @@ public class SecurityConfig {
 				"Your role cannot do this");
 	}
 
-	private static void writeError(HttpServletResponse response, HttpStatus status, String code, String message)
+	static void writeError(HttpServletResponse response, HttpStatus status, String code, String message)
 			throws IOException {
 		response.setStatus(status.value());
 		response.setContentType(MediaType.APPLICATION_JSON_VALUE);

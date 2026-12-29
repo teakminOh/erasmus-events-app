@@ -197,6 +197,15 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
     if (stale.current) { stale.current = false; load(null); }
   }
 
+  // F7: a report goes to the moderators. ReportForm shows the result; an expired session signs out.
+  async function report(data) {
+    try { return await request('/reports', { method: 'POST', token, data }); }
+    catch (err) {
+      if (err.status === 401) onExpire();
+      throw err;
+    }
+  }
+
   let page = null;
   if (form) {
     const plan = form === 'edit' ? detail.kind === 'PLAN' : user?.role !== 'ORGANISER';
@@ -207,7 +216,7 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
   else if (detail) {
     page = <EventDetail event={detail} busy={busy} error={error} onToggle={toggle} onHide={() => hide(detail)}
       canManage={user?.id === detail.organiserId} onEdit={() => openForm('edit')} onCancelEvent={cancelEvent}
-      onBack={back} />;
+      onReport={report} onBack={back} />;
   }
   // The feed stays mounted under the form and the event, so going back returns to the same place in it.
   return <>{page}<main hidden={page !== null}><div className="title-row"><h1>Plans and events</h1>

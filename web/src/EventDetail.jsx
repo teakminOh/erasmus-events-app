@@ -2,13 +2,15 @@ import React, { useState } from 'react';
 import { date, places, price, when } from './format.js';
 import { countryName } from './erasmus.js';
 import Icon from './Icon.jsx';
+import ReportForm from './ReportForm.jsx';
 import { accentStyle } from './theme.js';
 
 /**
  * One event with its going count and the join/leave button. Joining is only possible while it is open.
  * The event's own organiser can also edit or cancel it while it is published and hasn't ended (F3).
  */
-export default function EventDetail({ event, busy, error, onBack, onToggle, onHide, canManage, onEdit, onCancelEvent }) {
+export default function EventDetail({ event, busy, error, onBack, onToggle, onHide, canManage, onEdit, onCancelEvent,
+  onReport }) {
   const [confirming, setConfirming] = useState(false);
   const plan = event.kind === 'PLAN';
   const noun = plan ? 'plan' : 'event';
@@ -86,6 +88,7 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
           <button type="button" className="text-button" disabled={busy} onClick={() => setConfirming(true)}>Cancel {noun}</button>
         </div>}
     </section>}
+    {onReport && !canManage && <ReportForm key={event.id} event={event} onSend={onReport} />}
   </main>;
 }
 

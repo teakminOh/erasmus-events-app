@@ -9,6 +9,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -18,6 +19,10 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.web.client.RestClient;
 
 import pt.labdsof.events.coreapi.config.DemoData;
+import pt.labdsof.events.coreapi.domain.AccountStatus;
+import pt.labdsof.events.coreapi.domain.Role;
+import pt.labdsof.events.coreapi.domain.User;
+import pt.labdsof.events.coreapi.store.UserStore;
 
 /**
  * Walking-skeleton test: the whole application on a random port, called over HTTP like the frontend would,
@@ -36,6 +41,9 @@ class ApiTest {
 	int port;
 
 	RestClient http;
+
+	@Autowired
+	UserStore users;
 
 	@BeforeEach
 	void setUp() {
@@ -217,6 +225,28 @@ class ApiTest {
 
 		assertThat(approved.status()).isEqualTo(200);
 		assertThat(approved.body()).containsEntry("approved", true);
+	}
+
+	/** AC4: a suspension or a role change signs the user out on the next request, not when the token expires. */
+	@Test
+	void aSuspendedAccountOrANewRoleIsSignedOutOnTheNextRequest() {
+		String student = token(STUDENT);
+		String organiser = token(ORGANISER);
+		assertThat(call(HttpMethod.GET, "/api/v1/events", null, student).status()).isEqualTo(200);
+
+		User user = users.findById(DemoData.STUDENT_ID).orElseThrow();
+		users.save(new User(user.id(), user.name(), user.schoolEmail(), user.passwordHash(), user.role(),
+				user.organisationName(), AccountStatus.SUSPENDED, user.arrivalDate(), user.departureDate()));
+		Response suspended = call(HttpMethod.GET, "/api/v1/events", null, student);
+		assertThat(suspended.status()).isEqualTo(401);
+		assertThat(suspended.body()).containsEntry("code", "ACCOUNT_NOT_ACTIVE");
+		assertThat(login(STUDENT, DemoData.DEMO_PASSWORD).status()).isEqualTo(403);
+
+		User host = users.findById(DemoData.ORGANISER_ID).orElseThrow();
+		users.save(new User(host.id(), host.name(), host.schoolEmail(), host.passwordHash(), Role.STUDENT,
+				null, host.status(), host.arrivalDate(), host.departureDate()));
+		assertThat(call(HttpMethod.GET, "/api/v1/events", null, organiser).status()).isEqualTo(401);
+		assertThat(call(HttpMethod.GET, "/api/v1/events", null, token(ORGANISER)).status()).isEqualTo(200);
 	}
 
 	// ---------- helpers ----------

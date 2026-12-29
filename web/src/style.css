@@ -274,3 +274,7 @@ a.button:hover { background: var(--brand-dark); }
   .filter-fields { grid-template-columns: 1fr 1fr; }
   .filter-fields label:first-child { grid-column: 1 / -1; }
 }
+
+/* F7: the report link sits quietly under the event; the form reuses the .manage card. */
+.report-link { margin-top: 1.5rem; font-size: .9rem; color: var(--muted); }
+.report fieldset { margin-bottom: .8rem; }

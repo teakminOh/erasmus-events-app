@@ -85,6 +85,8 @@ Given / When / Then criteria for the *Must* features. Each story must also meet 
 - **Given** an open report, **when** a moderator takes action, **then** the event is `REMOVED` or the user `SUSPENDED`, and the report records the moderator and date.
 - **Given** an event with an open report, **then** it is excluded from recommendations and from the assistant.
 
+Proposed in #47, to confirm with Tomas: a user can have one open report per event or person (a second one returns `409 ALREADY_REPORTED`), and a decision closes every open report on the same target. Reporting your own event, or yourself, is refused, and the reported person never sees who reported them. Still open: the process diagram tells the reporter the outcome, but this version only thanks them on screen.
+
 ### F16 – Notify subscribers
 
 - **Given** an event with subscribers, **when** an organiser changes its time or place, or cancels it, **then** one notification per subscriber is queued in the same transaction, and the organiser gets an answer without waiting for the emails.

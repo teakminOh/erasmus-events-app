@@ -1,6 +1,7 @@
 import React, { useEffect, useEffectEvent, useState } from 'react';
 import { request } from './api.js';
 import { date } from './format.js';
+import { REASONS } from './ReportForm.jsx';
 
 /**
  * Moderators review organiser requests (F2, #22). Opening the ID card makes you the request's reviewer, so only you
@@ -96,5 +97,84 @@ export default function ModeratorQueue({ token, onBack, onExpire }) {
         </div>
         : <button disabled={busy} onClick={() => viewCard(item.id)}>Review</button>}
     </li>)}</ul>
+    <ReportQueue token={token} onExpire={onExpire} />
   </main>;
+}
+
+const DECISIONS = {
+  DISMISS: 'Dismissed: nothing changes, and the reports on it are closed.',
+  REMOVE_EVENT: 'Removed: nobody can see it anymore.',
+  SUSPEND_USER: 'Suspended: they are signed out and can’t sign in again.'
+};
+
+/**
+ * Open reports of events, plans and people (F7). Deciding one closes every open report on the same target. The
+ * reporter's name isn't shown: the decision is about the content.
+ */
+function ReportQueue({ token, onExpire }) {
+  const [reports, setReports] = useState(null);
+  const [confirm, setConfirm] = useState(null); // { id } waiting for "Yes"
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [shared, setShared] = useState(false); // the published demo moderator may not see or decide reports
+
+  const loaded = useEffectEvent((result, err) => {
+    if (result) setReports(result);
+    else if (err.status === 401) onExpire();
+    else if (err.status === 403) setShared(true);
+    else setError(err.message);
+  });
+  useEffect(() => {
+    let current = true;
+    request('/reports?status=OPEN', { token })
+      .then(result => { if (current) loaded(result); }, err => { if (current) loaded(null, err); });
+    return () => { current = false; };
+  }, [token]);
+
+  async function decide(item, decision) {
+    setBusy(true);
+    setError('');
+    try {
+      await request('/reports/' + item.id + '/decision', { method: 'POST', token, data: { decision } });
+      setReports(previous => previous.filter(r => item.eventId ? r.eventId !== item.eventId : r.userId !== item.userId));
+      setConfirm(null);
+      setStatus(DECISIONS[decision]);
+    } catch (err) {
+      if (err.status === 401) onExpire();
+      else setError(err.message);
+    } finally { setBusy(false); }
+  }
+
+  return <section aria-labelledby="reports-title">
+    <h2 id="reports-title">Reports</h2>
+    <p aria-live="polite">{status}</p>
+    {error && <p role="alert">{error}</p>}
+    {shared && <p className="hint">Reports can only be seen and decided with a personal moderator account.</p>}
+    {!reports && !error && !shared && <p role="status">Loading…</p>}
+    {reports?.length === 0 && <p>No reports are waiting.</p>}
+    <ul className="requests">{reports?.map(item => {
+      const action = item.eventId ? 'REMOVE_EVENT' : 'SUSPEND_USER';
+      const label = item.eventId ? 'Remove it' : 'Suspend them';
+      return <li key={item.id} className="request">
+        <div>
+          <strong>{item.eventId ? item.eventTitle : item.userName}</strong>
+          <span>{item.eventId ? 'Event or plan' : 'Person'} · {REASONS[item.reason]}
+            {item.openReports > 1 && ` · ${item.openReports} open reports`} · Sent {date.format(new Date(item.createdAt))}</span>
+          {item.details && <p>“{item.details}”</p>}
+        </div>
+        {confirm?.id === item.id
+          ? <div className="actions">
+            <p>{item.eventId ? 'Remove this for everyone?' : 'Suspend this account?'} This can’t be undone here.</p>
+            <button className="danger" disabled={busy} onClick={() => decide(item, action)}>Yes, {label.toLowerCase()}</button>
+            <button type="button" className="text-button" onClick={() => setConfirm(null)}>Back</button>
+          </div>
+          : <div className="actions">
+            <button disabled={busy} onClick={() => decide(item, 'DISMISS')}>Dismiss</button>
+            <button type="button" className="text-button" disabled={busy}
+              onClick={() => setConfirm({ id: item.id })}>{label}…</button>
+          </div>}
+      </li>;
+    })}</ul>
+  </section>;
 }
