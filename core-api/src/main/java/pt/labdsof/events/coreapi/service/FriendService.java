@@ -33,11 +33,12 @@ public class FriendService {
 				or exists (select from core.subscriptions s where s.event_id = e.id and s.user_id = :me))
 			""";
 
-	/** The invite {@code i} is still useful to {@code :me}: not dismissed, and they are not going or waiting yet. */
+	/** The invite {@code i} is still useful to {@code :me}: not dismissed or hidden, and they are not going or waiting. */
 	private static final String OPEN_INVITE = """
 			i.to_id = :me and not i.dismissed and e.starts_at > now()
 			and not exists (select from core.subscriptions s where s.event_id = e.id and s.user_id = :me)
 			and not exists (select from core.waitlist w where w.event_id = e.id and w.user_id = :me)
+			and not exists (select from core.hidden_events h where h.event_id = e.id and h.user_id = :me)
 			""";
 
 	private final JdbcClient db;
@@ -78,6 +79,9 @@ public class FriendService {
 		}
 	}
 
+	/** What saying hi did: {@code friends} when the other person had already said hi, so no message was sent. */
+	public record Answer(boolean friends) { }
+
 	private record Pair(UUID requesterId, String status) { }
 
 	/** A declined request still looks sent to the person who sent it: being turned down isn't announced. */
@@ -97,8 +101,8 @@ public class FriendService {
 					from core.event_invites i join core.v_active_events e on e.id = i.event_id
 					where i.from_id = o.id and""" + " " + OPEN_INVITE + """
 					order by i.created_at limit 1) invite on f.status = 'PENDING'
-				where me.id in (f.requester_id, f.addressee_id) and o.status = 'ACTIVE'
-				and""" + " " + PeopleService.NOT_REPORTED + """
+				where me.id in (f.requester_id, f.addressee_id)
+				and""" + " " + PeopleService.REACHABLE + """
 				order by f.created_at desc, o.id
 				""").param("me", me).query(rs -> {
 					String status = rs.getString("status");
@@ -119,9 +123,9 @@ public class FriendService {
 		List<Invite> invites = db.sql("""
 				select o.id, o.name, p.photo is not null as has_photo, e.id as event_id, e.title, e.starts_at
 				from core.event_invites i join core.v_active_events e on e.id = i.event_id
-				join core.users me on me.id = i.to_id join core.users o on o.id = i.from_id and o.status = 'ACTIVE'
+				join core.users me on me.id = i.to_id join core.users o on o.id = i.from_id
 				left join core.student_profiles p on p.user_id = o.id
-				where""" + " " + OPEN_INVITE + " and " + PeopleService.FRIENDS + " and " + PeopleService.NOT_REPORTED + """
+				where""" + " " + OPEN_INVITE + " and " + PeopleService.FRIENDS + " and " + PeopleService.REACHABLE + """
 				order by e.starts_at, o.id
 				""").param("me", me).query((rs, row) -> new Invite(rs.getObject("id", UUID.class),
 						Person.firstName(rs.getString("name")), rs.getBoolean("has_photo"), event(rs))).list();
@@ -147,9 +151,8 @@ public class FriendService {
 	 * someone by id. If the other person has already said hi, this accepts them.
 	 */
 	@Transactional
-	public void request(UUID me, UUID other, String message, UUID event) {
-		// One request at a time per sender, so parallel calls can't pass the daily limit.
-		db.sql("select id from core.users where id = ? for update").param(me).query(UUID.class).single();
+	public Answer request(UUID me, UUID other, String message, UUID event) {
+		lock(me, other);
 		Optional<Pair> pair = pair(me, other);
 		if (pair.isEmpty() || !"ACCEPTED".equals(pair.get().status())) {
 			if (!people.canSee(me, other)) {
@@ -168,7 +171,7 @@ public class FriendService {
 					if (event != null) {
 						invite(me, other, event);
 					}
-					return;
+					return new Answer(true);
 				}
 				default -> {
 					if (mine) {
@@ -180,7 +183,8 @@ public class FriendService {
 			}
 		}
 		if (db.sql("""
-				select count(*) from core.friendships where requester_id = ? and created_at > now() - interval '1 day'
+				select count(*) from core.friendships where requester_id = ? and status <> 'REMOVED'
+					and created_at > now() - interval '1 day'
 				""").param(me).query(Integer.class).single() >= REQUESTS_PER_DAY) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_REQUESTS",
 					"You have said hi to a lot of people today. Try again tomorrow.");
@@ -190,11 +194,22 @@ public class FriendService {
 				insert into core.friendships (requester_id, addressee_id, message) values (?, ?, cast(? as text))
 				on conflict do nothing
 				""").param(me).param(other).param(text).update() != 1) {
-			throw alreadySent();
+			// They said hi at the same moment and their request was saved first: this accepts it.
+			return request(me, other, message, event);
 		}
 		if (event != null) {
 			saveInvite(me, other, event);
 		}
+		return new Answer(false);
+	}
+
+	/**
+	 * One change at a time per student, so parallel calls can't pass the daily limit. The other student's account can't
+	 * be deleted meanwhile (rule 18). These two locks don't block two students who write to each other.
+	 */
+	private void lock(UUID me, UUID other) {
+		db.sql("select id from core.users where id = ? for no key update").param(me).query(UUID.class).single();
+		db.sql("select id from core.users where id = ? for key share").param(other).query(UUID.class).optional();
 	}
 
 	private static ApiException alreadySent() {
@@ -235,6 +250,7 @@ public class FriendService {
 	/** Ends a friendship: both lose the contact links at once, and the other person can't ask again. */
 	@Transactional
 	public void remove(UUID me, UUID other) {
+		lock(me, other);
 		if (pair(me, other).filter(pair -> "ACCEPTED".equals(pair.status())).isEmpty()) {
 			throw ApiException.notFound("Friend");
 		}
@@ -243,7 +259,9 @@ public class FriendService {
 				.params(other, me).update();
 	}
 
+	@Transactional
 	public void invite(UUID me, UUID friend, UUID event) {
+		lock(me, friend);
 		if (!people.areFriends(me, friend)) {
 			throw ApiException.notFound("Friend");
 		}

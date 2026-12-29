@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import pt.labdsof.events.coreapi.domain.CurrentUser;
 import pt.labdsof.events.coreapi.service.FriendService;
+import pt.labdsof.events.coreapi.service.FriendService.Answer;
 import pt.labdsof.events.coreapi.service.FriendService.EventRef;
 import pt.labdsof.events.coreapi.service.FriendService.Overview;
 
@@ -56,9 +57,8 @@ class FriendController {
 	}
 
 	@PostMapping("/friends/requests")
-	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void request(CurrentUser user, @RequestBody @Valid Hi body) {
-		friends.request(user.id(), body.userId(), body.message(), body.eventId());
+	Answer request(CurrentUser user, @RequestBody @Valid Hi body) {
+		return friends.request(user.id(), body.userId(), body.message(), body.eventId());
 	}
 
 	@PostMapping("/friends/requests/{id}/accept")

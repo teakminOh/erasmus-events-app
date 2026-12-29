@@ -65,10 +65,13 @@ export default function People({ token, user, onProfile, onExpire, onReport, onS
         onHi={(person, invite) => { setReporting(null); setSent(''); setGreeting({ person, invite }); }} />)}
     <p role="status">{sent}</p>
     {greeting && <HiForm key={greeting.person.id + greeting.invite} person={greeting.person} invite={greeting.invite} token={token}
-      onExpire={onExpire} onClose={() => setGreeting(null)} onSent={() => {
-        // They move to the friends section, as waiting for an answer.
+      onExpire={onExpire} onClose={() => setGreeting(null)} onSent={result => {
+        // They move to the friends section: waiting for an answer, or already a friend if they had said hi first.
         setItems(previous => previous.filter(item => item.id !== greeting.person.id));
-        setSent('Sent! You’ll be friends as soon as ' + greeting.person.firstName + ' accepts.');
+        const name = greeting.person.firstName;
+        setSent(result.friends
+          ? `${name} had already said hi, so you’re friends now. Your message wasn’t sent: write to ${name} from “Your friends”.`
+          : `Sent! You’ll be friends as soon as ${name} accepts.`);
         setGreeting(null);
         onSent?.();
       }} />}

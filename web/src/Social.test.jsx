@@ -86,6 +86,30 @@ describe('Friends, requests and invites (F8, F27)', () => {
     expect(onReport).toHaveBeenCalledWith({ userId: 'p1', reason: 'FAKE', details: 'Their message: “Coffee?”' });
   });
 
+  it('confirms a report about the only friend', async () => {
+    state = { ...NONE, friends: [jonas] };
+    show({ onReport: vi.fn(async () => { state = NONE; return {}; }) });
+    await userEvent.click(await screen.findByRole('button', { name: 'Report Jonas' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send report' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Remove Jonas' })).not.toBeInTheDocument());
+    expect(screen.getByText(/Thanks for telling us/)).toBeInTheDocument();
+  });
+
+  it('drops an invite to an event the student hides', async () => {
+    state = { ...NONE, invites: [invite], friends: [jonas] };
+    show({ hiddenIds: ['e2'] });
+    await screen.findByRole('region', { name: 'Your friends' });
+    expect(screen.queryByText(/invites you to Futsal/)).not.toBeInTheDocument();
+  });
+
+  it('clears a loading error once the friends load', async () => {
+    request.mockRejectedValueOnce(Object.assign(new Error(), { status: 503 }));
+    show();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    dispatchEvent(new Event('focus'));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
   it('explains how to invite a friend when there is nothing to invite to', async () => {
     state = { ...NONE, friends: [jonas] };
     show();

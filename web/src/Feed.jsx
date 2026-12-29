@@ -236,7 +236,7 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
     {/* F8, F26: who said hi, people who arrived around the same time, and friends.
         F25: a newcomer first sees plans to join this week and a quick way to ask others to meet. */}
     {user?.role === 'STUDENT' && <Social token={token} user={user} onProfile={onProfile} onExpire={onExpire}
-      onReport={report} onEditStay={onEditStay} changed={changed}
+      onReport={report} onEditStay={onEditStay} changed={changed} hiddenIds={hiddenIds}
       onOpen={id => run(async api => update(await api('/events/' + id)))}><MeetPeople token={token} user={user} onExpire={onExpire}
       onOpen={plan => run(async api => update(await api('/events/' + plan.id)))}
       onJoined={joined => { update(joined); }} onQuickPlan={quickPlan => openForm('create', quickPlan)}

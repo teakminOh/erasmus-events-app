@@ -66,7 +66,7 @@ describe('Around the same time as you (F26)', () => {
 
   it('says hi with a message ready to send, and an invite when asked', async () => {
     request.mockImplementation(async path => (path === '/me/people' ? { items: [sofia, marek] }
-      : path === '/me/invitable-events' ? { items: [{ id: 'e1', title: 'Hike', startsAt: '2099-01-02T10:00:00Z' }] } : null));
+      : path === '/me/invitable-events' ? { items: [{ id: 'e1', title: 'Hike', startsAt: '2099-01-02T10:00:00Z' }] } : { friends: false }));
     const onSent = vi.fn();
     show({ onSent });
     await userEvent.click(await screen.findByRole('button', { name: 'Say hi to Sofia' }));
@@ -80,6 +80,15 @@ describe('Around the same time as you (F26)', () => {
     expect(await screen.findByText(/Sent! You’ll be friends as soon as Sofia accepts/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Say hi to Sofia' })).not.toBeInTheDocument();
     expect(onSent).toHaveBeenCalled();
+  });
+
+  it('says so when the other person had already said hi', async () => {
+    request.mockImplementation(async path => (path === '/me/people' ? { items: [sofia] }
+      : path === '/me/invitable-events' ? { items: [] } : { friends: true }));
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: 'Say hi to Sofia' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Send' }));
+    expect(await screen.findByText(/you’re friends now. Your message wasn’t sent/)).toBeInTheDocument();
   });
 
   it('is not shown when the API doesn’t have it, and signs out when the session ended', async () => {

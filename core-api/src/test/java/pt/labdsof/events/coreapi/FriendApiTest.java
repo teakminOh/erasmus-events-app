@@ -7,6 +7,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -19,11 +22,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.RestClient;
 
 import pt.labdsof.events.coreapi.service.AuthService;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** F8 and F27 (rules 7 and 24): requests, friends, contact links and invites, against the real schema. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -33,6 +39,7 @@ class FriendApiTest {
 	@Autowired JdbcClient db;
 	@Autowired PasswordEncoder encoder;
 	@Autowired AuthService auth;
+	@Autowired PlatformTransactionManager transactions;
 	@LocalServerPort int port;
 
 	private record Actor(UUID id, String token) { }
@@ -106,10 +113,12 @@ class FriendApiTest {
 				"whatsapp", "+351 912-345-678"))).isEqualTo(200);
 		assertThat(call(ana, HttpMethod.GET, "/me", null).getBody()).containsEntry("instagram", "ana.erasmus")
 				.containsEntry("whatsapp", "+351912345678");
+		call(ben, HttpMethod.PATCH, "/me", Map.of("whatsapp", "+44 (0)7700 900123"));
+		assertThat(call(ben, HttpMethod.GET, "/me", null).getBody()).containsEntry("whatsapp", "+447700900123");
 		assertThat(status(ana, HttpMethod.PATCH, "/me", Map.of("whatsapp", "912345678"))).isEqualTo(400);
 		assertThat(status(ana, HttpMethod.PATCH, "/me", Map.of("instagram", "javascript:alert(1)"))).isEqualTo(400);
 
-		assertThat(hi(ana, ben, "  Coffee?  ", null)).isEqualTo(204);
+		assertThat(hi(ana, ben, "  Coffee?  ", null)).isEqualTo(200);
 		assertThat(hi(ana, ben, "Again", null)).isEqualTo(409);
 		Map<String, Object> request = list(ben, "requests").get(0);
 		assertThat(request).containsEntry("firstName", "Ana").containsEntry("message", "Coffee?")
@@ -132,8 +141,11 @@ class FriendApiTest {
 		assertThat(list(ana, "friends")).isEmpty();
 		assertThat(list(ana, "sent")).isEmpty();
 		call(ana, HttpMethod.PATCH, "/me", Map.of("discoverable", true));
+		// Only the one who ended it sees the other again and can ask.
+		assertThat(listed(ana, ben)).isFalse();
+		assertThat(listed(ben, ana)).isTrue();
 		assertThat(hi(ana, ben, "Please", null)).isEqualTo(409);
-		assertThat(hi(ben, ana, "Sorry!", null)).isEqualTo(204);
+		assertThat(hi(ben, ana, "Sorry!", null)).isEqualTo(200);
 	}
 
 	@Test
@@ -146,6 +158,8 @@ class FriendApiTest {
 		assertThat(list(ana, "sent")).hasSize(1);
 		assertThat(hi(ana, ben, "Hello?", null)).isEqualTo(409);
 		assertThat(answer(ben, ana, "accept")).isEqualTo(404);
+		assertThat(listed(ana, ben)).isFalse();
+		assertThat(listed(ben, ana)).isTrue();
 	}
 
 	@Test
@@ -166,17 +180,22 @@ class FriendApiTest {
 		// Saying hi to someone who already said hi accepts them.
 		Actor ben = student("Ben", true);
 		hi(ben, ana, "Hi", null);
-		assertThat(hi(ana, ben, "Hi too", null)).isEqualTo(204);
+		assertThat(call(ana, HttpMethod.POST, "/friends/requests", Map.of("userId", ben.id())).getBody())
+				.containsEntry("friends", true);
 		assertThat(list(ana, "friends")).hasSize(1);
 	}
 
 	@Test
 	void requestsAreLimitedPerDay() {
 		Actor ana = student("Ana", true);
-		for (int i = 0; i < 20; i++) {
+		for (int i = 0; i < 19; i++) {
 			db.sql("insert into core.friendships (requester_id, addressee_id) values (?, ?)")
 					.params(ana.id(), student("Someone", true).id()).update();
 		}
+		// Being removed by a friend doesn't use up a request.
+		db.sql("insert into core.friendships (requester_id, addressee_id, status) values (?, ?, 'REMOVED')")
+				.params(ana.id(), student("Old friend", true).id()).update();
+		assertThat(hi(ana, student("Twentieth", true), "Hi", null)).isEqualTo(200);
 		assertThat(hi(ana, student("One more", true), "Hi", null)).isEqualTo(429);
 	}
 
@@ -190,13 +209,19 @@ class FriendApiTest {
 		assertThat(hi(ana, ben, "Join me", notMine)).isEqualTo(400);
 		assertThat(list(ben, "requests")).isEmpty();
 
-		assertThat(hi(ana, ben, "Join me", plan)).isEqualTo(204);
+		assertThat(hi(ana, ben, "Join me", plan)).isEqualTo(200);
 		assertThat((Map<?, ?>) list(ben, "requests").get(0).get("event")).extracting("title").isEqualTo("Hike");
 		assertThat(list(ben, "invites")).isEmpty();
 		answer(ben, ana, "accept");
 		assertThat(list(ben, "invites")).hasSize(1);
 
 		assertThat(status(ben, HttpMethod.PUT, "/events/" + plan + "/subscription", null)).isEqualTo(200);
+		assertThat(list(ben, "invites")).isEmpty();
+
+		UUID hidden = event(ana, "PUBLISHED");
+		status(ana, HttpMethod.POST, "/friends/" + ben.id() + "/invites", Map.of("eventId", hidden));
+		assertThat(list(ben, "invites")).hasSize(1);
+		status(ben, HttpMethod.PUT, "/events/" + hidden + "/hidden", null);
 		assertThat(list(ben, "invites")).isEmpty();
 
 		UUID second = event(ana, "PUBLISHED");
@@ -215,6 +240,46 @@ class FriendApiTest {
 		assertThat(db.sql("select count(*) from core.friendships where ? in (requester_id, addressee_id)").param(ana.id())
 				.query(Integer.class).single()).isZero();
 		assertThat(db.sql("select count(*) from core.event_invites where ? in (from_id, to_id)").param(ana.id())
+				.query(Integer.class).single()).isZero();
+	}
+
+	@Test
+	void aNewOrganiserStopsSharingContactsWithFriends() {
+		Actor ana = student("Ana", true);
+		Actor ben = student("Ben", true);
+		call(ana, HttpMethod.PATCH, "/me", Map.of("whatsapp", "+351912345678"));
+		hi(ana, ben, "Hi", null);
+		answer(ben, ana, "accept");
+		assertThat(list(ben, "friends")).hasSize(1);
+		db.sql("update core.users set role = 'ORGANISER' where id = ?").param(ana.id()).update();
+		assertThat(list(ben, "friends")).isEmpty();
+	}
+
+	@Test
+	void sayingHiToEachOtherAtTheSameMomentMakesFriends() {
+		for (int i = 0; i < 10; i++) {
+			Actor ana = student("Ana", true);
+			Actor ben = student("Ben", true);
+			CompletableFuture<Integer> first = CompletableFuture.supplyAsync(() -> hi(ana, ben, "Hi", null));
+			CompletableFuture<Integer> second = CompletableFuture.supplyAsync(() -> hi(ben, ana, "Hi", null));
+			assertThat(List.of(first.join(), second.join())).containsOnly(200);
+			assertThat(list(ana, "friends")).hasSize(1);
+		}
+	}
+
+	@Test
+	void aRequestWaitsForAnAccountThatIsBeingDeleted() throws Exception {
+		Actor ana = student("Ana", true);
+		Actor ben = student("Ben", true);
+		CompletableFuture<Integer> request = new TransactionTemplate(transactions).execute(tx -> {
+			db.sql("select id from core.users where id = ? for update").param(ben.id()).query(UUID.class).single();
+			CompletableFuture<Integer> started = CompletableFuture.supplyAsync(() -> hi(ana, ben, "Hi", null));
+			assertThatThrownBy(() -> started.get(1, TimeUnit.SECONDS)).isInstanceOf(TimeoutException.class);
+			db.sql("update core.users set status = 'DELETED' where id = ?").param(ben.id()).update();
+			return started;
+		});
+		assertThat(request.get(10, TimeUnit.SECONDS)).isEqualTo(404);
+		assertThat(db.sql("select count(*) from core.friendships where addressee_id = ?").param(ben.id())
 				.query(Integer.class).single()).isZero();
 	}
 }

@@ -148,9 +148,11 @@ Proposed in #47, to confirm with Tomas: a user can have one open report per even
 
 - **Given** a person in "Around the same time as you", **when** the student taps "Say hi", **then** a message is filled in from what they have in common, and can be changed before sending. The person leaves the list and is shown as waiting for an answer.
 - **Given** someone said hi, **when** the other student opens the site, **then** "Waiting for you" is the first section, with the message and "Accept", "Decline" and "Report".
-- **Given** a request is declined, **then** the sender is not told, still sees it as waiting, and can't send another one.
+- **Given** a request is declined, **then** the sender is not told, still sees it as waiting, and can't send another one. The student who declined still finds them in "Around the same time as you" and can say hi later.
 - **Given** a request is accepted, **then** both see each other under "Your friends", with links to the Instagram and WhatsApp each of them chose to add. Nobody else sees those.
 - **Given** a friend is removed, **then** both stop seeing the other's contact links at once, and the removed person can't ask again.
+- **Given** both say hi to each other, **then** they are friends at once.
+- **Given** one of the two becomes an organiser, **then** the friendship and their contact links are no longer shown.
 - **Given** one of the two reports the other, **then** they no longer see or reach each other.
 - **Given** a student said hi to 20 people in a day, **then** the next request is refused until later.
 
@@ -160,7 +162,7 @@ There is no chat in the app: the first message is in the request, and the conver
 
 - **Given** a student says hi or has a friend, **then** they can invite them to an upcoming event that is their own or that they are going to.
 - **Given** an invite, **then** it is shown under "Waiting for you" and opens the event, where the student joins as usual (places and waitlist apply).
-- **Given** the student joins, joins the waitlist or taps "Not now", or the event starts, is cancelled or is reported, **then** the invite is no longer shown.
+- **Given** the student joins, joins the waitlist, hides the event or taps "Not now", or the event starts, is cancelled or is reported, **then** the invite is no longer shown.
 
 ### F19 – "For you" feed
 

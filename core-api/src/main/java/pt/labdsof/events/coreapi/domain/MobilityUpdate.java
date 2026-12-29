@@ -22,7 +22,8 @@ public record MobilityUpdate(LocalDate arrivalDate, LocalDate departureDate, Lis
 	private static final Pattern INSTAGRAM_PREFIX = Pattern.compile(
 			"^(https?://)?(www\\.)?instagram\\.com/|^@|[/?].*$", Pattern.CASE_INSENSITIVE);
 	private static final Pattern WHATSAPP = Pattern.compile("\\+[1-9][0-9]{6,14}");
-	private static final Pattern WHATSAPP_FILLER = Pattern.compile("[\\s().-]");
+	// "+44 (0)7700…": the 0 is only dialled inside the country, so it is dropped with its brackets.
+	private static final Pattern WHATSAPP_FILLER = Pattern.compile("\\(0\\)|[\\s().-]");
 
 	public MobilityUpdate {
 		interests = interests == null ? null : List.copyOf(interests);

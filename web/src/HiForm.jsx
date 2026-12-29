@@ -41,10 +41,11 @@ export default function HiForm({ person, friend = false, invite = false, token, 
     setBusy(true);
     setError('');
     try {
-      if (friend) await request('/friends/' + person.id + '/invites', { method: 'POST', token, data: { eventId } });
-      else await request('/friends/requests', { method: 'POST', token,
+      let result;
+      if (friend) result = await request('/friends/' + person.id + '/invites', { method: 'POST', token, data: { eventId } });
+      else result = await request('/friends/requests', { method: 'POST', token,
         data: { userId: person.id, message: form.get('message').trim() || null, eventId } });
-      onSent();
+      onSent(result);
     } catch (err) {
       if (err.status === 401) onExpire();
       else setError(err.message);

@@ -16,19 +16,21 @@ const about = person => [person.homeCountry && countryName(person.homeCountry),
  * the people around you, the plans of this week (`children`) and your friends. It looks for news whenever the
  * student comes back to the page.
  */
-export default function Social({ token, user, onProfile, onExpire, onReport, onEditStay, onOpen, changed = {}, children }) {
+export default function Social({ token, user, onProfile, onExpire, onReport, onEditStay, onOpen, changed = {}, hiddenIds = [],
+  children }) {
   const [data, setData] = useState(null);
   const [asked, setAsked] = useState(0);
   const [open, setOpen] = useState(null); // { kind: 'report' | 'invite' | 'remove', person }
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const loaded = useEffectEvent((result, err) => {
-    if (result) setData(result);
+    if (result) { setData(result); setLoadError(''); }
     else if (err.status === 401) onExpire();
     // Only the hosted API (PostgreSQL) has the endpoint; without it there is nothing to show.
-    else if (err.status !== 404) setError('Your friends aren’t available right now. Try again later.');
+    else if (err.status !== 404) setLoadError('Your friends aren’t available right now. Try again later.');
   });
   useEffect(() => {
     let current = true;
@@ -65,13 +67,13 @@ export default function Social({ token, user, onProfile, onExpire, onReport, onE
     }} />;
   // An invite is answered by joining, which happens on the event's own page.
   const invites = (data?.invites ?? []).filter(item => !changed[item.event.id]?.subscribed
-    && changed[item.event.id]?.myStatus !== 'WAITLISTED');
+    && changed[item.event.id]?.myStatus !== 'WAITLISTED' && !hiddenIds.includes(item.event.id));
   const inInbox = open && (open.from === 'inbox');
   const waiting = data ? data.requests.length + invites.length : 0;
 
   return <>
     <p role="status">{status}</p>
-    {error && <p role="alert">{error}</p>}
+    {(error || loadError) && <p role="alert">{error || loadError}</p>}
     {(waiting > 0 || inInbox) && <section className="meet inbox" aria-labelledby="inbox-title">
       <h2 id="inbox-title">Waiting for you</h2>
       <ul className="contacts">
@@ -81,7 +83,7 @@ export default function Social({ token, user, onProfile, onExpire, onReport, onE
             <strong>{person.firstName} says hi</strong>
             {about(person) && <span className="speaks">{about(person)}</span>}
             {person.message && <p>“{person.message}”</p>}
-            {person.event && <button type="button" className="link" onClick={() => onOpen(person.event.id)}>
+            {person.event && !hiddenIds.includes(person.event.id) && <button type="button" className="link" onClick={() => onOpen(person.event.id)}>
               Invites you to {person.event.title} · {startLabel(person.event.startsAt)}</button>}
           </div>
           <div className="actions">
@@ -115,7 +117,7 @@ export default function Social({ token, user, onProfile, onExpire, onReport, onE
     <People token={token} user={user} onProfile={onProfile} onExpire={onExpire} onReport={onReport} onSent={reload} />
     {children}
 
-    {data && (data.friends.length > 0 || data.sent.length > 0) && <section className="meet" aria-labelledby="friends-title">
+    {data && (data.friends.length > 0 || data.sent.length > 0 || (report && !inInbox)) && <section className="meet" aria-labelledby="friends-title">
       <h2 id="friends-title">Your friends</h2>
       <ul className="contacts">{data.friends.map(person => <li key={person.id} className="contact">
         <Avatar token={token} id={person.id} name={person.firstName} hasPhoto={person.hasPhoto} />

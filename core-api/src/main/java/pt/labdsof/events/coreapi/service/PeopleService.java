@@ -23,9 +23,13 @@ public class PeopleService {
 	/** With fewer people than this within a week, the list also covers the month around the arrival date. */
 	static final int ENOUGH = 6;
 
-	/** Neither of {@code me} and {@code o} has reported the other: after a report they no longer reach each other. */
-	static final String NOT_REPORTED = """
-			not exists (select from core.reports r where (r.reporter_id = me.id and r.user_id = o.id)
+	/**
+	 * {@code me} and {@code o} can reach each other: both are students, {@code o} is active and neither has reported
+	 * the other. A student who becomes an organiser leaves the list and their friends, and stops sharing contacts.
+	 */
+	static final String REACHABLE = """
+			me.role = 'STUDENT' and o.role = 'STUDENT' and o.status = 'ACTIVE'
+			and not exists (select from core.reports r where (r.reporter_id = me.id and r.user_id = o.id)
 				or (r.reporter_id = o.id and r.user_id = me.id))
 			""";
 
@@ -37,8 +41,8 @@ public class PeopleService {
 			""";
 
 	private static final String BOTH = """
-			from core.users me join core.users o on o.id = :other and o.status = 'ACTIVE' where me.id = :me and
-			""" + NOT_REPORTED;
+			from core.users me join core.users o on o.id = :other where me.id = :me and
+			""" + REACHABLE;
 
 	/**
 	 * Rule 23: whether the student {@code me} may see the student {@code o}. Both opted in, both are active students
@@ -50,10 +54,10 @@ public class PeopleService {
 			join core.student_profiles mine on mine.user_id = me.id and mine.discoverable
 			join core.users o on o.id <> me.id and o.university_id is not distinct from me.university_id
 			join core.student_profiles p on p.user_id = o.id and p.discoverable
-			where me.id = :me and me.role = 'STUDENT' and o.role = 'STUDENT' and o.status = 'ACTIVE'
+			where me.id = :me
 			and o.departure_date >= (now() at time zone 'Europe/Lisbon')::date
 			and
-			""" + NOT_REPORTED;
+			""" + REACHABLE;
 
 	private final JdbcClient db;
 
@@ -63,7 +67,8 @@ public class PeopleService {
 
 	/**
 	 * The most interests in common first, then a common language, then the closest arrival. No AI. Someone the
-	 * student already said hi to, or answered, is in their friends (F8) instead.
+	 * student said hi to, or who waits for their answer, is in their friends (F8) instead. Someone they turned down or
+	 * removed stays here, so they can change their mind.
 	 */
 	public List<Person> around(UUID me) {
 		return db.sql("""
@@ -77,7 +82,7 @@ public class PeopleService {
 							where a.user_id = o.id order by c.name) as shared
 				""" + VISIBLE + """
 					and not exists (select from core.friendships f where (f.requester_id = me.id and f.addressee_id = o.id)
-						or (f.requester_id = o.id and f.addressee_id = me.id))
+						or (f.requester_id = o.id and f.addressee_id = me.id and f.status in ('PENDING','ACCEPTED')))
 					and abs(o.arrival_date - me.arrival_date) <= 30
 				), counted as (select *, count(*) filter (where days <= 7) over () as this_week from near)
 				select * from counted where days <= 7 or this_week < :enough
