@@ -10,7 +10,7 @@ async function signIn(page, email) {
 }
 
 async function openPlan(page, title) {
-  await page.getByRole('button', { name: new RegExp(title) }).click();
+  await page.locator('ul.events').getByRole('button', { name: new RegExp(title) }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 }
 

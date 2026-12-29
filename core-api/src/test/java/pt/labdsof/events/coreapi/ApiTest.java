@@ -132,6 +132,18 @@ class ApiTest {
 	}
 
 	@Test
+	void personalisationIsOffUntilTheStudentTurnsItOnAndOtherChangesKeepIt() {
+		String student = token(STUDENT);
+		assertThat(call(HttpMethod.GET, "/api/v1/me", null, student).body()).containsEntry("personalisationEnabled", false);
+		assertThat(call(HttpMethod.PATCH, "/api/v1/me", Map.of("personalisationEnabled", true), student).body())
+				.containsEntry("personalisationEnabled", true);
+		assertThat(call(HttpMethod.PATCH, "/api/v1/me", Map.of("homeCountry", "ES"), student).body())
+				.containsEntry("personalisationEnabled", true);
+		call(HttpMethod.PATCH, "/api/v1/me", Map.of("personalisationEnabled", false), student);
+		assertThat(call(HttpMethod.GET, "/api/v1/me", null, student).body()).containsEntry("personalisationEnabled", false);
+	}
+
+	@Test
 	void theFeedListsTheDemoEventsInDateOrder() {
 		Response res = call(HttpMethod.GET, "/api/v1/events", null, token(STUDENT));
 

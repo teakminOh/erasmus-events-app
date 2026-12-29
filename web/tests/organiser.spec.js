@@ -67,7 +67,7 @@ test('a student posts and cancels a plan (F20)', async ({ page }) => {
 test('a student cannot publish official events or change others’ events', async ({ page }) => {
   await signIn(page, 'demo.student@uni-demo.pt');
   await expect(page.getByRole('button', { name: 'New event' })).toHaveCount(0);
-  await page.getByRole('button', { name: /Welcome Party/ }).click();
+  await page.locator('ul.events').getByRole('button', { name: /Welcome Party/ }).click();
   await expect(page.getByText('Organised by Erasmus Student Network')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Edit event' })).toHaveCount(0);
 });

@@ -6,17 +6,20 @@ import java.util.UUID;
 
 /**
  * Public fields of the signed-in user's profile. {@code homeCountry} (ISO 3166 code) and {@code languages} (ISO 639
- * codes) are optional (F23).
+ * codes) are optional (F23). {@code personalisationEnabled} lets "For you" use the student's subscriptions
+ * (business rule 15); it is off until the student turns it on.
  */
 public record StudentProfile(UUID id, String name, String schoolEmail, Role role, String organisationName,
-		LocalDate arrivalDate, LocalDate departureDate, List<UUID> interests, String homeCountry, List<String> languages) {
+		LocalDate arrivalDate, LocalDate departureDate, List<UUID> interests, String homeCountry, List<String> languages,
+		boolean personalisationEnabled) {
 	public StudentProfile {
 		interests = List.copyOf(interests);
 		languages = languages == null ? List.of() : List.copyOf(languages);
 	}
 
-	public static StudentProfile of(User user, List<UUID> interests, String homeCountry, List<String> languages) {
+	public static StudentProfile of(User user, List<UUID> interests, String homeCountry, List<String> languages,
+			boolean personalisationEnabled) {
 		return new StudentProfile(user.id(), user.name(), user.schoolEmail(), user.role(), user.organisationName(),
-				user.arrivalDate(), user.departureDate(), interests, homeCountry, languages);
+				user.arrivalDate(), user.departureDate(), interests, homeCountry, languages, personalisationEnabled);
 	}
 }

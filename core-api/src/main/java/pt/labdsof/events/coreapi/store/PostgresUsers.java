@@ -49,7 +49,9 @@ class PostgresUsers implements UserStore {
 				.param(user.id()).query((rs, row) -> new Erasmus(rs.getString("home_country"),
 						List.of((String[]) rs.getArray("languages").getArray())))
 				.optional().orElse(new Erasmus(null, List.of()));
-		return StudentProfile.of(user, interests, erasmus.homeCountry(), erasmus.languages());
+		boolean personalised = jdbc.sql("select personalisation_enabled from core.users where id = ?")
+				.param(user.id()).query(Boolean.class).single();
+		return StudentProfile.of(user, interests, erasmus.homeCountry(), erasmus.languages(), personalised);
 	}
 
 	private record Erasmus(String homeCountry, List<String> languages) {
@@ -86,6 +88,10 @@ class PostgresUsers implements UserStore {
 		if (changes.arrivalDate() != null || changes.departureDate() != null) {
 			jdbc.sql("update core.users set arrival_date = ?, departure_date = ? where id = ?")
 					.params(next.arrivalDate(), next.departureDate(), id).update();
+		}
+		if (changes.personalisationEnabled() != null) {
+			jdbc.sql("update core.users set personalisation_enabled = ? where id = ?")
+					.params(next.personalisationEnabled(), id).update();
 		}
 		return next;
 	}

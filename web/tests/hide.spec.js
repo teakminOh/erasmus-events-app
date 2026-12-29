@@ -7,7 +7,7 @@ test('a student hides an event, it stays hidden after a reload, and undo brings 
   await page.getByLabel('University email').fill('acceptance.student@uni-demo.pt');
   await page.getByLabel('Password').fill('skeleton-demo');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  const futsal = page.getByRole('button', { name: /Futsal Tournament/ });
+  const futsal = page.locator('ul.events').getByRole('button', { name: /Futsal Tournament/ });
   await expect(futsal).toBeVisible();
 
   await page.getByRole('listitem').filter({ has: futsal }).getByRole('button', { name: 'Not interested' }).click();
@@ -15,15 +15,15 @@ test('a student hides an event, it stays hidden after a reload, and undo brings 
   await expect(futsal).toHaveCount(0);
 
   await page.reload();
-  await expect(page.getByRole('button', { name: /Welcome Party/ })).toBeVisible();
+  await expect(page.locator('ul.events').getByRole('button', { name: /Welcome Party/ })).toBeVisible();
   await expect(futsal).toHaveCount(0);
 
   // Hide again so the undo message is shown, then undo.
-  await page.getByRole('button', { name: /Welcome Party/ }).click();
+  await page.locator('ul.events').getByRole('button', { name: /Welcome Party/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Welcome Party' })).toBeVisible();
   await page.getByRole('button', { name: 'Not interested' }).click();
   await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByRole('button', { name: /Welcome Party/ })).toBeVisible();
+  await expect(page.locator('ul.events').getByRole('button', { name: /Welcome Party/ })).toBeVisible();
   await expect(futsal).toHaveCount(0);
 
   // Leave the data as it was: show Futsal again through the API.

@@ -18,6 +18,7 @@ function api() {
   const hiddenIds = new Set();
   request.mockImplementation(async (path, options = {}) => {
     if (path === '/categories') return [];
+    if (path === '/me/for-you') return { items: [] };
     const hide = path.match(/^\/events\/(\w+)\/hidden$/);
     if (hide && options.method === 'PUT') { hiddenIds.add(hide[1]); return { hidden: true }; }
     if (hide && options.method === 'DELETE') { hiddenIds.delete(hide[1]); return { hidden: false }; }
@@ -72,5 +73,25 @@ describe('"Not interested" (#38)', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Not interested' })[0]);
     await userEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
     expect(screen.queryByText(/is hidden from your feed/)).not.toBeInTheDocument();
+  });
+
+  it('drops a hidden event from "For you" too, and brings it back on undo (F19)', async () => {
+    api();
+    const feed = request.getMockImplementation();
+    request.mockImplementation(async (path, options) => path === '/me/for-you'
+      ? { items: [{ eventId: 'e2', title: 'Futsal Tournament', startsAt: futsal.startsAt, reason: 'Because you like Sports',
+        going: 0 }] }
+      : feed(path, options));
+    render(<Feed token="jwt" user={{ id: 's1', role: 'STUDENT' }} onExpire={vi.fn()} />);
+    expect(await screen.findByText('Because you like Sports')).toBeInTheDocument();
+
+    const hideFutsal = screen.getAllByRole('button', { name: 'Not interested' })
+      .find(button => button.getAttribute('aria-describedby') === 'title-e2');
+    await userEvent.click(hideFutsal);
+    expect(await screen.findByText(/is hidden from your feed/)).toBeInTheDocument();
+    expect(screen.queryByText('Because you like Sports')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Because you like Sports')).toBeInTheDocument();
   });
 });

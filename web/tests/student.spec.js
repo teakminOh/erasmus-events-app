@@ -15,7 +15,7 @@ async function goingCount(page) {
 
 test('student finds an event, joins once and can leave after reloading', async ({ page }) => {
   await login(page);
-  const card = page.getByRole('button', { name: /Welcome Party/ });
+  const card = page.locator('ul.events').getByRole('button', { name: /Welcome Party/ });
   await card.click();
   await expect(page.getByRole('heading', { name: 'Welcome Party' })).toBeVisible();
   const before = await goingCount(page);

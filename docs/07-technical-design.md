@@ -176,7 +176,7 @@ The Frontend talks only to the Core API's **Events REST API** (`/api/v1`, JSON o
 | **Events** | `GET /events` (filters: category, place, date, price), `GET /events/{id}` (with going count and friends going) | Student | F4, F5, F9, F17 |
 | | `POST /events`, `PATCH /events/{id}`, `POST /events/{id}/cancel`, `POST /events/{id}/image-upload-url` | Organiser of the event | F3, F16 |
 | | `PUT /events/{id}/subscription`, `DELETE /events/{id}/subscription`, `PUT /events/{id}/hidden` | Student | F6, rule 14 |
-| **Feeds** | `GET /feeds/for-you`, `GET /feeds/surprise-me` | Student | F19, AI1 |
+| **Feeds** | `GET /me/for-you` (up to 20 events, each with `reason`, `categoryName` and `going`), `GET /me/surprise-me` | Student | F19, AI1 |
 | **Assistant** | `POST /assistant/messages` (rate-limited), `GET /assistant/conversations`, `PATCH /assistant/messages/{id}/rating` | Student | AI2 |
 | **Friends** | `GET /friends`, `POST /friends/requests`, `POST /friends/requests/{id}/accept`, `DELETE /friends/{userId}` | Student | F8 |
 | **Categories** | `GET /categories`, `POST /categories` (suggest) | Student | F11 |

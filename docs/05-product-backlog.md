@@ -138,6 +138,8 @@ Proposed in #47, to confirm with Tomas: a user can have one open report per even
 - **Given** an event after the student's departure date, cancelled, reported, or hidden by the student, **then** it is never recommended.
 - **Given** the student turns personalisation off, **then** only their chosen interests and popular events are used.
 
+Built in #39, to confirm with Tomas: "For you" leaves out the student's own events and the ones they are already going to or waiting for. Personalisation is off until the student turns it on under "Edit my stay"; when on, the categories of events they joined rank right after their interests. "Friends going" is not a criterion yet, because friends (F8) are not built.
+
 ### AI1 – "Surprise me" tab
 
 - **Given** a student, **when** they open "Surprise me", **then** 3–5 upcoming events are shown, each with a reason, read from the picks stored by the background job without waiting for the AI.

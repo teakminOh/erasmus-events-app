@@ -14,6 +14,17 @@ import pt.labdsof.events.coreapi.domain.CurrentUser;
 @RestController
 @Profile("postgres")
 class RecommendationController {
+	/**
+	 * Business rules 11 and 14: what can be recommended to the student {@code u}, for an event {@code e} of
+	 * {@code core.v_active_events} (published, not ended, no open report).
+	 */
+	private static final String RECOMMENDABLE = """
+			u.status = 'ACTIVE' and e.starts_at > now()
+			and (e.starts_at at time zone 'Europe/Lisbon')::date <= u.departure_date
+			and not exists (select from core.hidden_events h where h.user_id = u.id and h.event_id = e.id)
+			""";
+	static final int FOR_YOU_SIZE = 20;
+
 	private final JdbcClient jdbc;
 
 	RecommendationController(JdbcClient jdbc) {
@@ -34,11 +45,63 @@ class RecommendationController {
 				select e.id, e.title, e.starts_at, r.reason, r.fallback
 				from ai.recommendations r join core.v_active_events e on e.id = r.event_id
 				join core.users u on u.id = r.student_id
-				where r.student_id = ? and u.status = 'ACTIVE' and e.starts_at > now()
-				and (e.starts_at at time zone 'Europe/Lisbon')::date <= u.departure_date
-				and not exists (select from core.hidden_events h where h.user_id = u.id and h.event_id = e.id)
+				where r.student_id = ? and""" + " " + RECOMMENDABLE + """
 				order by r.created_at desc, e.starts_at, e.id limit 5
 				""").param(user.id()).query((rs, row) -> new Pick(rs.getObject("id", UUID.class), rs.getString("title"),
 						rs.getTimestamp("starts_at").toInstant(), rs.getString("reason"), rs.getBoolean("fallback"))).list());
+	}
+
+	record Suggestion(UUID eventId, String title, Instant startsAt, String categoryName, String reason, int going) { }
+	record Suggestions(List<Suggestion> items) {
+		Suggestions {
+			items = List.copyOf(items);
+		}
+	}
+
+	/**
+	 * F19: up to 20 events the student is not already going to or waiting for, ranked by their chosen interests, then
+	 * (only with personalisation on, rule 15) the categories they joined before, then the number going, then the
+	 * soonest. A plain query: the AI is never called. Friends going is not a criterion until friends exist (F8).
+	 */
+	@GetMapping("/api/v1/me/for-you")
+	Suggestions forYou(CurrentUser user) {
+		return new Suggestions(jdbc.sql("""
+				select e.id, e.title, e.starts_at, e.category_name,
+					exists (select from core.student_interests i
+						where i.user_id = u.id and i.category_id = e.category_id) as liked,
+					case when u.personalisation_enabled then (select count(*) from core.subscriptions s
+						join core.events past on past.id = s.event_id
+						where s.user_id = u.id and past.category_id = e.category_id) else 0 end as joined,
+					(select count(*) from core.subscriptions s where s.event_id = e.id) as going
+				from core.v_active_events e join core.events ev on ev.id = e.id
+				join core.users u on u.id = ?
+				where ev.organiser_id <> u.id
+				and not exists (select from core.subscriptions s where s.event_id = e.id and s.user_id = u.id)
+				and not exists (select from core.waitlist w where w.event_id = e.id and w.user_id = u.id)
+				and""" + " " + RECOMMENDABLE + """
+				order by liked desc, joined desc, going desc, e.starts_at, e.id
+				limit ?
+				""").params(user.id(), FOR_YOU_SIZE).query((rs, row) -> {
+					String category = rs.getString("category_name");
+					int going = rs.getInt("going");
+					return new Suggestion(rs.getObject("id", UUID.class), rs.getString("title"),
+							rs.getTimestamp("starts_at").toInstant(), category,
+							reason(rs.getBoolean("liked"), rs.getInt("joined"), category, going), going);
+				}).list());
+	}
+
+	/** Rule 12: every "For you" event says why it is there. */
+	static String reason(boolean liked, int joined, String category, int going) {
+		if (liked) {
+			return "Because you like " + category;
+		}
+		if (joined > 0) {
+			return joined == 1 ? "Because you joined a " + category + " event before"
+					: "Because you often join " + category + " events";
+		}
+		if (going > 0) {
+			return going == 1 ? "1 student is going" : going + " students are going";
+		}
+		return "Coming up soon";
 	}
 }

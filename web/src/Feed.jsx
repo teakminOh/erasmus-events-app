@@ -3,6 +3,7 @@ import { request } from './api.js';
 import EventDetail, { Host } from './EventDetail.jsx';
 import EventForm from './EventForm.jsx';
 import FilterBar from './FilterBar.jsx';
+import ForYou from './ForYou.jsx';
 import { fromSearch, hasFilters, NO_FILTERS, toApiQuery, toSearch } from './filters.js';
 import { day, month, places, startLabel, withEnded } from './format.js';
 import { groupByCategory, groupByDay } from './groups.js';
@@ -28,6 +29,7 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
   const [form, setForm] = useState(null); // 'create' or 'edit'
   const [template, setTemplate] = useState(null); // a quick plan that fills in the new form (F25)
   const [hidden, setHidden] = useState(null); // the last hidden event, for "Undo"
+  const [hiddenIds, setHiddenIds] = useState([]); // hidden since the page loaded, so "For you" drops them
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState('');
@@ -159,11 +161,13 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
       setItems(previous => previous.filter(item => item.id !== event.id));
       setDetail(null);
       setHidden({ id: event.id, title: event.title });
+      setHiddenIds(previous => [...previous, event.id]);
     });
   }
   function undoHide() {
     run(async api => {
       await api('/events/' + hidden.id + '/hidden', { method: 'DELETE' });
+      setHiddenIds(previous => previous.filter(id => id !== hidden.id));
       setHidden(null);
       // Reload the first page, so the event is back in its place in the feed.
       const result = await api('/events' + toApiQuery(filters));
@@ -233,6 +237,9 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
       onOpen={plan => run(async api => update(await api('/events/' + plan.id)))}
       onJoined={joined => { update(joined); }} onQuickPlan={quickPlan => openForm('create', quickPlan)}
       onSeeAll={seeAllPlans} changed={changed} />}
+    {/* F19: events ranked by the student's interests, each with a reason. No AI. */}
+    {user?.role === 'STUDENT' && <ForYou token={token} onExpire={onExpire} changed={changed} hiddenIds={hiddenIds}
+      onOpen={id => run(async api => update(await api('/events/' + id)))} />}
     {/* AI1: picks outside the student's usual categories, computed in the background. */}
     {user?.role === 'STUDENT' && <SurpriseMe token={token} onExpire={onExpire}
       onOpen={id => run(async api => update(await api('/events/' + id)))} />}

@@ -39,8 +39,22 @@ describe('Mobility', () => {
 
     expect(request).toHaveBeenCalledWith('/me', { method: 'PATCH', token: 'jwt',
       data: { arrivalDate: '2027-02-01', departureDate: '2027-07-15', interests: ['c2'],
-        homeCountry: '', languages: [] } });
+        homeCountry: '', languages: [], personalisationEnabled: false } });
     expect(onSaved).toHaveBeenCalledOnce();
+  });
+
+  it('keeps personalisation off until the student turns it on (rule 15)', async () => {
+    api();
+    const profile = { ...newStudent, arrivalDate: '2027-02-01', departureDate: '2027-07-15' };
+    render(<Mobility token="jwt" profile={profile} onSaved={vi.fn()} onCancel={vi.fn()} onExpire={vi.fn()} />);
+
+    const toggle = screen.getByRole('checkbox', { name: 'Use the events I join to improve “For you”' });
+    expect(toggle).not.toBeChecked();
+    await userEvent.click(toggle);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(request).toHaveBeenCalledWith('/me', expect.objectContaining({
+      data: expect.objectContaining({ personalisationEnabled: true }) }));
   });
 
   it('offers only approved categories as interests', async () => {

@@ -46,7 +46,8 @@ export default function Mobility({ token, profile, onSaved, onCancel, onExpire }
     try {
       onSaved(await request('/me', { method: 'PATCH', token,
         data: { arrivalDate, departureDate, interests: fields.getAll('interests'),
-          homeCountry: fields.get('homeCountry') ?? '', languages } }));
+          homeCountry: fields.get('homeCountry') ?? '', languages,
+          personalisationEnabled: fields.has('personalisationEnabled') } }));
     } catch (err) {
       if (err.status === 401) onExpire();
       else if (err.code === 'INVALID_MOBILITY_DATES') setDateError(err.message);
@@ -75,6 +76,12 @@ export default function Mobility({ token, profile, onSaved, onCancel, onExpire }
             defaultChecked={profile.interests?.includes(category.id)} />{category.name}
         </label>)}
       </fieldset>
+      {/* Business rule 15: off until the student turns it on; "For you" then also uses the events they joined. */}
+      <label className="check">
+        <input type="checkbox" name="personalisationEnabled" defaultChecked={profile.personalisationEnabled === true}
+          aria-describedby="personalisation-hint" />Use the events I join to improve “For you”
+      </label>
+      <p id="personalisation-hint" className="hint">Off: “For you” uses only your interests and popular events.</p>
       <label>Home country (optional)
         <select name="homeCountry" defaultValue={profile.homeCountry ?? ''} aria-describedby="erasmus-hint">
           <option value="">Prefer not to say</option>
