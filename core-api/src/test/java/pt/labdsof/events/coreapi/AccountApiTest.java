@@ -149,6 +149,10 @@ class AccountApiTest {
 		accounts.delete(me.id());
 		assertThat(db.sql("select name from core.users where id = ?").param(me.id()).query(String.class).single())
 				.isEqualTo("Deleted user");
+
+		// The cancellation and the waitlist move-up queued emails to Ana and Ben. The notification worker test later
+		// drains every pending email in this shared database, so these must be skipped, not sent.
+		db.sql("update core.users set status = 'SUSPENDED' where id in (?, ?)").params(ana.id(), ben.id()).update();
 	}
 
 	@Test
