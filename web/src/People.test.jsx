@@ -61,7 +61,25 @@ describe('Around the same time as you (F26)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Send report' }));
     expect(onReport).toHaveBeenCalledWith({ userId: 'p1', reason: 'FAKE', details: null });
     await waitFor(() => expect(within(screen.getByRole('list')).queryByText('Sofia')).not.toBeInTheDocument());
-    expect(screen.getByRole('status')).toHaveTextContent('Thanks for telling us');
+    expect(screen.getByText(/Thanks for telling us/)).toBeInTheDocument();
+  });
+
+  it('says hi with a message ready to send, and an invite when asked', async () => {
+    request.mockImplementation(async path => (path === '/me/people' ? { items: [sofia, marek] }
+      : path === '/me/invitable-events' ? { items: [{ id: 'e1', title: 'Hike', startsAt: '2099-01-02T10:00:00Z' }] } : null));
+    const onSent = vi.fn();
+    show({ onSent });
+    await userEvent.click(await screen.findByRole('button', { name: 'Say hi to Sofia' }));
+    expect(screen.getByLabelText('Your message')).toHaveValue('Hi Sofia! I like trips and food too. Want to meet up?');
+    expect(await screen.findByLabelText('Invite to an event (optional)')).toHaveValue('');
+    await userEvent.click(screen.getByRole('button', { name: 'Invite Sofia to an event' }));
+    expect(await screen.findByLabelText('Invite to')).toHaveValue('e1');
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(request).toHaveBeenCalledWith('/friends/requests', { method: 'POST', token: 'jwt',
+      data: { userId: 'p1', message: 'Hi Sofia! I like trips and food too. Want to meet up?', eventId: 'e1' } });
+    expect(await screen.findByText(/Sent! You’ll be friends as soon as Sofia accepts/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Say hi to Sofia' })).not.toBeInTheDocument();
+    expect(onSent).toHaveBeenCalled();
   });
 
   it('is not shown when the API doesn’t have it, and signs out when the session ended', async () => {

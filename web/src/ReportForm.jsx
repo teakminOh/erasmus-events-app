@@ -3,7 +3,8 @@ import React, { useState } from 'react';
 export const REASONS = { FAKE: 'Fake or a scam', SPAM: 'Spam', OFFENSIVE: 'Offensive or unsafe', OTHER: 'Something else' };
 
 /**
- * Report a plan or event, or the person who posted it (F7), or a `person` from the list of people (F26). A moderator then decides; the reporter's name is not
+ * Report a plan or event, or the person who posted it (F7), or a `person` from the list of people (F26);
+ * a note they sent is filled in, because moderators can't see it otherwise. A moderator then decides; the reporter's name is not
  * shown to anyone else. `onSend` posts the report and rejects with the API error.
  */
 export default function ReportForm({ event, person, onSend, onClose }) {
@@ -52,7 +53,8 @@ export default function ReportForm({ event, person, onSend, onClose }) {
         </select>
       </label>
       <label>Anything else a moderator should know? (optional)
-        <textarea name="details" rows={3} maxLength={500} />
+        <textarea name="details" rows={3} maxLength={500}
+          defaultValue={person?.message ? `Their message: “${person.message}”` : ""} />
       </label>
       <p className="hint">Only moderators see reports. The person you report isn’t told who reported them.</p>
       {error && <p role="alert">{error}</p>}

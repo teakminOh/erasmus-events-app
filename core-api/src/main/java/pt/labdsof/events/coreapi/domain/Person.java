@@ -23,7 +23,12 @@ public record Person(UUID id, String firstName, String homeCountry, List<String>
 	public static Person of(UUID id, String name, String homeCountry, List<String> languages, boolean hasPhoto,
 			int daysApart, List<String> sharedInterests) {
 		Arrival arrival = daysApart == 0 ? Arrival.SAME_DAY : daysApart <= 7 ? Arrival.SAME_WEEK : Arrival.SAME_MONTH;
-		return new Person(id, name.strip().split("\\s+")[0], homeCountry, languages, hasPhoto, arrival, sharedInterests,
+		return new Person(id, firstName(name), homeCountry, languages, hasPhoto, arrival, sharedInterests,
 				sharedInterests.size() >= GREAT_MATCH);
+	}
+
+	/** Other students only ever see the first name. */
+	public static String firstName(String name) {
+		return name.strip().split("\\s+")[0];
 	}
 }

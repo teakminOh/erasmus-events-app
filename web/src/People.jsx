@@ -2,6 +2,7 @@ import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { request } from './api.js';
 import Avatar from './Avatar.jsx';
 import { countryName, languageName } from './erasmus.js';
+import HiForm from './HiForm.jsx';
 import Icon from './Icon.jsx';
 import ReportForm from './ReportForm.jsx';
 
@@ -18,9 +19,11 @@ export const VISIBLE_TO_OTHERS = 'They see your first name, photo, home country,
  * Students who arrived around the same time (F26), best matches first. Opt-in: until the student turns it on, it
  * only explains what others would see.
  */
-export default function People({ token, user, onProfile, onExpire, onReport }) {
+export default function People({ token, user, onProfile, onExpire, onReport, onSent }) {
   const [items, setItems] = useState(null);
   const [reporting, setReporting] = useState(null);
+  const [greeting, setGreeting] = useState(null); // { person, invite }
+  const [sent, setSent] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -58,7 +61,17 @@ export default function People({ token, user, onProfile, onExpire, onReport }) {
     </>}
     {items && user.discoverable && (items.length === 0
       ? <p>Nobody else has turned this on yet. New students show up here as they arrive.</p>
-      : <Carousel items={items} token={token} onReport={setReporting} />)}
+      : <Carousel items={items} token={token} onReport={person => { setGreeting(null); setReporting(person); }}
+        onHi={(person, invite) => { setReporting(null); setSent(''); setGreeting({ person, invite }); }} />)}
+    <p role="status">{sent}</p>
+    {greeting && <HiForm key={greeting.person.id + greeting.invite} person={greeting.person} invite={greeting.invite} token={token}
+      onExpire={onExpire} onClose={() => setGreeting(null)} onSent={() => {
+        // They move to the friends section, as waiting for an answer.
+        setItems(previous => previous.filter(item => item.id !== greeting.person.id));
+        setSent('Sent! You’ll be friends as soon as ' + greeting.person.firstName + ' accepts.');
+        setGreeting(null);
+        onSent?.();
+      }} />}
     {reporting && <ReportForm key={reporting.id} person={reporting} onClose={() => setReporting(null)}
       onSend={async data => {
         const result = await onReport(data);
@@ -73,7 +86,7 @@ export default function People({ token, user, onProfile, onExpire, onReport }) {
  * Moves one person at a time. It stops while the pointer or the keyboard is on it, for good once the student moves
  * or pauses it, and never starts for students who asked their device for less motion (WCAG 2.2.2).
  */
-function Carousel({ items, token, onReport }) {
+function Carousel({ items, token, onReport, onHi }) {
   const track = useRef(null);
   const [playing, setPlaying] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [held, setHeld] = useState(false);
@@ -116,6 +129,11 @@ function Carousel({ items, token, onReport }) {
         {person.homeCountry && <span className="meta"><Icon name="pin" size={16} />{countryName(person.homeCountry)}</span>}
         {person.languages.length > 0 && <span className="speaks">Speaks {list.format(person.languages.map(languageName))}</span>}
         <span className="speaks">{ARRIVAL[person.arrival]}</span>
+        <span className="person-actions">
+          <button type="button" onClick={() => onHi(person, false)} aria-label={'Say hi to ' + person.firstName}>Say hi</button>
+          <button type="button" className="secondary" onClick={() => onHi(person, true)}
+            aria-label={'Invite ' + person.firstName + ' to an event'}>Invite</button>
+        </span>
         <button type="button" className="text-button hide" onClick={() => onReport(person)}
           aria-label={'Report ' + person.firstName}>Report</button>
       </li>)}

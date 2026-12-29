@@ -26,7 +26,8 @@ Prioritised using **MoSCoW**. *Must* features form the MVP (see [MVP definition]
 | F19 | **"For you" feed**: events ranked by a database query on the student's interests, subscription history, friends' activity and popularity, each with a short *"why you're seeing this"* reason | Inês, Rui | **Must** |
 | AI1 | **"Surprise me" tab**: AI picks a few events *outside* the student's usual categories that still match their profile or history, to break the filter bubble | Inês | **Must** |
 | AI2 | **Event assistant chatbot**: answers questions about events in natural language (*"what's on Friday night?"*, *"is there a ticket for the Douro trip?"*) and shows matching event cards | Inês | **Should** |
-| F8 | **Friends**: send/accept/remove friend requests | Inês | **Should** |
+| F8 | **Friends**: say hi with a short message, accept or decline, remove; friends see each other's optional Instagram and WhatsApp | Inês | **Must** |
+| F27 | **Invite to an event**: invite a friend, or someone you say hi to, to your own plan or an event you are going to | Inês | **Should** |
 | F9 | **Friends-based feed**: see which friends are going to which event | Inês | **Should** |
 | F11 | **Suggest a new category** | Inês, Rui | **Could** |
 | F12 | **Support** contact form | All | **Could** |
@@ -143,13 +144,31 @@ Proposed in #47, to confirm with Tomas: a user can have one open report per even
 - **Given** a student reports someone in the list, **then** that person is no longer shown to them.
 - **Given** a student adds a photo, **then** it is cropped and re-encoded in the browser, so the original and its location data are never sent.
 
+### F8 – Friends
+
+- **Given** a person in "Around the same time as you", **when** the student taps "Say hi", **then** a message is filled in from what they have in common, and can be changed before sending. The person leaves the list and is shown as waiting for an answer.
+- **Given** someone said hi, **when** the other student opens the site, **then** "Waiting for you" is the first section, with the message and "Accept", "Decline" and "Report".
+- **Given** a request is declined, **then** the sender is not told, still sees it as waiting, and can't send another one.
+- **Given** a request is accepted, **then** both see each other under "Your friends", with links to the Instagram and WhatsApp each of them chose to add. Nobody else sees those.
+- **Given** a friend is removed, **then** both stop seeing the other's contact links at once, and the removed person can't ask again.
+- **Given** one of the two reports the other, **then** they no longer see or reach each other.
+- **Given** a student said hi to 20 people in a day, **then** the next request is refused until later.
+
+There is no chat in the app: the first message is in the request, and the conversation continues on Instagram or WhatsApp. New requests are shown in the app only, not sent by email.
+
+### F27 – Invite to an event
+
+- **Given** a student says hi or has a friend, **then** they can invite them to an upcoming event that is their own or that they are going to.
+- **Given** an invite, **then** it is shown under "Waiting for you" and opens the event, where the student joins as usual (places and waitlist apply).
+- **Given** the student joins, joins the waitlist or taps "Not now", or the event starts, is cancelled or is reported, **then** the invite is no longer shown.
+
 ### F19 – "For you" feed
 
 - **Given** a student with interests, **when** they open "For you", **then** up to 20 upcoming events are shown, each with a reason (e.g. *"Because you like Trips"*), ranked by matching interests, then friends going, then students going, then soonest date. The AI is not called.
 - **Given** an event after the student's departure date, cancelled, reported, or hidden by the student, **then** it is never recommended.
 - **Given** the student turns personalisation off, **then** only their chosen interests and popular events are used.
 
-Built in #39, to confirm with Tomas: "For you" leaves out the student's own events and the ones they are already going to or waiting for. Personalisation is off until the student turns it on under "Edit my stay"; when on, the categories of events they joined rank right after their interests. "Friends going" is not a criterion yet, because friends (F8) are not built.
+Built in #39, to confirm with Tomas: "For you" leaves out the student's own events and the ones they are already going to or waiting for. Personalisation is off until the student turns it on under "Edit my stay"; when on, the categories of events they joined rank right after their interests. "Friends going" is not a criterion yet, because showing which events friends go to (F9) is not built.
 
 ### AI1 – "Surprise me" tab
 
@@ -174,5 +193,5 @@ The course has **three sprints** (see [team-process.md](team-process.md#methodol
 |---|---|---|---|
 | **0.1 – Walking skeleton** | Sprint 1 | Login, list seeded events from the database through the backend API, CI/CD to Vercel and the container host | Team |
 | **0.2 – Core events and plans** | Sprint 2 | F1, F2, F3, F4, F5, F6, F16, F17, F20–F25, AI1 | Team and a test group of Erasmus students |
-| **1.0 – MVP** | Sprint 3 | F7, F18, F19, a language for each plan and a language filter (moved from F23), F26 (an opt-in list of students who arrived around the same time), plus AI2, F8, F9 if time allows | Pilot: one host university, one international student association and its incoming students |
+| **1.0 – MVP** | Sprint 3 | F7, F18, F19, a language for each plan and a language filter (moved from F23), F26 (an opt-in list of students who arrived around the same time), F8 (friends), F27 (invites), plus AI2, F9 if time allows | Pilot: one host university, one international student association and its incoming students |
 | Later | After the course | F11, F12 and anything not finished above | – |

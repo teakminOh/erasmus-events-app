@@ -76,6 +76,8 @@ public class AccountService {
 				"core.student_profiles", "core.email_verification_tokens")) {
 			db.sql("delete from " + table + " where user_id = ?").param(id).update();
 		}
+		db.sql("delete from core.friendships where ? in (requester_id, addressee_id)").param(id).update();
+		db.sql("delete from core.event_invites where ? in (from_id, to_id)").param(id).update();
 		db.sql("delete from ai.recommendations where student_id = ?").param(id).update();
 		// The password hash is replaced by a value no password matches.
 		db.sql("""

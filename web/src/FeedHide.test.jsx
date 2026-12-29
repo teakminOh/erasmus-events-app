@@ -18,6 +18,7 @@ function api() {
   const hiddenIds = new Set();
   request.mockImplementation(async (path, options = {}) => {
     if (path === '/categories') return [];
+    if (path === '/friends') return { friends: [], requests: [], sent: [], invites: [] };
     if (path === '/me/for-you') return { items: [] };
     const hide = path.match(/^\/events\/(\w+)\/hidden$/);
     if (hide && options.method === 'PUT') { hiddenIds.add(hide[1]); return { hidden: true }; }
@@ -47,7 +48,7 @@ describe('"Not interested" (#38)', () => {
     expect(card('Welcome Party')).not.toBeInTheDocument();
     expect(card('Futsal Tournament')).toBeInTheDocument();
 
-    await userEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Undo' }));
+    await userEvent.click(within(document.querySelector('.snackbar-area')).getByRole('button', { name: 'Undo' }));
     expect(await screen.findByRole('button', { name: /Welcome Party/ })).toBeInTheDocument();
     expect(request).toHaveBeenCalledWith('/events/e1/hidden', expect.objectContaining({ method: 'DELETE' }));
     expect(screen.queryByText(/is hidden from your feed/)).not.toBeInTheDocument();
@@ -78,7 +79,7 @@ describe('"Not interested" (#38)', () => {
   it('drops a hidden event from "For you" too, and brings it back on undo (F19)', async () => {
     api();
     const feed = request.getMockImplementation();
-    request.mockImplementation(async (path, options) => path === '/me/for-you'
+    request.mockImplementation(async (path, options) => path === '/friends' ? { friends: [], requests: [], sent: [], invites: [] } : path === '/me/for-you'
       ? { items: [{ eventId: 'e2', title: 'Futsal Tournament', startsAt: futsal.startsAt, reason: 'Because you like Sports',
         going: 0 }] }
       : feed(path, options));

@@ -23,6 +23,23 @@ public class PeopleService {
 	/** With fewer people than this within a week, the list also covers the month around the arrival date. */
 	static final int ENOUGH = 6;
 
+	/** Neither of {@code me} and {@code o} has reported the other: after a report they no longer reach each other. */
+	static final String NOT_REPORTED = """
+			not exists (select from core.reports r where (r.reporter_id = me.id and r.user_id = o.id)
+				or (r.reporter_id = o.id and r.user_id = me.id))
+			""";
+
+	/** {@code me} and {@code o} are friends (rule 7). */
+	static final String FRIENDS = """
+			exists (select from core.friendships f where f.status = 'ACCEPTED'
+				and ((f.requester_id = me.id and f.addressee_id = o.id)
+					or (f.requester_id = o.id and f.addressee_id = me.id)))
+			""";
+
+	private static final String BOTH = """
+			from core.users me join core.users o on o.id = :other and o.status = 'ACTIVE' where me.id = :me and
+			""" + NOT_REPORTED;
+
 	/**
 	 * Rule 23: whether the student {@code me} may see the student {@code o}. Both opted in, both are active students
 	 * of the same university, and {@code o} is still here. The demo accounts have no university, and their password
@@ -35,8 +52,8 @@ public class PeopleService {
 			join core.student_profiles p on p.user_id = o.id and p.discoverable
 			where me.id = :me and me.role = 'STUDENT' and o.role = 'STUDENT' and o.status = 'ACTIVE'
 			and o.departure_date >= (now() at time zone 'Europe/Lisbon')::date
-			and not exists (select from core.reports r where r.reporter_id = me.id and r.user_id = o.id)
-			""";
+			and
+			""" + NOT_REPORTED;
 
 	private final JdbcClient db;
 
@@ -44,7 +61,10 @@ public class PeopleService {
 		this.db = db;
 	}
 
-	/** The most interests in common first, then a common language, then the closest arrival. No AI. */
+	/**
+	 * The most interests in common first, then a common language, then the closest arrival. No AI. Someone the
+	 * student already said hi to, or answered, is in their friends (F8) instead.
+	 */
 	public List<Person> around(UUID me) {
 		return db.sql("""
 				with near as (
@@ -56,6 +76,8 @@ public class PeopleService {
 							join core.categories c on c.id = a.category_id
 							where a.user_id = o.id order by c.name) as shared
 				""" + VISIBLE + """
+					and not exists (select from core.friendships f where (f.requester_id = me.id and f.addressee_id = o.id)
+						or (f.requester_id = o.id and f.addressee_id = me.id))
 					and abs(o.arrival_date - me.arrival_date) <= 30
 				), counted as (select *, count(*) filter (where days <= 7) over () as this_week from near)
 				select * from counted where days <= 7 or this_week < :enough
@@ -68,15 +90,37 @@ public class PeopleService {
 				.list();
 	}
 
-	/** Your own photo, one of a student you may see, or, for a moderator, one of a person with an open report. */
+	/** Whether {@code me} may see {@code other} in the list, whenever they arrived. */
+	boolean canSee(UUID me, UUID other) {
+		return check("select exists(select " + VISIBLE + " and o.id = :other)", me, other);
+	}
+
+	boolean areFriends(UUID me, UUID other) {
+		return check("select exists(select " + BOTH + " and " + FRIENDS + ")", me, other);
+	}
+
+	private boolean saidHi(UUID other, UUID me) {
+		return check("select exists(select " + BOTH + """
+				 and exists (select from core.friendships f where f.status = 'PENDING'
+					and f.requester_id = o.id and f.addressee_id = me.id))
+				""", me, other);
+	}
+
+	private boolean check(String sql, UUID me, UUID other) {
+		return db.sql(sql).param("me", me).param("other", other).query(Boolean.class).single();
+	}
+
+	/**
+	 * Your own photo, one of a student you may see, of a friend or of someone who said hi, or, for a moderator,
+	 * one of a person with an open report.
+	 */
 	public byte[] photo(CurrentUser user, UUID owner) {
 		boolean allowed = owner.equals(user.id());
 		if (!allowed && user.is(Role.MODERATOR) && !user.id().equals(DemoData.MODERATOR_ID)) {
 			allowed = db.sql("select exists(select from core.reports where user_id = ? and status = 'OPEN')").param(owner)
 					.query(Boolean.class).single();
 		} else if (!allowed) {
-			allowed = db.sql("select exists(select " + VISIBLE + " and o.id = :owner)").param("me", user.id())
-					.param("owner", owner).query(Boolean.class).single();
+			allowed = canSee(user.id(), owner) || areFriends(user.id(), owner) || saidHi(owner, user.id());
 		}
 		// The same answer for "not allowed" and "no photo", so it doesn't reveal who has an account.
 		if (!allowed) {

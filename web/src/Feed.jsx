@@ -9,7 +9,7 @@ import { day, month, places, startLabel, withEnded } from './format.js';
 import { groupByCategory, groupByDay } from './groups.js';
 import Icon from './Icon.jsx';
 import MeetPeople from './MeetPeople.jsx';
-import People from './People.jsx';
+import Social from './Social.jsx';
 import SurpriseMe from './SurpriseMe.jsx';
 import { fromQuickPlan } from './quickPlans.js';
 import { accentStyle } from './theme.js';
@@ -233,14 +233,14 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
       {onEditStay && <button type="button" className="text-button" onClick={onEditStay}>Edit my stay</button>}
       {onBecomeOrganiser && <button type="button" className="text-button" onClick={onBecomeOrganiser}>Become an organiser</button>}
     </div></div>
-    {/* F25: a newcomer first sees plans to join this week and a quick way to ask others to meet. */}
-    {user?.role === 'STUDENT' && <MeetPeople token={token} user={user} onExpire={onExpire}
+    {/* F8, F26: who said hi, people who arrived around the same time, and friends.
+        F25: a newcomer first sees plans to join this week and a quick way to ask others to meet. */}
+    {user?.role === 'STUDENT' && <Social token={token} user={user} onProfile={onProfile} onExpire={onExpire}
+      onReport={report} onEditStay={onEditStay} changed={changed}
+      onOpen={id => run(async api => update(await api('/events/' + id)))}><MeetPeople token={token} user={user} onExpire={onExpire}
       onOpen={plan => run(async api => update(await api('/events/' + plan.id)))}
       onJoined={joined => { update(joined); }} onQuickPlan={quickPlan => openForm('create', quickPlan)}
-      onSeeAll={seeAllPlans} changed={changed} />}
-    {/* F26: students who arrived around the same time, best matches first. */}
-    {user?.role === 'STUDENT' && <People token={token} user={user} onProfile={onProfile} onExpire={onExpire}
-      onReport={report} />}
+      onSeeAll={seeAllPlans} changed={changed} /></Social>}
     {/* F19: events ranked by the student's interests, each with a reason. No AI. */}
     {user?.role === 'STUDENT' && <ForYou token={token} onExpire={onExpire} changed={changed} hiddenIds={hiddenIds}
       onOpen={id => run(async api => update(await api('/events/' + id)))} />}

@@ -5,17 +5,24 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import jakarta.validation.constraints.NotNull;
 
 import pt.labdsof.events.coreapi.common.ApiException;
 
 public record MobilityUpdate(LocalDate arrivalDate, LocalDate departureDate, List<@NotNull UUID> interests,
-		String homeCountry, List<@NotNull String> languages, Boolean personalisationEnabled, Boolean discoverable) {
+		String homeCountry, List<@NotNull String> languages, Boolean personalisationEnabled, Boolean discoverable,
+		String instagram, String whatsapp) {
 
 	private static final Set<String> COUNTRIES = Set.of(Locale.getISOCountries());
 	private static final Set<String> LANGUAGES = Set.of(Locale.getISOLanguages());
 	public static final int MAX_LANGUAGES = 6;
+	private static final Pattern INSTAGRAM = Pattern.compile("[A-Za-z0-9._]{1,30}");
+	private static final Pattern INSTAGRAM_PREFIX = Pattern.compile(
+			"^(https?://)?(www\\.)?instagram\\.com/|^@|[/?].*$", Pattern.CASE_INSENSITIVE);
+	private static final Pattern WHATSAPP = Pattern.compile("\\+[1-9][0-9]{6,14}");
+	private static final Pattern WHATSAPP_FILLER = Pattern.compile("[\\s().-]");
 
 	public MobilityUpdate {
 		interests = interests == null ? null : List.copyOf(interests);
@@ -28,12 +35,12 @@ public record MobilityUpdate(LocalDate arrivalDate, LocalDate departureDate, Lis
 
 	public MobilityUpdate(LocalDate arrivalDate, LocalDate departureDate, List<UUID> interests, String homeCountry,
 			List<String> languages) {
-		this(arrivalDate, departureDate, interests, homeCountry, languages, null, null);
+		this(arrivalDate, departureDate, interests, homeCountry, languages, null, null, null, null);
 	}
 
 	/**
 	 * Omitted fields keep their current value. An empty interests or languages list clears the choices, and an empty
-	 * home country removes it.
+	 * home country, Instagram or WhatsApp removes it.
 	 */
 	public StudentProfile apply(StudentProfile current) {
 		LocalDate arrival = arrivalDate == null ? current.arrivalDate() : arrivalDate;
@@ -51,7 +58,26 @@ public record MobilityUpdate(LocalDate arrivalDate, LocalDate departureDate, Lis
 				: personalisationEnabled;
 		return new StudentProfile(current.id(), current.name(), current.schoolEmail(), current.role(),
 				current.organisationName(), arrival, departure, selected, country(current), spoken(current), personalised,
-				discoverable == null ? current.discoverable() : discoverable);
+				discoverable == null ? current.discoverable() : discoverable,
+				contact(instagram, current.instagram(), INSTAGRAM_PREFIX, INSTAGRAM,
+						"Enter only your Instagram name, for example ana.erasmus."),
+				contact(whatsapp, current.whatsapp(), WHATSAPP_FILLER, WHATSAPP,
+						"Enter your WhatsApp number with + and the country code, for example +351 912 345 678."));
+	}
+
+	/** Null keeps the current value and blank removes it. What people paste around the name or number is dropped. */
+	private static String contact(String value, String current, Pattern drop, Pattern valid, String message) {
+		if (value == null) {
+			return current;
+		}
+		if (value.isBlank()) {
+			return null;
+		}
+		String cleaned = drop.matcher(value.strip()).replaceAll("");
+		if (value.length() > 200 || !valid.matcher(cleaned).matches()) {
+			throw ApiException.invalid("INVALID_CONTACT", message);
+		}
+		return cleaned;
 	}
 
 	private String country(StudentProfile current) {

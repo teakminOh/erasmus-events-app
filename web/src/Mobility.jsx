@@ -50,7 +50,8 @@ export default function Mobility({ token, profile, onSaved, onCancel, onExpire, 
       onSaved(await request('/me', { method: 'PATCH', token,
         data: { arrivalDate, departureDate, interests: fields.getAll('interests'),
           homeCountry: fields.get('homeCountry') ?? '', languages,
-          personalisationEnabled: fields.has('personalisationEnabled'), discoverable: fields.has('discoverable') } }));
+          personalisationEnabled: fields.has('personalisationEnabled'), discoverable: fields.has('discoverable'),
+          instagram: fields.get('instagram'), whatsapp: fields.get('whatsapp') } }));
     } catch (err) {
       if (err.status === 401) onExpire();
       else if (err.code === 'INVALID_MOBILITY_DATES') setDateError(err.message);
@@ -106,6 +107,19 @@ export default function Mobility({ token, profile, onSaved, onCancel, onExpire, 
           aria-describedby="discoverable-hint" />Show me to students who arrived around the same time
       </label>
       <p id="discoverable-hint" className="hint">You see them too. {VISIBLE_TO_OTHERS}</p>
+      {/* Rule 24: the API returns these only to friends. */}
+      <div className="pair">
+        <label>Instagram name (optional)
+          <input name="instagram" maxLength={200} autoComplete="off" autoCapitalize="none" placeholder="ana.erasmus"
+            defaultValue={profile.instagram ?? ''} aria-describedby="contact-hint" />
+        </label>
+        <label>WhatsApp number (optional)
+          <input name="whatsapp" type="tel" maxLength={200} autoComplete="tel" placeholder="+351 912 345 678"
+            defaultValue={profile.whatsapp ?? ''} aria-describedby="contact-hint" />
+        </label>
+      </div>
+      <p id="contact-hint" className="hint">Only people you accept as friends see these, so they can write to you. WhatsApp shows
+        them your phone number.</p>
       {languageError && <p id="language-error" role="alert">{languageError}</p>}
       {error && <p role="alert">{error}</p>}
       <div className="actions">

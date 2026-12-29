@@ -45,17 +45,22 @@ class PostgresUsers implements UserStore {
 		List<UUID> interests = jdbc.sql("select category_id from core.student_interests where user_id = ?")
 				.param(user.id()).query(UUID.class).list().stream().sorted().toList();
 		// F23: optional, so a student without a row has no home country and no languages.
-		Erasmus erasmus = jdbc.sql("select home_country, languages, discoverable from core.student_profiles where user_id = ?")
+		Erasmus erasmus = jdbc.sql("""
+				select home_country, languages, discoverable, instagram, whatsapp
+				from core.student_profiles where user_id = ?
+				""")
 				.param(user.id()).query((rs, row) -> new Erasmus(rs.getString("home_country"),
-						List.of((String[]) rs.getArray("languages").getArray()), rs.getBoolean("discoverable")))
-				.optional().orElse(new Erasmus(null, List.of(), false));
+						List.of((String[]) rs.getArray("languages").getArray()), rs.getBoolean("discoverable"),
+						rs.getString("instagram"), rs.getString("whatsapp")))
+				.optional().orElse(new Erasmus(null, List.of(), false, null, null));
 		boolean personalised = jdbc.sql("select personalisation_enabled from core.users where id = ?")
 				.param(user.id()).query(Boolean.class).single();
 		return StudentProfile.of(user, interests, erasmus.homeCountry(), erasmus.languages(), personalised,
-				erasmus.discoverable());
+				erasmus.discoverable(), erasmus.instagram(), erasmus.whatsapp());
 	}
 
-	private record Erasmus(String homeCountry, List<String> languages, boolean discoverable) {
+	private record Erasmus(String homeCountry, List<String> languages, boolean discoverable, String instagram,
+			String whatsapp) {
 	}
 
 	@Override
@@ -79,13 +84,16 @@ class PostgresUsers implements UserStore {
 				}
 			}
 		}
-		if (changes.homeCountry() != null || changes.languages() != null || changes.discoverable() != null) {
+		if (changes.homeCountry() != null || changes.languages() != null || changes.discoverable() != null
+				|| changes.instagram() != null || changes.whatsapp() != null) {
 			jdbc.sql("""
-					insert into core.student_profiles (user_id, home_country, languages, discoverable)
-					values (?, ?, ?, ?)
+					insert into core.student_profiles (user_id, home_country, languages, discoverable, instagram, whatsapp)
+					values (?, ?, ?, ?, cast(? as text), cast(? as text))
 					on conflict (user_id) do update set home_country = excluded.home_country,
-						languages = excluded.languages, discoverable = excluded.discoverable
-					""").params(id, next.homeCountry(), next.languages().toArray(String[]::new), next.discoverable())
+						languages = excluded.languages, discoverable = excluded.discoverable,
+						instagram = excluded.instagram, whatsapp = excluded.whatsapp
+					""").params(id, next.homeCountry(), next.languages().toArray(String[]::new), next.discoverable(),
+							next.instagram(), next.whatsapp())
 					.update();
 		}
 		if (changes.arrivalDate() != null || changes.departureDate() != null) {

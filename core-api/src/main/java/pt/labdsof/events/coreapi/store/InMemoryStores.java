@@ -40,11 +40,7 @@ public final class InMemoryStores {
 	public static class Users implements UserStore {
 
 		private final Map<UUID, User> byId = new ConcurrentHashMap<>();
-		private final Map<UUID, List<UUID>> interests = new ConcurrentHashMap<>();
-		private final Map<UUID, String> homeCountries = new ConcurrentHashMap<>();
-		private final Map<UUID, List<String>> languages = new ConcurrentHashMap<>();
-		private final Set<UUID> personalised = ConcurrentHashMap.newKeySet();
-		private final Set<UUID> discoverable = ConcurrentHashMap.newKeySet();
+		private final Map<UUID, StudentProfile> profiles = new ConcurrentHashMap<>();
 		private final CategoryStore categories;
 
 		public Users(CategoryStore categories) {
@@ -69,9 +65,10 @@ public final class InMemoryStores {
 		@Override
 		public synchronized StudentProfile profile(UUID id) {
 			User user = findById(id).orElseThrow(() -> ApiException.notFound("User"));
-			return StudentProfile.of(user, interests.getOrDefault(id, List.of()), homeCountries.get(id),
-					languages.getOrDefault(id, List.of()), personalised.contains(id),
-					discoverable.contains(id));
+			StudentProfile saved = profiles.get(id);
+			return saved == null ? StudentProfile.of(user, List.of(), null, List.of(), false, false, null, null)
+					: StudentProfile.of(user, saved.interests(), saved.homeCountry(), saved.languages(),
+							saved.personalisationEnabled(), saved.discoverable(), saved.instagram(), saved.whatsapp());
 		}
 
 		@Override
@@ -87,23 +84,7 @@ public final class InMemoryStores {
 			}
 			save(new User(id, user.name(), user.schoolEmail(), user.passwordHash(), user.role(),
 					user.organisationName(), user.status(), next.arrivalDate(), next.departureDate()));
-			interests.put(id, next.interests());
-			if (next.homeCountry() == null) {
-				homeCountries.remove(id);
-			} else {
-				homeCountries.put(id, next.homeCountry());
-			}
-			languages.put(id, next.languages());
-			if (next.personalisationEnabled()) {
-				personalised.add(id);
-			} else {
-				personalised.remove(id);
-			}
-			if (next.discoverable()) {
-				discoverable.add(id);
-			} else {
-				discoverable.remove(id);
-			}
+			profiles.put(id, next);
 			return next;
 		}
 

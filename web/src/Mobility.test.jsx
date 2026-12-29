@@ -39,7 +39,8 @@ describe('Mobility', () => {
 
     expect(request).toHaveBeenCalledWith('/me', { method: 'PATCH', token: 'jwt',
       data: { arrivalDate: '2027-02-01', departureDate: '2027-07-15', interests: ['c2'],
-        homeCountry: '', languages: [], personalisationEnabled: false, discoverable: false } });
+        homeCountry: '', languages: [], personalisationEnabled: false, discoverable: false,
+        instagram: '', whatsapp: '' } });
     expect(onSaved).toHaveBeenCalledOnce();
   });
 

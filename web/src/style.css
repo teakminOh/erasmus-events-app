@@ -300,3 +300,18 @@ a.button:hover { background: var(--brand-dark); }
 .around .notice { margin: .8rem 0; }
 .photo-field { display: flex; align-items: center; gap: 1.1rem; }
 .photo-field .avatar { width: 5rem; height: 5rem; font-size: 1.9rem; }
+.person-actions { display: flex; gap: .4rem; margin-top: auto; padding-top: .5rem; }
+.person-actions button { padding: .45rem .95rem; font-size: .92rem; }
+.person .person-actions + .hide { margin-top: 0; }
+
+/* ---------- friends, requests and invites (F8, F27) ---------- */
+.inbox { border-top: 5px solid var(--sun); }
+.contacts { display: grid; gap: .8rem; list-style: none; padding: 0; margin: 0; }
+.contact { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.contact .avatar { width: 3.4rem; height: 3.4rem; font-size: 1.3rem; }
+.contact-text { display: grid; gap: .15rem; flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.contact-text p { margin: .2rem 0; }
+.contact .link { margin: 0; justify-self: start; text-align: left; }
+.contact a.button { padding: .5rem 1rem; }
+.waiting { margin: .9rem 0 0; color: var(--muted); font-size: .93rem; }
+.contact .speaks { color: var(--muted); font-size: .9rem; }

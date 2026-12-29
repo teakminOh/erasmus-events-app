@@ -16,6 +16,7 @@ const categories = [{ id: 'c1', name: 'Culture', approved: true }, { id: 'c2', n
 // Returns the given page for each GET /events call, by order.
 function api(...pages) {
   request.mockImplementation(async path => {
+    if (path === '/friends') return { friends: [], requests: [], sent: [], invites: [] };
     if (path === '/categories') return categories;
     return pages.length > 1 ? pages.shift() : pages[0];
   });

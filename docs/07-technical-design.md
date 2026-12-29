@@ -146,7 +146,7 @@ Outbox rows are small and **versioned**, for example `{ "v": 1, "type": "EVENT_C
 4. An association, the international office or a buddy programme is not a separate account: the person who publishes is verified as an organiser, and the name of what they represent is stored in **organisationName** (optional, so individual students can also organise). The moderator checks it during verification, and it is shown on that organiser's events.
 5. An event must have a title, a start and end date, a place, a category and a price in euros (**0** means free; it can't be negative). The ticket link and image are optional; the ticket link must be an `https://` URL.
 6. A user can subscribe to an event only once, and only while the event is **PUBLISHED** and has not ended. If the event has a **capacity** (1–50 places) and is full, the student is put on the **waitlist** instead (F21).
-7. A friendship is created as **PENDING** by the *requester* and becomes **ACCEPTED** only when the *addressee* accepts.
+7. A friendship is created as **PENDING** by the *requester* and becomes **ACCEPTED** only when the *addressee* accepts. There is one row per pair. A request can only be sent to someone the sender sees under rule 23, at most 20 a day; sending one to somebody who already asked accepts them. A **DECLINED** request stays, and still looks pending to its sender, so it can't be repeated. Ending a friendship sets **REMOVED**, with the person who ended it as the addressee: only they can ask again. A report between two people hides their friendship, requests and invites.
 8. A report targets **either** an event **or** a user, never both. When it is decided, the reviewing moderator and the date are recorded.
 9. An event's **going count** is its number of subscriptions. The names of other subscribers are never shown, except the student's friends and, for the creator and the students going, the first names (and home countries, if given) of everyone going to that event (F22, F23). Students who turn on the list of rule 23 also see each other there.
 10. A suggested **Category** is not visible in filters until a moderator approves it.
@@ -157,12 +157,14 @@ Outbox rows are small and **versioned**, for example `{ "v": 1, "type": "EVENT_C
 15. Personalisation uses the student's **subscriptions**. If **personalisationEnabled** is false, "For you" ignores them and uses only the student's chosen interests and popular events.
 16. An **ASSISTANT** message can only reference events that exist. Every event it mentions is linked through *references*.
 17. Assistant conversations are deleted after **6 months**, or right away when the student clears their history.
-18. When a user deletes their account, its status becomes **DELETED**, the name, school email and mobility dates are replaced with anonymous values, and their subscriptions, friendships, recommendations and assistant conversations are deleted. Events they organised are cancelled.
+18. When a user deletes their account, its status becomes **DELETED**, the name, school email and mobility dates are replaced with anonymous values, and their subscriptions, friendships, invites, recommendations and assistant conversations are deleted. Events they organised are cancelled.
 19. **30 days after the departureDate**, the account is deleted as in rule 18 by a nightly job, and a reminder email is sent 7 days before. If the student changes their departure date, the expiry date moves with it.
 20. When a place is freed (a student going leaves, or the creator raises the capacity), the first student on the **waitlist** becomes going **in the same transaction**, and a `WAITLIST_PROMOTED` outbox row is added. The capacity can't be lowered below the number going (`409 CAPACITY_BELOW_GOING`). Joins and leaves lock the event row, so two students can't take the last place.
 21. An event's optional **chat link** must be a `https://chat.whatsapp.com/…` or `https://t.me/…` invite, and is returned only to the creator and the students going.
 22. **Home country** (ISO 3166 code) and up to 6 **languages** (ISO 639 codes) are optional profile fields, stored apart from `core.users` in `core.student_profiles`, and are not part of the anonymised AI views.
-23. **Around the same time as you** (F26) is off until the student turns on **discoverable**, and it works both ways. Two students see each other only if both turned it on, both are active students of the same university, the other has not left yet, and the viewer has not reported them. The demo accounts have no university, so they only see each other. The optional **photo** is a JPEG of up to 100 KB, visible under the same rule, and to a moderator while there is an open report about its owner.
+23. **Around the same time as you** (F26) is off until the student turns on **discoverable**, and it works both ways. Two students see each other only if both turned it on, both are active students of the same university, the other has not left yet, and neither has reported the other. Someone the student already said hi to, or answered, is under friends instead (rule 7). The demo accounts have no university, so they only see each other. The optional **photo** is a JPEG of up to 100 KB, visible under the same rule, to friends, to someone the owner said hi to, and to a moderator while there is an open report about its owner.
+24. **Instagram** (a name) and **WhatsApp** (a number with its country code) are optional profile fields, checked by format only, and returned only to the student and to accepted friends. The number is not verified.
+25. An **event invite** (F27) can be sent to a friend, or together with a request, for an upcoming event that is active and is the sender's own or one they are going to. It does not reserve a place.
 
 ---
 
@@ -173,14 +175,15 @@ The Frontend talks only to the Core API's **Events REST API** (`/api/v1`, JSON o
 | Area | Endpoints | Who | Feature |
 |---|---|---|---|
 | **Account** | `POST /auth/signup`, `POST /auth/verify-email`, `POST /auth/resend-verification`, `POST /auth/login` | Anyone | F1 |
-| | `GET /me`, `PATCH /me` (mobility dates, interests, personalisation, `discoverable`), `DELETE /me` (rule 18), `DELETE /me/history` (rule 17) | Student | F1, F18 |
+| | `GET /me`, `PATCH /me` (mobility dates, interests, personalisation, `discoverable`, `instagram`, `whatsapp`), `DELETE /me` (rule 18), `DELETE /me/history` (rule 17) | Student | F1, F18 |
 | **Events** | `GET /events` (filters: category, place, date, price), `GET /events/{id}` (with going count and friends going) | Student | F4, F5, F9, F17 |
 | | `POST /events`, `PATCH /events/{id}`, `POST /events/{id}/cancel`, `POST /events/{id}/image-upload-url` | Organiser of the event | F3, F16 |
 | | `PUT /events/{id}/subscription`, `DELETE /events/{id}/subscription`, `PUT /events/{id}/hidden` | Student | F6, rule 14 |
 | **Feeds** | `GET /me/for-you` (up to 20 events, each with `reason`, `categoryName` and `going`), `GET /me/surprise-me` | Student | F19, AI1 |
 | **People** | `GET /me/people` (up to 20, best matches first), `GET /people/{id}/photo`, `PUT /me/photo` (`image/jpeg`), `DELETE /me/photo` | Student | F26 |
 | **Assistant** | `POST /assistant/messages` (rate-limited), `GET /assistant/conversations`, `PATCH /assistant/messages/{id}/rating` | Student | AI2 |
-| **Friends** | `GET /friends`, `POST /friends/requests`, `POST /friends/requests/{id}/accept`, `DELETE /friends/{userId}` | Student | F8 |
+| **Friends** | `GET /friends` (friends, requests, sent, invites), `POST /friends/requests` (`userId`, optional `message` and `eventId`), `POST /friends/requests/{userId}/accept`, `POST /friends/requests/{userId}/decline`, `DELETE /friends/{userId}` | Student | F8 |
+| | `GET /me/invitable-events`, `POST /friends/{userId}/invites` (`eventId`), `DELETE /me/invites/{fromId}/{eventId}` | Student | F27 |
 | **Categories** | `GET /categories`, `POST /categories` (suggest) | Student | F11 |
 | | `POST /categories/{id}/approve` | Moderator | F11 |
 | **Reports** | `POST /reports` (`eventId` or `userId`, a reason `FAKE`, `SPAM`, `OFFENSIVE` or `OTHER`, optional details) | Student, organiser, moderator | F7 |

@@ -77,6 +77,9 @@ public class DemoData implements ApplicationRunner {
 		if (jdbc != null && first(jdbc, 2)) {
 			people(jdbc);
 		}
+		if (jdbc != null && first(jdbc, 3)) {
+			friends(jdbc);
+		}
 	}
 
 	/** Concurrent test-service starts must either seed the whole fixture or skip it. */
@@ -145,13 +148,35 @@ public class DemoData implements ApplicationRunner {
 		person(jdbc, hash, 10, "Marek Demo", "CZ", "cs,sk,en", "2026-09-06", PARTIES);
 	}
 
+	/**
+	 * The demo student already has a friend, a request and an invite to answer (F8, F27). The numbers are from the
+	 * range Ofcom keeps for fiction, and the Instagram name is Instagram's own, so no real person is contacted.
+	 */
+	private void friends(JdbcClient jdbc) {
+		jdbc.sql("update core.student_profiles set instagram = 'instagram', whatsapp = '+447700900' || right(user_id::text, 3)"
+				+ " where user_id between ? and ?").params(demoPerson(1), demoPerson(10)).update();
+		String ask = "insert into core.friendships (requester_id, addressee_id, status, message) values (?, ?, ?, ?)"
+				+ " on conflict do nothing";
+		jdbc.sql(ask).params(demoPerson(2), STUDENT_ID, "ACCEPTED", "Hi! Up for a hike?").update();
+		jdbc.sql(ask).params(demoPerson(8), STUDENT_ID, "PENDING",
+				"Hi! I just moved here and don't know many people yet. Coffee this week?").update();
+		jdbc.sql("""
+				insert into core.event_invites (from_id, to_id, event_id)
+				select ?, ?, id from core.events where id = '00000000-0000-0000-0000-000000000402' on conflict do nothing
+				""").params(demoPerson(2), STUDENT_ID).update();
+	}
+
+	private static UUID demoPerson(int number) {
+		return UUID.fromString("00000000-0000-0000-0000-0000000006%02d".formatted(number));
+	}
+
 	private static UUID erasmus(int number) {
 		return UUID.fromString("6a0c1f2e-0001-4c5e-9b1a-00000000000" + number);
 	}
 
 	private void person(JdbcClient jdbc, String hash, int number, String name, String country, String languages,
 			String arrival, UUID... interests) {
-		UUID id = UUID.fromString("00000000-0000-0000-0000-0000000006%02d".formatted(number));
+		UUID id = demoPerson(number);
 		String email = name.toLowerCase(Locale.ROOT).replace(" demo", ".demo") + "@uni-demo.pt";
 		users.save(new User(id, name, email, hash, Role.STUDENT, null, AccountStatus.ACTIVE, LocalDate.parse(arrival),
 				LocalDate.of(2027, 7, 31)));

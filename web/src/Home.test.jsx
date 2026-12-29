@@ -25,6 +25,7 @@ describe('Home', () => {
       if (path === '/me' && options.method === 'PATCH') return { role: 'STUDENT', ...options.data };
       if (path === '/me') return { role: 'STUDENT', arrivalDate: null, departureDate: null, interests: [] };
       if (path === '/categories') return [];
+      if (path === '/friends') return { friends: [], requests: [], sent: [], invites: [] };
       return { items: [], nextCursor: null };
     });
     render(<Home token="jwt" onExpire={vi.fn()} />);

@@ -23,6 +23,8 @@ test('student finds an event, joins once and can leave after reloading', async (
   await expect(page.getByRole('main').getByText(`${before + 1} going`, { exact: true })).toBeVisible();
   await page.reload();
   await card.click();
+  // The feed's cards show a count too, so wait for the event's own page.
+  await expect(page.getByRole('heading', { name: 'Welcome Party' })).toBeVisible();
   await expect(page.getByRole('main').getByText(`${before + 1} going`, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Not going anymore' }).click();
   await expect(page.getByRole('main').getByText(`${before} going`, { exact: true })).toBeVisible();
