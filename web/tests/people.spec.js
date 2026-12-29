@@ -24,8 +24,12 @@ test('the best match comes first, with a picture', async ({ page }) => {
   await expect(first).toContainText('Sofia');
   await expect(first).toContainText('Great match');
   await expect(first.locator('.avatar img')).toBeVisible();
-  await people.getByRole('button', { name: 'Stop moving' }).click();
-  await expect(people.getByRole('button', { name: 'Move by itself' })).toBeVisible();
+  // The arrows show a full page of other people, and come back to the first one.
+  await expect(first).toBeInViewport();
+  await people.getByRole('button', { name: 'Next people' }).click();
+  await expect(first).not.toBeInViewport();
+  await people.getByRole('button', { name: 'Previous people' }).click();
+  await expect(first).toBeInViewport();
 });
 
 test('a student sees others only after turning it on, and adds a photo', async ({ page }) => {

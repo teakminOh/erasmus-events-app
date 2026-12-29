@@ -16,8 +16,6 @@ const PATHS = {
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
   previous: <path d="M15 5l-7 7 7 7" />,
   next: <path d="M9 5l7 7-7 7" />,
-  pause: <path d="M8 5v14M16 5v14" />,
-  play: <path d="M7 4.5l12 7.5-12 7.5z" />,
   close: <path d="M6 6l12 12M18 6L6 18" />
 };
 

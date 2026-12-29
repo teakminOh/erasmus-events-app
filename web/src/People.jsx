@@ -6,7 +6,8 @@ import HiForm from './HiForm.jsx';
 import Icon from './Icon.jsx';
 import ReportForm from './ReportForm.jsx';
 
-const STEP = 4000;
+const STEP = 6000; // long enough to look at everyone on the page
+const CARD = 208; // the narrowest card, in pixels
 const ARRIVAL = { SAME_DAY: 'Same arrival day as you', SAME_WEEK: 'Arrival within a week of yours',
   SAME_MONTH: 'Arrival within a month of yours' };
 const list = new Intl.ListFormat('en');
@@ -61,7 +62,8 @@ export default function People({ token, user, onProfile, onExpire, onReport, onS
     </>}
     {items && user.discoverable && (items.length === 0
       ? <p>Nobody else has turned this on yet. New students show up here as they arrive.</p>
-      : <Carousel items={items} token={token} onReport={person => { setGreeting(null); setReporting(person); }}
+      : <Carousel items={items} token={token} paused={Boolean(greeting || reporting)}
+        onReport={person => { setGreeting(null); setReporting(person); }}
         onHi={(person, invite) => { setReporting(null); setSent(''); setGreeting({ person, invite }); }} />)}
     <p role="status">{sent}</p>
     {greeting && <HiForm key={greeting.person.id + greeting.invite} person={greeting.person} invite={greeting.invite} token={token}
@@ -86,45 +88,65 @@ export default function People({ token, user, onProfile, onExpire, onReport, onS
 }
 
 /**
- * Moves one person at a time. It stops while the pointer or the keyboard is on it, for good once the student moves
- * or pauses it, and never starts for students who asked their device for less motion (WCAG 2.2.2).
+ * Shows as many whole cards as fit and moves by that many, so every move brings new people. It holds while the
+ * pointer or the keyboard is on it or a form is open, stops for good once it is touched (a finger can't hover), and
+ * never starts for students who asked their device for less motion (WCAG 2.2.2).
  */
-function Carousel({ items, token, onReport, onHi }) {
+function Carousel({ items, token, paused, onReport, onHi }) {
   const track = useRef(null);
-  const [playing, setPlaying] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const page = useRef(0);
+  const settled = useRef();
+  const [size, setSize] = useState(1); // cards on a page
+  const [moves, setMoves] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [held, setHeld] = useState(false);
-  const [overflows, setOverflows] = useState(false);
+  const pages = Math.ceil(items.length / size);
 
+  // Also runs when the feed is shown again after an event's page. While hidden it has no width.
   useEffect(() => {
-    const measure = () => setOverflows(track.current.scrollWidth > track.current.clientWidth + 1);
-    measure();
-    addEventListener('resize', measure);
-    return () => removeEventListener('resize', measure);
-  }, [items.length]);
+    const row = track.current;
+    const observer = new ResizeObserver(() => {
+      if (!row.clientWidth) return;
+      const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      setSize(Math.max(1, Math.floor((row.clientWidth + gap) / (CARD + gap))));
+    });
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => () => clearTimeout(settled.current), []);
 
   function move(direction) {
     const row = track.current;
-    const end = row.scrollWidth - row.clientWidth;
-    const card = row.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(row).columnGap || 0);
+    if (!row.clientWidth) return; // the feed is hidden behind an event's page
+    page.current = (page.current + direction + pages) % pages;
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-    if (direction > 0 && row.scrollLeft >= end - 2) row.scrollTo({ left: 0, behavior });
-    else if (direction < 0 && row.scrollLeft <= 2) row.scrollTo({ left: end, behavior });
-    else row.scrollBy({ left: direction * card, behavior });
+    row.scrollTo({ left: row.children[page.current * size].offsetLeft - row.children[0].offsetLeft, behavior });
+  }
+  // After a swipe, or a smaller list, the arrows continue from the page on the screen.
+  function scrolled() {
+    clearTimeout(settled.current);
+    settled.current = setTimeout(() => {
+      const row = track.current;
+      page.current = Math.min(pages - 1, Math.round(row.scrollLeft / row.scrollWidth * pages));
+    }, 150);
   }
 
-  const running = playing && !held && overflows;
+  const next = useEffectEvent(() => move(1));
+  const running = moves && !held && !paused && pages > 1;
   useEffect(() => {
     if (!running) return undefined;
-    const timer = setInterval(() => move(1), STEP);
+    const timer = setInterval(() => next(), STEP);
     return () => clearInterval(timer);
   }, [running]);
 
-  function step(direction) { setPlaying(false); move(direction); }
-
-  return <div className="carousel" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}
+  return <div className="carousel" style={{ '--size': size }}
+    onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}
+    onPointerDown={event => { if (event.pointerType !== 'mouse') setMoves(false); }}
     onFocus={() => setHeld(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setHeld(false); }}>
-    <ul ref={track} className="people-row" onPointerDown={() => setPlaying(false)} onWheel={() => setPlaying(false)}>
-      {items.map(person => <li key={person.id} className={person.greatMatch ? 'person great' : 'person'}>
+    {pages > 1 && <button type="button" className="secondary" onClick={() => move(-1)} aria-label="Previous people">
+      <Icon name="previous" /></button>}
+    <ul ref={track} className="people-row" onScroll={scrolled}>
+      {items.map((person, index) => <li key={person.id}
+        className={'person' + (person.greatMatch ? ' great' : '') + (index % size === 0 ? ' page-start' : '')}>
         <Avatar token={token} id={person.id} name={person.firstName} hasPhoto={person.hasPhoto} />
         <strong>{person.firstName}</strong>
         {person.greatMatch && <span className="pill match"><Icon name="sparkle" size={14} />Great match</span>}
@@ -140,14 +162,10 @@ function Carousel({ items, token, onReport, onHi }) {
         <button type="button" className="text-button hide" onClick={() => onReport(person)}
           aria-label={'Report ' + person.firstName}>Report</button>
       </li>)}
+      {/* Fills the last page, so it doesn't repeat people from the page before. */}
+      {Array.from({ length: pages * size - items.length }, (_, index) => <li key={index} className="filler" aria-hidden="true" />)}
     </ul>
-    {overflows && <div className="carousel-controls">
-      <button type="button" className="secondary" onClick={() => step(-1)} aria-label="Previous person">
-        <Icon name="previous" /></button>
-      <button type="button" className="secondary" onClick={() => setPlaying(!playing)}
-        aria-label={playing ? 'Stop moving' : 'Move by itself'}><Icon name={playing ? 'pause' : 'play'} /></button>
-      <button type="button" className="secondary" onClick={() => step(1)} aria-label="Next person">
-        <Icon name="next" /></button>
-    </div>}
+    {pages > 1 && <button type="button" className="secondary" onClick={() => move(1)} aria-label="Next people">
+      <Icon name="next" /></button>}
   </div>;
 }

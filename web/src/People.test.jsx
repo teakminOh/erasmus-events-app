@@ -22,7 +22,6 @@ describe('Around the same time as you (F26)', () => {
     reducedMotion(false);
     URL.createObjectURL = vi.fn(() => 'blob:photo');
     URL.revokeObjectURL = vi.fn();
-    Element.prototype.scrollBy = vi.fn();
     Element.prototype.scrollTo = vi.fn();
   });
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -104,40 +103,78 @@ describe('Around the same time as you (F26)', () => {
   });
 
   describe('moving by itself', () => {
+    const five = [sofia, marek, ...['Jonas', 'Luca', 'Eleni'].map((firstName, i) => ({ ...marek, id: 'x' + i, firstName }))];
+    const left = () => Element.prototype.scrollTo.mock.lastCall[0].left;
     beforeEach(() => {
       vi.useFakeTimers();
-      vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(900);
-      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(300);
-      request.mockResolvedValue({ items: [sofia, marek] });
+      // Two cards fit. Each card is 220 px further than the one before it.
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(440);
+      vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function () {
+        return [...this.parentElement.children].indexOf(this) * 220;
+      });
+      request.mockResolvedValue({ items: five });
     });
-    const load = () => act(() => vi.advanceTimersByTimeAsync(0));
     const wait = ms => act(() => vi.advanceTimersByTimeAsync(ms));
+    const moved = times => expect(Element.prototype.scrollTo).toHaveBeenCalledTimes(times);
 
-    it('moves, holds under the pointer, and stops for good with the pause button', async () => {
+    it('moves by a full page of new people, and only holds while the pointer is on it', async () => {
       const { container } = show();
-      await load();
-      await wait(4000);
-      expect(Element.prototype.scrollBy).toHaveBeenCalledTimes(1);
+      await wait(0);
+      await wait(6000);
+      moved(1);
+      expect(left()).toBe(440);
       const carousel = container.querySelector('.carousel');
       fireEvent.pointerEnter(carousel);
-      await wait(9000);
-      expect(Element.prototype.scrollBy).toHaveBeenCalledTimes(1);
+      await wait(20000);
+      moved(1);
       fireEvent.pointerLeave(carousel);
-      await wait(4000);
-      expect(Element.prototype.scrollBy).toHaveBeenCalledTimes(2);
-      fireEvent.click(screen.getByRole('button', { name: 'Stop moving' }));
-      await wait(9000);
-      expect(Element.prototype.scrollBy).toHaveBeenCalledTimes(2);
+      await wait(6000);
+      moved(2);
+      // Marked as empty, so the last page has one person and nobody from the page before.
+      expect(left()).toBe(880);
+      expect(container.querySelectorAll('.filler')).toHaveLength(1);
+      await wait(6000);
+      expect(left()).toBe(0);
+    });
+
+    it('has an arrow on each side, which go round at the ends', async () => {
+      show();
+      await wait(0);
+      fireEvent.click(screen.getByRole('button', { name: 'Previous people' }));
+      expect(left()).toBe(880);
+      fireEvent.click(screen.getByRole('button', { name: 'Next people' }));
+      expect(left()).toBe(0);
+    });
+
+    it('stops for good when touched, and holds while a form is open', async () => {
+      const { container } = show();
+      await wait(0);
+      fireEvent.click(screen.getByRole('button', { name: 'Report Sofia' }));
+      await wait(20000);
+      moved(0);
+      fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+      await wait(6000);
+      moved(1);
+      fireEvent.pointerDown(container.querySelector('.carousel'), { pointerType: 'touch' });
+      await wait(20000);
+      moved(1);
     });
 
     it('stays still for students who asked for less motion, and the arrows still work', async () => {
       reducedMotion(true);
       show();
-      await load();
-      await wait(9000);
-      expect(Element.prototype.scrollBy).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByRole('button', { name: 'Next person' }));
-      expect(Element.prototype.scrollBy).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'auto' }));
+      await wait(0);
+      await wait(20000);
+      moved(0);
+      fireEvent.click(screen.getByRole('button', { name: 'Next people' }));
+      expect(Element.prototype.scrollTo).toHaveBeenCalledWith({ left: 440, behavior: 'auto' });
+    });
+
+    it('has no arrows when everyone fits', async () => {
+      request.mockResolvedValue({ items: [sofia, marek] });
+      show();
+      await wait(0);
+      expect(screen.queryByRole('button', { name: 'Next people' })).not.toBeInTheDocument();
     });
   });
 });

@@ -140,7 +140,7 @@ Proposed in #47, to confirm with Tomas: a user can have one open report per even
 - **Given** two active students of the same university who both turned it on and arrived within 7 days of each other, **then** each sees the other. With fewer than 6 people that week, the list covers 30 days around the arrival date.
 - **Given** people in the list, **then** those with the most interests in common come first, then those with a common language, then the closest arrival. Two or more interests in common show "Great match" with the reason (*"You both like Trips and Food"*). The AI is not called.
 - **Given** a person in the list, **then** the API returns their first name, home country, languages, a range for the arrival and only the interests both have; never the surname, email or dates.
-- **Given** the list moves by itself, **then** it can be paused, holds under the pointer and the keyboard, and stays still for students who asked their device for less motion.
+- **Given** more people than fit, **then** the list moves by itself to a full page of new people, and an arrow on each side does the same. It holds while the pointer or the keyboard is on it, stops once it is touched, and stays still for students who asked their device for less motion.
 - **Given** a student reports someone in the list, **then** that person is no longer shown to them.
 - **Given** a student adds a photo, **then** it is cropped and re-encoded in the browser, so the original and its location data are never sent.
 
