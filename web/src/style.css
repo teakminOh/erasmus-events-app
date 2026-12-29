@@ -278,3 +278,5 @@ a.button:hover { background: var(--brand-dark); }
 /* F7: the report link sits quietly under the event; the form reuses the .manage card. */
 .report-link { margin-top: 1.5rem; font-size: .9rem; color: var(--muted); }
 .report fieldset { margin-bottom: .8rem; }
+.your-data { margin-top: 2rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+.your-data h2 { font-size: 1.15rem; margin: 0 0 .6rem; }

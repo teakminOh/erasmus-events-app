@@ -47,7 +47,8 @@ export default function App() {
 
   let page;
   if (token) {
-    page = <Home token={token} onExpire={() => logout('Your session expired. Sign in again.')} />;
+    page = <Home token={token} onExpire={() => logout('Your session expired. Sign in again.')}
+      onDeleted={() => logout('Your account and its personal data are deleted.')} />;
   } else if (screen.name === 'signup') {
     page = <Signup onSent={checkEmail} onSignIn={() => signIn()} />;
   } else if (screen.name === 'check-email') {

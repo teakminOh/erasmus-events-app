@@ -100,7 +100,7 @@ Apart from the optional home country (F23), the app collects **no** nationality,
 - **Legal basis:** the account data is needed to provide the service the student signs up for (contract, art. 6(1)(b)). Personalisation of "For you" and "Surprise me" can be turned off (`personalisationEnabled`). ID card verification is only for students who choose to become organisers.
 - **Processors:** Supabase (database, storage, functions), Render (Core API), Vercel (static frontend, no personal data stored), Resend (email address and name, ADR-017), and Google Gemini (anonymised data only, paid tier in production, ADR-019). Each needs a data processing agreement. Render runs in Frankfurt (EU, set in [`render.yaml`](../render.yaml)). **Assumption to confirm:** the Supabase project is hosted in an EU region.
 - **Privacy notice:** shown at sign-up. It says what is collected, why, for how long, who the processors are, and how to delete the account. It must exist before the pilot.
-- **Data subject rights:** see (`GET /me`), correct (`PATCH /me`), delete (`DELETE /me`, rule 18) and clear history (`DELETE /me/history`, rule 17), all in the app itself.
+- **Data subject rights:** see (`GET /me`), correct (`PATCH /me`), delete (`DELETE /me`, rule 18) and clear history (`DELETE /me/history`, rule 17), all in the app itself, under "Edit my stay" → "Your data" (#16). Deleting cancels the events the user organises (their subscribers are emailed), gives their places to the waitlist, deletes a pending organiser request with its ID card image, and signs out the old token at once. Clearing the history deletes hidden events, past subscriptions and the "Surprise me" picks; events still to come stay joined. The shared demo accounts, whose password is published, cannot be deleted.
 
 **Handling rules for the team**
 
@@ -163,7 +163,7 @@ The periods are set by NFR8 in [07-technical-design.md](07-technical-design.md#n
 | Data | Kept for | Then |
 |---|---|---|
 | **Account** (name, school email, mobility dates, interests, home country, languages) | Until **30 days after the departure date** (reminder 7 days before) | Nightly `expire-accounts` anonymises it: name, email and dates replaced; subscriptions, friendships, recommendations and conversations deleted; events they organised cancelled (rules 18, 19) |
-| **Account deleted by the user** | Removed right away | `DELETE /me` + `ai-cleanup` (rule 18) |
+| **Account deleted by the user** | Removed right away | `DELETE /me` (rule 18); `ai-cleanup` once the assistant exists |
 | **ID card image** | Until the moderator decides | Deleted by the Core API (rule 3) |
 | **Assistant conversations** | **6 months**, or until the student clears the history | Deleted by `ai-cleanup` (rule 17) |
 | **Recommendations, embeddings** | Until recomputed (every 3 hours) or the event ends | Overwritten or deleted; deleted with the account |

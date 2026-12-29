@@ -7,7 +7,7 @@ import OrganiserRequest from './OrganiserRequest.jsx';
 import useScrollTop from './useScrollTop.js';
 
 /** Signed in: a student without stay dates sets them first (#14), everyone else goes to the feed. */
-export default function Home({ token, onExpire }) {
+export default function Home({ token, onExpire, onDeleted }) {
   const [profile, setProfile] = useState(null);
   const [editing, setEditing] = useState(false);
   const [screen, setScreen] = useState('feed');
@@ -32,7 +32,7 @@ export default function Home({ token, onExpire }) {
   // Business rule 1 / F1: after verifying their email, a student must enter their stay before using the app.
   const needsDates = student && (!profile.arrivalDate || !profile.departureDate);
   if (editing || needsDates) {
-    return <Mobility token={token} profile={profile} onExpire={onExpire}
+    return <Mobility token={token} profile={profile} onExpire={onExpire} onDeleted={onDeleted}
       onSaved={saved => { setProfile(saved); setEditing(false); }}
       onCancel={needsDates ? undefined : () => setEditing(false)} />;
   }

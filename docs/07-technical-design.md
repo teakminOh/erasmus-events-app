@@ -210,7 +210,7 @@ An event can have many subscribers, and sending one email each would make the or
 - **Privacy:** an outbox row only stores the user id, event id and type of change. Sent rows are deleted after 30 days.
 - **No extra infrastructure:** the queue is a table in the existing PostgreSQL database, so no message broker is needed for the MVP.
 
-The same outbox carries `USER_DELETED` and `USER_HISTORY_CLEARED` rows to `ai-cleanup`, so the AI data of a deleted account or a cleared history is removed within about a minute without the Core API writing to the `ai` schema.
+The same outbox carries `USER_DELETED` and `USER_HISTORY_CLEARED` rows to `ai-cleanup`, so the AI data of a deleted account or a cleared history is removed within about a minute without the Core API writing to the `ai` schema. *Until the assistant (AI2) and `ai-cleanup` exist, the only AI data is the "Surprise me" picks, so the Core API deletes them itself in the same transaction (#16).*
 
 ## External integration
 

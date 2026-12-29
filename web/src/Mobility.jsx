@@ -1,12 +1,13 @@
 import React, { useEffect, useEffectEvent, useState } from 'react';
 import { request } from './api.js';
 import { LANGUAGES, MAX_LANGUAGES, countryName, languageName, sortedCountries } from './erasmus.js';
+import YourData from './YourData.jsx';
 
 /**
  * Arrival and departure dates and interests from the approved categories (#14), and the optional home country and
  * languages that people going to the same plan see (F23).
  */
-export default function Mobility({ token, profile, onSaved, onCancel, onExpire }) {
+export default function Mobility({ token, profile, onSaved, onCancel, onExpire, onDeleted }) {
   const [categories, setCategories] = useState([]);
   const [dateError, setDateError] = useState('');
   const [error, setError] = useState('');
@@ -103,5 +104,6 @@ export default function Mobility({ token, profile, onSaved, onCancel, onExpire }
         {onCancel && <button type="button" className="text-button" onClick={onCancel}>Cancel</button>}
       </div>
     </form>
+    {!firstTime && onDeleted && <YourData token={token} onExpire={onExpire} onDeleted={onDeleted} />}
   </section></main>;
 }

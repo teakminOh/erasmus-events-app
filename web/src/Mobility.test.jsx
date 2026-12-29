@@ -93,6 +93,20 @@ describe('Mobility', () => {
     expect(onSaved).not.toHaveBeenCalled();
   });
 
+  it('offers to clear the history or delete the account only when editing a saved stay (#16)', async () => {
+    api();
+    const { unmount } = render(<Mobility token="jwt" profile={newStudent} onSaved={vi.fn()} onExpire={vi.fn()}
+      onDeleted={vi.fn()} />);
+    expect(screen.queryByRole('heading', { name: 'Your data' })).not.toBeInTheDocument();
+    unmount();
+
+    const profile = { ...newStudent, arrivalDate: '2027-02-01', departureDate: '2027-07-15' };
+    render(<Mobility token="jwt" profile={profile} onSaved={vi.fn()} onCancel={vi.fn()} onExpire={vi.fn()}
+      onDeleted={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: 'Your data' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete my account…' })).toBeInTheDocument();
+  });
+
   it('starts from the saved stay when editing', async () => {
     api();
     const profile = { ...newStudent, arrivalDate: '2027-02-01', departureDate: '2027-07-15', interests: ['c1'] };
