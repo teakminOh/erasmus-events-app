@@ -31,6 +31,7 @@ Each measure is marked as **Done** (in the walking skeleton, [10-walking-skeleto
 | T6 | **Elevation of privilege:** the internal endpoint is called from outside | `POST /internal/accounts/{id}/expire` with a user token | Separate internal-call secret; the endpoint rejects user tokens (ADR-012) | Planned (F18) |
 | T7 | **Information disclosure:** an ID card image leaks | Guessing or sharing a file URL | Private `id-cards` bucket; only the reviewing moderator gets a short-lived signed URL; image deleted after the decision (rule 3, ADR-011) | Planned (F2) |
 | T8 | **Information disclosure:** who goes to which event | Listing the subscribers of an event to find a person | The API returns only the going count; names only of the student's own friends (rule 9, F17) | Done (count only) |
+| T16 | **Information disclosure:** someone uses the list of people (F26) to look up or collect students | A demo login, or a student of another university, lists real people | Opt-in and mutual, same university only, at most 20 people, first names only, an arrival range instead of dates; the API answers `404` for a photo the viewer may not see, the same as for no photo; demo accounts only see each other (rule 23) | Done |
 | T9 | **Information disclosure:** personal data sent to the AI provider | The prompt contains a name or email | Only anonymous ids, the question, anonymised profile views and active events are sent; functions read only views with no name or email; one provider module for Gemini (ADR-005, ADR-009, ADR-019, NFR8) | Planned (AI1, AI2) |
 | T10 | **Information disclosure:** secrets in the code or the frontend | The AI key in the JavaScript bundle | Secrets only in environment variables of the component that needs them; the AI key only in the Edge Functions; nothing secret in Git or the frontend; secret scanning in CI (ADR-009, NFR6) | Env vars: Done. Secret scanning: Planned |
 | T11 | **Tampering:** prompt injection in event text | An organiser writes instructions to the AI in a description | Event text passed as data; AI output only displays events, and the returned ids are checked against the list sent; reported events excluded (ADR-008, [06-responsible-ai.md](06-responsible-ai.md#risks-and-mitigations)) | Planned (AI2) |
@@ -79,7 +80,8 @@ The trees are PlantUML files in [diagrams/uml](diagrams/uml) (`attack-tree-*.pum
 | **ID card image** | Supabase Storage, `id-cards` (private) | **Very high** (identity document) | Uploaded directly with a signed URL, seen only by the reviewing moderator, deleted when the request is decided. Only the decision is kept (rule 3, ADR-011) |
 | **Password** | `core.users.password_hash` | High | Stored only as a BCrypt hash. Never logged or returned by the API |
 | **School email, name** | `core.users` | Personal data | Used for login and emails only. Read by the email functions through the narrow view `core.v_email_recipient`, never stored in outbox rows (07, [Asynchronous workflow](07-technical-design.md#asynchronous-workflow)). Not shown to other students |
-| **Home country and languages** (F23) | `core.student_profiles` | Personal data, **optional** ("Prefer not to say" is the default) | Shown only to the creator and the students going to the same plan, next to the first name. Not in the anonymised AI views. Deleted with the account (rule 19) |
+| **Home country and languages** (F23) | `core.student_profiles` | Personal data, **optional** ("Prefer not to say" is the default) | Shown to the creator and the students going to the same plan, next to the first name, and, if the student turned it on, in the list of people who arrived around the same time (rule 23). Not in the anonymised AI views. Deleted with the account (rule 19) |
+| **Profile photo** (F26) | `core.student_profiles.photo` | Personal data, **optional** | Cropped and re-encoded in the browser, which drops the location a camera stores. Up to 100 KB, kept in the row so it is deleted in the same transaction as the account. Visible only under rule 23, and to a moderator while there is an open report about the person |
 | **Who's going** (first names, F22) | `core.subscriptions` + `core.users` | Personal data | Returned by the API only to the plan's creator and the students going; never in the feed. Only the first name, never the email |
 | **Group chat link** (F22) | `core.events.chat_link` | Confidential to the people going | Only `https://chat.whatsapp.com/…` and `https://t.me/…` invites are accepted (`INVALID_CHAT_LINK`), so a plan can't link to a phishing page. Returned only to the creator and the students going |
 | **Waitlist** (F21) | `core.waitlist` | Personal data (behaviour) | Visible to the student as their own position; others see only the count. Promotion emails go through the outbox, which holds ids only |
@@ -93,7 +95,7 @@ The trees are PlantUML files in [diagrams/uml](diagrams/uml) (`attack-tree-*.pum
 | **Event data** | `core.events`, public `event-images` bucket | Public | Meant to be seen by all students |
 | **Survey answers** | [`University Events Survey.csv`](../University%20Events%20Survey.csv) | None | Anonymous, no personal data collected ([03-user-research.md](03-user-research.md)) |
 
-Apart from the optional home country (F23), the app collects **no** nationality, home university, phone number, photo, home address, location tracking, payment data (tickets are only external links) or special categories of data (GDPR art. 9).
+Apart from the optional home country (F23) and profile photo (F26), the app collects **no** nationality, home university, phone number, home address, location tracking, payment data (tickets are only external links) or special categories of data (GDPR art. 9).
 
 **Legal basis and processors (GDPR)**
 
@@ -119,6 +121,7 @@ Apart from the optional home country (F23), the app collects **no** nationality,
 | Create events | Plans only (F20) | Official events | – | – |
 | Change or cancel an event or plan | Only **their own** plan, while published and not ended | Only **their own**, while published and not ended | – | – |
 | See who's going and the group chat link (F22) | Only for plans they created or are going to | Same | – | – |
+| See people who arrived around the same time, and their photos (F26) | Only if both turned it on, same university | – | Photo of a person with an open report | – |
 | Report an event or user | ✅ | ✅ | ✅ | – |
 | See report and verification queues, decide | – | – | ✅ | – |
 | See an ID card image | – | – | Only the **reviewing** moderator, through a short-lived signed URL | – |

@@ -22,6 +22,7 @@ Prioritised using **MoSCoW**. *Must* features form the MVP (see [MVP definition]
 | F23 | **Home country and languages** on the profile, shown to the people going to the same plan | Inês | **Should** |
 | F24 | **"Only during my stay"** filter: only plans and events that overlap the student's stay | Inês | **Should** |
 | F25 | **"Meet people this week"**: the first screen shows plans to join with one tap and quick plans to ask others to meet ("coffee or a drink", "language exchange", "hike") | Inês | **Must** |
+| F26 | **"Around the same time as you"**: an opt-in list of students who arrived around the same date, best matches first, with an optional profile photo | Inês | **Must** |
 | F19 | **"For you" feed**: events ranked by a database query on the student's interests, subscription history, friends' activity and popularity, each with a short *"why you're seeing this"* reason | Inês, Rui | **Must** |
 | AI1 | **"Surprise me" tab**: AI picks a few events *outside* the student's usual categories that still match their profile or history, to break the filter bubble | Inês | **Must** |
 | AI2 | **Event assistant chatbot**: answers questions about events in natural language (*"what's on Friday night?"*, *"is there a ticket for the Douro trip?"*) and shows matching event cards | Inês | **Should** |
@@ -132,6 +133,16 @@ Proposed in #47, to confirm with Tomas: a user can have one open report per even
 - **Given** the student taps a quick plan, **then** the new-plan form is filled in (title, category, time, 4 places) and only the place is left to enter.
 - **Given** there are no plans this week, **then** the section invites the student to post the first one.
 
+### F26 – Around the same time as you
+
+- **Given** a student who has not turned it on, **then** they see nobody, nobody sees them, and the section says exactly what others would see.
+- **Given** two active students of the same university who both turned it on and arrived within 7 days of each other, **then** each sees the other. With fewer than 6 people that week, the list covers 30 days around the arrival date.
+- **Given** people in the list, **then** those with the most interests in common come first, then those with a common language, then the closest arrival. Two or more interests in common show "Great match" with the reason (*"You both like Trips and Food"*). The AI is not called.
+- **Given** a person in the list, **then** the API returns their first name, home country, languages, a range for the arrival and only the interests both have; never the surname, email or dates.
+- **Given** the list moves by itself, **then** it can be paused, holds under the pointer and the keyboard, and stays still for students who asked their device for less motion.
+- **Given** a student reports someone in the list, **then** that person is no longer shown to them.
+- **Given** a student adds a photo, **then** it is cropped and re-encoded in the browser, so the original and its location data are never sent.
+
 ### F19 – "For you" feed
 
 - **Given** a student with interests, **when** they open "For you", **then** up to 20 upcoming events are shown, each with a reason (e.g. *"Because you like Trips"*), ranked by matching interests, then friends going, then students going, then soonest date. The AI is not called.
@@ -163,5 +174,5 @@ The course has **three sprints** (see [team-process.md](team-process.md#methodol
 |---|---|---|---|
 | **0.1 – Walking skeleton** | Sprint 1 | Login, list seeded events from the database through the backend API, CI/CD to Vercel and the container host | Team |
 | **0.2 – Core events and plans** | Sprint 2 | F1, F2, F3, F4, F5, F6, F16, F17, F20–F25, AI1 | Team and a test group of Erasmus students |
-| **1.0 – MVP** | Sprint 3 | F7, F18, F19, a language for each plan and a language filter (moved from F23), an opt-in list of other Erasmus students here now, plus AI2, F8, F9 if time allows | Pilot: one host university, one international student association and its incoming students |
+| **1.0 – MVP** | Sprint 3 | F7, F18, F19, a language for each plan and a language filter (moved from F23), F26 (an opt-in list of students who arrived around the same time), plus AI2, F8, F9 if time allows | Pilot: one host university, one international student association and its incoming students |
 | Later | After the course | F11, F12 and anything not finished above | – |

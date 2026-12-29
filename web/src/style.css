@@ -280,3 +280,23 @@ a.button:hover { background: var(--brand-dark); }
 .report fieldset { margin-bottom: .8rem; }
 .your-data { margin-top: 2rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
 .your-data h2 { font-size: 1.15rem; margin: 0 0 .6rem; }
+
+/* ---------- people who arrived around the same time (F26) ---------- */
+.avatar { display: grid; place-items: center; flex: none; width: 6.5rem; height: 6.5rem; border-radius: 50%; overflow: hidden;
+  background: var(--brand-tint); color: var(--brand); font-size: 2.4rem; font-weight: 800; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.people-row { display: flex; gap: .9rem; list-style: none; margin: 0; padding: .3rem .2rem .8rem; overflow-x: auto; scroll-snap-type: x proximity; }
+.person { flex: 0 0 13rem; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: .35rem;
+  padding: 1.1rem .9rem .5rem; text-align: center; border: 1px solid var(--line); border-radius: var(--radius); }
+.person > strong { font-size: 1.15rem; line-height: 1.2; margin-top: .3rem; }
+.person.great { border-color: var(--sun); background: linear-gradient(var(--warning-tint), var(--surface) 55%); }
+.person.great .avatar { box-shadow: 0 0 0 4px var(--sun); }
+.pill.match { background: var(--sun); color: var(--brand-dark); }
+.person .shared { font-size: .92rem; font-weight: 650; line-height: 1.35; }
+.person .speaks { font-size: .85rem; line-height: 1.35; color: var(--muted); }
+.person .hide { align-self: center; margin-top: auto; }
+.carousel-controls { display: flex; justify-content: center; gap: .5rem; }
+.carousel-controls button { padding: .6rem; }
+.around .notice { margin: .8rem 0; }
+.photo-field { display: flex; align-items: center; gap: 1.1rem; }
+.photo-field .avatar { width: 5rem; height: 5rem; font-size: 1.9rem; }

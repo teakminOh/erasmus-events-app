@@ -1,10 +1,14 @@
 package pt.labdsof.events.coreapi.config;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.UUID;
 
 import org.springframework.boot.ApplicationArguments;
@@ -67,13 +71,21 @@ public class DemoData implements ApplicationRunner {
 	@Transactional
 	public void run(ApplicationArguments args) {
 		JdbcClient jdbc = database.getIfAvailable();
-		if (jdbc != null) {
-			// Concurrent test-service starts must either seed the whole fixture or skip it.
-			int inserted = jdbc.sql("insert into core.demo_seed (version) values (1) on conflict do nothing").update();
-			if (inserted == 0) {
-				return;
-			}
+		if (jdbc == null || first(jdbc, 1)) {
+			accountsAndEvents();
 		}
+		if (jdbc != null && first(jdbc, 2)) {
+			people(jdbc);
+		}
+	}
+
+	/** Concurrent test-service starts must either seed the whole fixture or skip it. */
+	private static boolean first(JdbcClient jdbc, int version) {
+		return jdbc.sql("insert into core.demo_seed (version) values (?) on conflict do nothing").param(version)
+				.update() == 1;
+	}
+
+	private void accountsAndEvents() {
 		String hash = passwordEncoder.encode(DEMO_PASSWORD);
 		users.save(new User(STUDENT_ID, "Demo Student", "demo.student@uni-demo.pt", hash, Role.STUDENT, null,
 				AccountStatus.ACTIVE, LocalDate.of(2026, 9, 1), LocalDate.of(2027, 7, 31)));
@@ -106,6 +118,64 @@ public class DemoData implements ApplicationRunner {
 				"Teams of five, sign up at the hall.", now.plus(Duration.ofDays(14)), 3, "0");
 		event("00000000-0000-0000-0000-000000000403", CULTURE, bar, "Portuguese Movie Night",
 				"With English subtitles.", now.plus(Duration.ofDays(30)), 2, "0");
+	}
+
+	/**
+	 * Synthetic students for "Around the same time as you" (F26). They are not real people and their pictures are
+	 * drawings. The demo student is listed too; the acceptance student isn't, so it shows the opt-in.
+	 */
+	private void people(JdbcClient jdbc) {
+		String hash = passwordEncoder.encode(DEMO_PASSWORD);
+		UUID trips = erasmus(1);
+		UUID hikes = erasmus(2);
+		UUID languageExchange = erasmus(3);
+		UUID food = erasmus(4);
+		UUID study = erasmus(5);
+		profile(jdbc, STUDENT_ID, "SK", "en,sk,es", null, trips, hikes, food, CULTURE);
+		person(jdbc, hash, 1, "Sofia Demo", "ES", "es,en,pt", "2026-09-01", trips, hikes, food);
+		person(jdbc, hash, 2, "Jonas Demo", "DE", "de,en", "2026-09-03", hikes, SPORTS, trips);
+		person(jdbc, hash, 3, "Amelie Demo", "FR", "fr,en,es", "2026-08-30", CULTURE, food);
+		person(jdbc, hash, 4, "Luca Demo", "IT", "it,en", "2026-09-01", food, PARTIES);
+		person(jdbc, hash, 5, "Zofia Demo", "PL", "pl,en", "2026-09-05", languageExchange, CULTURE);
+		person(jdbc, hash, 6, "Daan Demo", "NL", "nl,en,de", "2026-09-07", SPORTS, PARTIES);
+		person(jdbc, hash, 7, "Eleni Demo", "GR", "el,en", "2026-08-28", study, trips);
+		person(jdbc, hash, 8, "Emre Demo", "TR", "tr,en", "2026-09-04", study, languageExchange);
+		// No picture: the website shows their initial.
+		person(jdbc, hash, 9, "Astrid Demo", "SE", "sv,en", "2026-09-02", hikes);
+		person(jdbc, hash, 10, "Marek Demo", "CZ", "cs,sk,en", "2026-09-06", PARTIES);
+	}
+
+	private static UUID erasmus(int number) {
+		return UUID.fromString("6a0c1f2e-0001-4c5e-9b1a-00000000000" + number);
+	}
+
+	private void person(JdbcClient jdbc, String hash, int number, String name, String country, String languages,
+			String arrival, UUID... interests) {
+		UUID id = UUID.fromString("00000000-0000-0000-0000-0000000006%02d".formatted(number));
+		String email = name.toLowerCase(Locale.ROOT).replace(" demo", ".demo") + "@uni-demo.pt";
+		users.save(new User(id, name, email, hash, Role.STUDENT, null, AccountStatus.ACTIVE, LocalDate.parse(arrival),
+				LocalDate.of(2027, 7, 31)));
+		profile(jdbc, id, country, languages, picture(number), interests);
+	}
+
+	private static void profile(JdbcClient jdbc, UUID id, String country, String languages, byte[] photo,
+			UUID... interests) {
+		jdbc.sql("""
+				insert into core.student_profiles (user_id, home_country, languages, discoverable, photo)
+				values (?, ?, ?, true, cast(? as bytea)) on conflict (user_id) do nothing
+				""").params(id, country, languages.split(","), photo).update();
+		for (UUID interest : interests) {
+			jdbc.sql("insert into core.student_interests (user_id, category_id) values (?, ?) on conflict do nothing")
+					.params(id, interest).update();
+		}
+	}
+
+	private static byte[] picture(int number) {
+		try (InputStream file = DemoData.class.getResourceAsStream("/demo-people/" + number + ".jpg")) {
+			return file == null ? null : file.readAllBytes();
+		} catch (IOException ex) {
+			throw new UncheckedIOException(ex);
+		}
 	}
 
 	private void event(String id, UUID category, Place place, String title, String description, Instant startsAt,

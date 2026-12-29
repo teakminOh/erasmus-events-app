@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { request } from './api.js';
 import Home from './Home.jsx';
 
-vi.mock('./api.js', () => ({ request: vi.fn() }));
+vi.mock('./api.js', () => ({ request: vi.fn(), requestPhoto: vi.fn(async () => { throw new Error('no photo'); }) }));
 
 function api(profile) {
   request.mockImplementation(async path => {

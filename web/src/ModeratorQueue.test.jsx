@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { request } from './api.js';
 import ModeratorQueue from './ModeratorQueue.jsx';
 
-vi.mock('./api.js', () => ({ request: vi.fn() }));
+vi.mock('./api.js', () => ({ request: vi.fn(), requestPhoto: vi.fn(async () => { throw new Error('no photo'); }) }));
 
 const esn = { id: 'r1', status: 'PENDING', submittedAt: '2026-12-01T10:00:00Z', organisationName: 'Erasmus Student Network' };
 const solo = { id: 'r2', status: 'PENDING', submittedAt: '2026-12-01T11:00:00Z', organisationName: null };

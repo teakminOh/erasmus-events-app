@@ -1,5 +1,6 @@
 import React, { useEffect, useEffectEvent, useState } from 'react';
 import { request } from './api.js';
+import Avatar from './Avatar.jsx';
 import { date } from './format.js';
 import { REASONS } from './ReportForm.jsx';
 
@@ -158,6 +159,7 @@ function ReportQueue({ token, onExpire }) {
       const label = item.eventId ? 'Remove it' : 'Suspend them';
       return <li key={item.id} className="request">
         <div>
+          {item.userId && <Avatar token={token} id={item.userId} name={item.userName} />}
           <strong>{item.eventId ? item.eventTitle : item.userName}</strong>
           <span>{item.eventId ? 'Event or plan' : 'Person'} · {REASONS[item.reason]}
             {item.openReports > 1 && ` · ${item.openReports} open reports`} · Sent {date.format(new Date(item.createdAt))}</span>

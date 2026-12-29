@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { request } from './api.js';
 import Mobility from './Mobility.jsx';
 
-vi.mock('./api.js', () => ({ request: vi.fn() }));
+vi.mock('./api.js', () => ({ request: vi.fn(), requestPhoto: vi.fn(async () => { throw new Error('no photo'); }) }));
 
 const parties = { id: 'c1', name: 'Parties', approved: true };
 const sports = { id: 'c2', name: 'Sports', approved: true };
@@ -39,7 +39,7 @@ describe('Mobility', () => {
 
     expect(request).toHaveBeenCalledWith('/me', { method: 'PATCH', token: 'jwt',
       data: { arrivalDate: '2027-02-01', departureDate: '2027-07-15', interests: ['c2'],
-        homeCountry: '', languages: [], personalisationEnabled: false } });
+        homeCountry: '', languages: [], personalisationEnabled: false, discoverable: false } });
     expect(onSaved).toHaveBeenCalledOnce();
   });
 

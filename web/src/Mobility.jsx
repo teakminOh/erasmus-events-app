@@ -1,6 +1,8 @@
 import React, { useEffect, useEffectEvent, useState } from 'react';
 import { request } from './api.js';
 import { LANGUAGES, MAX_LANGUAGES, countryName, languageName, sortedCountries } from './erasmus.js';
+import { VISIBLE_TO_OTHERS } from './People.jsx';
+import PhotoField from './PhotoField.jsx';
 import YourData from './YourData.jsx';
 
 /**
@@ -48,7 +50,7 @@ export default function Mobility({ token, profile, onSaved, onCancel, onExpire, 
       onSaved(await request('/me', { method: 'PATCH', token,
         data: { arrivalDate, departureDate, interests: fields.getAll('interests'),
           homeCountry: fields.get('homeCountry') ?? '', languages,
-          personalisationEnabled: fields.has('personalisationEnabled') } }));
+          personalisationEnabled: fields.has('personalisationEnabled'), discoverable: fields.has('discoverable') } }));
     } catch (err) {
       if (err.status === 401) onExpire();
       else if (err.code === 'INVALID_MOBILITY_DATES') setDateError(err.message);
@@ -96,7 +98,14 @@ export default function Mobility({ token, profile, onSaved, onCancel, onExpire, 
           {languageName(code)}
         </label>)}
       </fieldset>
-      <p id="erasmus-hint" className="hint">Only people going to the same plan as you see your home country.</p>
+      <p id="erasmus-hint" className="hint">People going to the same plan as you see your home country.</p>
+      <PhotoField token={token} profile={profile} onExpire={onExpire} />
+      {/* Rule 23: off until the student turns it on, and it works both ways. */}
+      <label className="check">
+        <input type="checkbox" name="discoverable" defaultChecked={profile.discoverable === true}
+          aria-describedby="discoverable-hint" />Show me to students who arrived around the same time
+      </label>
+      <p id="discoverable-hint" className="hint">You see them too. {VISIBLE_TO_OTHERS}</p>
       {languageError && <p id="language-error" role="alert">{languageError}</p>}
       {error && <p role="alert">{error}</p>}
       <div className="actions">

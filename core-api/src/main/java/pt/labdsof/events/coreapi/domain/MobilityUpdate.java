@@ -11,7 +11,7 @@ import jakarta.validation.constraints.NotNull;
 import pt.labdsof.events.coreapi.common.ApiException;
 
 public record MobilityUpdate(LocalDate arrivalDate, LocalDate departureDate, List<@NotNull UUID> interests,
-		String homeCountry, List<@NotNull String> languages, Boolean personalisationEnabled) {
+		String homeCountry, List<@NotNull String> languages, Boolean personalisationEnabled, Boolean discoverable) {
 
 	private static final Set<String> COUNTRIES = Set.of(Locale.getISOCountries());
 	private static final Set<String> LANGUAGES = Set.of(Locale.getISOLanguages());
@@ -28,7 +28,7 @@ public record MobilityUpdate(LocalDate arrivalDate, LocalDate departureDate, Lis
 
 	public MobilityUpdate(LocalDate arrivalDate, LocalDate departureDate, List<UUID> interests, String homeCountry,
 			List<String> languages) {
-		this(arrivalDate, departureDate, interests, homeCountry, languages, null);
+		this(arrivalDate, departureDate, interests, homeCountry, languages, null, null);
 	}
 
 	/**
@@ -50,7 +50,8 @@ public record MobilityUpdate(LocalDate arrivalDate, LocalDate departureDate, Lis
 		boolean personalised = personalisationEnabled == null ? current.personalisationEnabled()
 				: personalisationEnabled;
 		return new StudentProfile(current.id(), current.name(), current.schoolEmail(), current.role(),
-				current.organisationName(), arrival, departure, selected, country(current), spoken(current), personalised);
+				current.organisationName(), arrival, departure, selected, country(current), spoken(current), personalised,
+				discoverable == null ? current.discoverable() : discoverable);
 	}
 
 	private String country(StudentProfile current) {

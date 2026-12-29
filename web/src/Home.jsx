@@ -43,7 +43,8 @@ export default function Home({ token, onExpire, onDeleted }) {
   if (screen === 'moderation') {
     return <ModeratorQueue token={token} onExpire={onExpire} onBack={() => setScreen('feed')} />;
   }
-  return <Feed token={token} user={profile} onExpire={onExpire} onEditStay={student ? () => setEditing(true) : undefined}
+  return <Feed token={token} user={profile} onProfile={setProfile} onExpire={onExpire}
+    onEditStay={student ? () => setEditing(true) : undefined}
     onBecomeOrganiser={student ? () => setScreen('organiser-request') : undefined}
     onReview={profile.role === 'MODERATOR' ? () => setScreen('moderation') : undefined} />;
 }

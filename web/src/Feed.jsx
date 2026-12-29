@@ -9,6 +9,7 @@ import { day, month, places, startLabel, withEnded } from './format.js';
 import { groupByCategory, groupByDay } from './groups.js';
 import Icon from './Icon.jsx';
 import MeetPeople from './MeetPeople.jsx';
+import People from './People.jsx';
 import SurpriseMe from './SurpriseMe.jsx';
 import { fromQuickPlan } from './quickPlans.js';
 import { accentStyle } from './theme.js';
@@ -22,7 +23,7 @@ function removeEventFromUrl() {
   history.replaceState(null, '', location.pathname + (search ? '?' + search : ''));
 }
 
-export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrganiser, onReview }) {
+export default function Feed({ token, user, onProfile, onExpire, onEditStay, onBecomeOrganiser, onReview }) {
   const [items, setItems] = useState([]);
   const [next, setNext] = useState(null);
   const [detail, setDetail] = useState(null);
@@ -237,6 +238,9 @@ export default function Feed({ token, user, onExpire, onEditStay, onBecomeOrgani
       onOpen={plan => run(async api => update(await api('/events/' + plan.id)))}
       onJoined={joined => { update(joined); }} onQuickPlan={quickPlan => openForm('create', quickPlan)}
       onSeeAll={seeAllPlans} changed={changed} />}
+    {/* F26: students who arrived around the same time, best matches first. */}
+    {user?.role === 'STUDENT' && <People token={token} user={user} onProfile={onProfile} onExpire={onExpire}
+      onReport={report} />}
     {/* F19: events ranked by the student's interests, each with a reason. No AI. */}
     {user?.role === 'STUDENT' && <ForYou token={token} onExpire={onExpire} changed={changed} hiddenIds={hiddenIds}
       onOpen={id => run(async api => update(await api('/events/' + id)))} />}
