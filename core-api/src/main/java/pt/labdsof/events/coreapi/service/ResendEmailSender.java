@@ -3,6 +3,7 @@ package pt.labdsof.events.coreapi.service;
 import java.net.URI;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -22,15 +23,21 @@ class ResendEmailSender implements EmailSender {
 	private final String from;
 	private final String website;
 
+	@Autowired
 	ResendEmailSender(@Value("${RESEND_API_KEY:}") String key, @Value("${VERIFICATION_EMAIL_FROM:}") String from,
 			@Value("${STUDENT_WEB_ORIGIN:}") String website) {
+		this(key, from, website, "https://api.resend.com");
+	}
+
+	/** For the test, which has its own server. */
+	ResendEmailSender(String key, String from, String website, String provider) {
 		this.key = key;
 		this.from = from;
 		this.website = website;
 		SimpleClientHttpRequestFactory transport = new SimpleClientHttpRequestFactory();
 		transport.setConnectTimeout(3000);
 		transport.setReadTimeout(5000);
-		client = RestClient.builder().baseUrl("https://api.resend.com").requestFactory(transport).build();
+		client = RestClient.builder().baseUrl(provider).requestFactory(transport).build();
 	}
 
 	@Override

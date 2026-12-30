@@ -5,7 +5,7 @@ import { Logo } from './Icon.jsx';
 import Home from './Home.jsx';
 import Login from './Login.jsx';
 import ResetPassword from './ResetPassword.jsx';
-import { dropDraft, dropToken, keepToken, onOtherTab, readToken } from './session.js';
+import { dropDraft, dropExpired, dropToken, keepToken, onOtherTab, readToken } from './session.js';
 import Signup from './Signup.jsx';
 import useScrollTop from './useScrollTop.js';
 import VerifyEmail from './VerifyEmail.jsx';
@@ -47,9 +47,10 @@ export default function App() {
     setScreen({ name: 'login' });
   }
   function expire() {
-    // A late answer to the previous login must not end the one that replaced it.
-    const kept = readToken();
-    if (!kept || kept === token) logout('Your session expired. Sign in again.');
+    // Another login on this device, such as one that was kept for 30 days, goes on.
+    const other = dropExpired(token);
+    if (other) setToken(other);
+    else logout('Your session expired. Sign in again.');
   }
   function signIn() {
     setNotice('');

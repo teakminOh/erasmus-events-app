@@ -16,6 +16,12 @@ export function dropToken() {
   localStorage.removeItem(KEY);
 }
 
+/** Removes only a login that has ended. The device can still have another one, which this then returns. */
+export function dropExpired(token) {
+  for (const storage of [sessionStorage, localStorage]) if (storage.getItem(KEY) === token) storage.removeItem(KEY);
+  return readToken();
+}
+
 /** Calls back when another tab signs in or out on this device. */
 export function onOtherTab(callback) {
   const listen = event => { if (event.storageArea === localStorage && (event.key === KEY || event.key === null)) callback(); };

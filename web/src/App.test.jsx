@@ -76,12 +76,15 @@ describe('App sessions', () => {
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
   });
 
-  it('does not end a newer login when the old one expires late', async () => {
-    localStorage.setItem('events-token', 'old');
+  it('goes on with the login kept on the device when the one of this tab expires', async () => {
+    sessionStorage.setItem('events-token', 'old');
+    localStorage.setItem('events-token', 'remembered');
     render(<App />);
-    localStorage.setItem('events-token', 'new');
     await userEvent.click(screen.getByText('Home of old'));
-    expect(localStorage.getItem('events-token')).toBe('new');
+    expect(localStorage.getItem('events-token')).toBe('remembered');
+    await userEvent.click(screen.getByText('Home of remembered'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Your session expired. Sign in again.');
+    expect(localStorage).toHaveLength(0);
   });
 
   it('asks for a reset link without telling whether there is an account', async () => {
