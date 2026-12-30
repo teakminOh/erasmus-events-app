@@ -68,6 +68,7 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
   const [linkedEvent] = useState(() => new URLSearchParams(location.search).get('event'));
   const active = useRef(null);
   const query = toApiQuery(filters);
+  const asked = useRef(query); // an answer to older filters must not replace the events of the newest ones
   useScrollTop(form ? 'form' : detail ? 'event ' + detail.id : tab === 'messages' && chat ? 'chat ' + chat : tab,
     KEEP_PLACE);
 
@@ -89,6 +90,7 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
     run(async api => {
       setFailed(!cursor);
       const result = await api('/events' + toApiQuery(filters, cursor));
+      if (asked.current !== query) return;
       setItems(previous => cursor ? [...previous, ...result.items] : result.items);
       setNext(result.nextCursor);
       setFailed(false);
@@ -108,8 +110,9 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
     else setError(err.message);
   });
   useEffect(() => {
+    // Not in `active`: opening an event must not stop a search, nor a search the event.
     const controller = new AbortController();
-    active.current = controller;
+    asked.current = query;
     request('/events' + query, { token, signal: controller.signal })
       .then(result => showFirstPage(controller, result), err => showFirstPage(controller, null, err));
     return () => controller.abort();
@@ -195,6 +198,7 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
     setFriendChanges(previous => previous + 1);
     const limit = 'limit=' + Math.min(100, Math.max(20, items.length));
     request('/events' + (query ? query + '&' : '?') + limit, { token }).then(result => {
+      if (asked.current !== query) return;
       if (filters.friends) { // other events now, not only other names
         setItems(result.items);
         setNext(result.nextCursor);
@@ -233,7 +237,8 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
       setHiddenIds(previous => previous.filter(id => id !== hidden.id));
       setHidden(null);
       // Reload the first page, so the event is back in its place in the feed.
-      const result = await api('/events' + toApiQuery(filters));
+      const result = await api('/events' + query);
+      if (asked.current !== query) return;
       setItems(result.items);
       setNext(result.nextCursor);
     });

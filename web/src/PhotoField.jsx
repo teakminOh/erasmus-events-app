@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { request } from './api.js';
-import Avatar from './Avatar.jsx';
+import Avatar, { forgetPhoto } from './Avatar.jsx';
 import { toProfilePhoto } from './photo.js';
 
 /** Add, change or remove your profile photo (F26). It is saved straight away, apart from the form around it. */
@@ -17,6 +17,7 @@ export default function PhotoField({ token, profile, onExpire }) {
     setStatus('');
     try {
       await action();
+      forgetPhoto(profile.id);
       setVersion(previous => previous + 1);
       setStatus(done);
     } catch (err) {

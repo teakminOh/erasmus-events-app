@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { request } from './api.js';
@@ -77,6 +77,42 @@ describe('Feed filters (F5)', () => {
     await userEvent.click(chip('This weekend'));
     await userEvent.click(chip('Friends going'));
     expect(location.search).toBe('?q=x');
+  });
+
+  it('drops a page of the old filters that arrives after the new ones', async () => {
+    let answerOldPage;
+    request.mockImplementation(path => {
+      if (path === '/categories') return Promise.resolve([]);
+      if (path.includes('cursor=')) return new Promise(resolve => { answerOldPage = resolve; });
+      return Promise.resolve(path.includes('maxPrice') ? { items: [event('e3', 'Free Quiz')], nextCursor: null }
+        : { items: [event('e1', 'Movie Night')], nextCursor: 'e1' });
+    });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Load more events' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Free' }));
+    await screen.findByRole('button', { name: /^Free Quiz/ });
+    await act(async () => answerOldPage({ items: [event('e2', 'Old Concert')], nextCursor: 'e2' }));
+    expect(screen.queryByText('Old Concert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Load more events' })).not.toBeInTheDocument();
+  });
+
+  it('shows the results of a search although an event was opened before they arrived', async () => {
+    let answerSearch;
+    request.mockImplementation(path => {
+      if (path === '/categories') return Promise.resolve([]);
+      if (path === '/friends') return Promise.resolve({ friends: [], requests: [], sent: [] });
+      if (path === '/me/for-you') return Promise.resolve({ items: [{ eventId: 'e1', title: 'Picked Night', reason: 'Coming up soon', startsAt: '2099-12-10T20:00:00Z' }] });
+      if (path === '/events/e1') return Promise.resolve(event('e1', 'Picked Night'));
+      if (path.includes('maxPrice')) return new Promise(resolve => { answerSearch = resolve; });
+      return Promise.resolve({ items: [], nextCursor: null });
+    });
+    render(<Feed token="jwt" user={{ id: 'me', role: 'STUDENT' }} onExpire={vi.fn()} />);
+    const pick = await screen.findByRole('button', { name: 'Picked Night' });
+    await userEvent.click(screen.getByRole('button', { name: 'Free' }));
+    await userEvent.click(pick);
+    await userEvent.click(await screen.findByRole('button', { name: '← All events' }));
+    await act(async () => answerSearch({ items: [event('e3', 'Free Quiz')], nextCursor: null }));
+    expect(screen.getByRole('button', { name: /^Free Quiz/ })).toBeInTheDocument();
   });
 
   it('a search that ends on another tab doesn’t leave that tab', async () => {

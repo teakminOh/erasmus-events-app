@@ -5,32 +5,38 @@ import { requestPhoto } from './api.js';
 let owner = null;
 let photos = new Map();
 
-function photoUrl(id, token, version) {
+/** After the student changed or removed their photo: the next Avatar loads it again. */
+export function forgetPhoto(id) {
+  photos.get(id)?.then(url => URL.revokeObjectURL(url), () => {});
+  photos.delete(id);
+}
+
+function photoUrl(id, token) {
   if (token !== owner) {
     photos.forEach(photo => photo.then(url => URL.revokeObjectURL(url), () => {}));
     photos = new Map();
     owner = token;
   }
-  const key = id + ' ' + version;
-  if (!photos.has(key)) {
+  if (!photos.has(id)) {
     const kept = photos;
     const photo = requestPhoto(id, token).then(blob => URL.createObjectURL(blob));
-    kept.set(key, photo);
-    photo.catch(() => kept.delete(key)); // tried again the next time the person is shown
+    kept.set(id, photo);
+    photo.catch(() => { if (kept.get(id) === photo) kept.delete(id); }); // tried again the next time the person is shown
   }
-  return photos.get(key);
+  return photos.get(id);
 }
 
 /**
  * A round profile photo (F26), or the person's initial when they have none or it can't be loaded. Decorative: the
- * name is always written next to it. `version` changes when the student changes their own photo.
+ * name is always written next to it. A new `version` loads it again, after
+ * `forgetPhoto`.
  */
 export default function Avatar({ token, id, name, hasPhoto = true, version = 0 }) {
   const [url, setUrl] = useState(null);
   useEffect(() => {
     if (!hasPhoto) return undefined;
     let current = true;
-    photoUrl(id, token, version).then(found => { if (current) setUrl(found); }, () => {});
+    photoUrl(id, token).then(found => { if (current) setUrl(found); }, () => {});
     return () => {
       current = false;
       setUrl(null);

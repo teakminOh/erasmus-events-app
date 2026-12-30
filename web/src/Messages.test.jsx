@@ -47,7 +47,7 @@ describe('Messages (F28)', () => {
     expect(await screen.findByRole('button', { name: /Jonas/ })).toHaveTextContent('Your turn');
     expect(screen.getByRole('button', { name: /Zofia/ })).toHaveTextContent('2 new');
     expect(screen.getByRole('button', { name: /Luca/ })).toHaveTextContent('Write the first message.');
-    expect(onUnread).toHaveBeenLastCalledWith(1);
+    await waitFor(() => expect(onUnread).toHaveBeenLastCalledWith(1));
     await userEvent.click(screen.getByRole('button', { name: /Zofia/ }));
     expect(onChat).toHaveBeenCalledWith('p3');
   });
