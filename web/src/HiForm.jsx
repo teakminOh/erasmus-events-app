@@ -69,6 +69,7 @@ export default function HiForm({ person, friend = false, invite = false, token, 
       </label>}
       {nothing && inviting && <p className="notice">You can invite people to your own plans and to events you’re going to.
         Join an event or post a plan first.</p>}
+      {!friend && <p className="hint">If {person.firstName} accepts, you each see which events the other is going to.</p>}
       {error && <p role="alert">{error}</p>}
       <div className="actions">
         {!(friend && !events?.length) && <button disabled={busy || !events}>{friend ? 'Send invite' : 'Send'}</button>}

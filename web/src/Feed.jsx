@@ -5,7 +5,7 @@ import EventForm from './EventForm.jsx';
 import FilterBar from './FilterBar.jsx';
 import ForYou from './ForYou.jsx';
 import { fromSearch, hasFilters, NO_FILTERS, toApiQuery, toSearch } from './filters.js';
-import { day, month, places, startLabel, withEnded } from './format.js';
+import { day, friendsGoing, month, places, startLabel, withEnded } from './format.js';
 import { groupByCategory, groupByDay } from './groups.js';
 import Icon from './Icon.jsx';
 import MeetPeople from './MeetPeople.jsx';
@@ -38,6 +38,7 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
   const [categories, setCategories] = useState([]);
   // Events changed while the feed was hidden, so "Meet people" drops plans the student has just joined.
   const [changed, setChanged] = useState({});
+  const [friendChanges, setFriendChanges] = useState(0); // lists that name friends load again after each one (F9)
   // A new event is not in the list yet, so the feed reloads when the student goes back to it.
   const stale = useRef(false);
   // An event opened from a link, such as the one in the change email: ?event=<id> (#45).
@@ -142,6 +143,15 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
     setItems(previous => previous.map(old => old.id === item.id ? item : old));
     setChanged(previous => ({ ...previous, [item.id]: item }));
   }
+  /** A new or lost friend changes who is named on the cards. Loaded aside, so it never interrupts the student. */
+  function refreshFriends() {
+    setFriendChanges(previous => previous + 1);
+    const limit = 'limit=' + Math.min(100, Math.max(20, items.length));
+    request('/events' + (query ? query + '&' : '?') + limit, { token }).then(result => {
+      const names = new Map(result.items.map(item => [item.id, item.friendsGoing]));
+      setItems(previous => previous.map(item => names.has(item.id) ? { ...item, friendsGoing: names.get(item.id) } : item));
+    }, () => {}); // the names are right again at the next load
+  }
   function toggle() {
     run(async api => {
       try {
@@ -236,14 +246,14 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
     {/* F8, F26: who said hi, people who arrived around the same time, and friends.
         F25: a newcomer first sees plans to join this week and a quick way to ask others to meet. */}
     {user?.role === 'STUDENT' && <Social token={token} user={user} onProfile={onProfile} onExpire={onExpire}
-      onReport={report} onEditStay={onEditStay} changed={changed} hiddenIds={hiddenIds}
+      onReport={report} onEditStay={onEditStay} changed={changed} hiddenIds={hiddenIds} onFriends={refreshFriends}
       onOpen={id => run(async api => update(await api('/events/' + id)))}><MeetPeople token={token} user={user} onExpire={onExpire}
       onOpen={plan => run(async api => update(await api('/events/' + plan.id)))}
       onJoined={joined => { update(joined); }} onQuickPlan={quickPlan => openForm('create', quickPlan)}
-      onSeeAll={seeAllPlans} changed={changed} /></Social>}
+      onSeeAll={seeAllPlans} changed={changed} version={friendChanges} /></Social>}
     {/* F19: events ranked by the student's interests, each with a reason. No AI. */}
     {user?.role === 'STUDENT' && <ForYou token={token} onExpire={onExpire} changed={changed} hiddenIds={hiddenIds}
-      onOpen={id => run(async api => update(await api('/events/' + id)))} />}
+      version={friendChanges} onOpen={id => run(async api => update(await api('/events/' + id)))} />}
     {/* AI1: picks outside the student's usual categories, computed in the background. */}
     {user?.role === 'STUDENT' && <SurpriseMe token={token} onExpire={onExpire}
       onOpen={id => run(async api => update(await api('/events/' + id)))} />}
@@ -274,6 +284,7 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
               {item.subscribed && <span className="pill yes"><Icon name="check" size={14} />You’re going</span>}
               {item.myStatus === 'WAITLISTED' && <span className="pill">On the waitlist</span>}
               <span className="meta"><Icon name="people" size={16} />{places(item)}</span>
+              {friendsGoing(item) && <span className="pill friends"><Icon name="user" size={14} />{friendsGoing(item)}</span>}
             </span>
           </span>
         </button>

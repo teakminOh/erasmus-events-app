@@ -6,17 +6,17 @@ import Icon from './Icon.jsx';
 const FIRST = 4;
 
 /**
- * "For you" (F19, #39): upcoming events ranked by the student's interests (and, with personalisation on, the
- * categories they joined before), then by how many are going. Every event says why it is there (rule 12). A plain
+ * "For you" (F19, #39): upcoming events ranked by the student's interests, then by the friends going (F9), then,
+ * with personalisation on, by the categories they joined before, then by how many are going. Every event says why it is there (rule 12). A plain
  * database query, so it loads with the page. Events the student has just joined or hidden drop out.
  */
-export default function ForYou({ token, onExpire, onOpen, changed = {}, hiddenIds = [] }) {
+export default function ForYou({ token, onExpire, onOpen, changed = {}, hiddenIds = [], version = 0 }) {
   const [items, setItems] = useState(null);
   const [error, setError] = useState('');
   const [all, setAll] = useState(false);
 
   const loaded = useEffectEvent((result, err) => {
-    if (result) setItems(result.items);
+    if (result) { setItems(result.items); setError(''); }
     else if (err.status === 401) onExpire();
     // Only the hosted API (PostgreSQL) has the endpoint; without it there is simply nothing to show.
     else if (err.status === 404) setItems([]);
@@ -27,7 +27,7 @@ export default function ForYou({ token, onExpire, onOpen, changed = {}, hiddenId
     request('/me/for-you', { token }).then(result => { if (current) loaded(result); },
       err => { if (current) loaded(null, err); });
     return () => { current = false; };
-  }, [token]);
+  }, [token, version]);
 
   const left = items?.filter(item => {
     const now = changed[item.eventId];

@@ -1,11 +1,18 @@
 package pt.labdsof.events.coreapi.store;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+
+import pt.labdsof.events.coreapi.domain.Person;
 
 @Repository
 @Profile("postgres")
@@ -42,9 +49,24 @@ class PostgresSubscriptions implements SubscriptionStore {
 	}
 
 	@Override
-	public java.util.List<UUID> participants(UUID eventId) {
+	public List<UUID> participants(UUID eventId) {
 		return jdbc.sql("select user_id from core.subscriptions where event_id = ?").param(eventId).query(UUID.class)
 				.list();
+	}
+
+	@Override
+	public Map<UUID, List<String>> friendsGoing(UUID viewer, Collection<UUID> events) {
+		Map<UUID, List<String>> names = new HashMap<>();
+		if (!events.isEmpty()) {
+			jdbc.sql("with friends as (" + FriendSql.MY_FRIENDS + """
+					) select s.event_id, friends.name from core.subscriptions s join friends on friends.id = s.user_id
+					where s.event_id in (:events) order by friends.name, friends.id
+					""").param("me", viewer).param("events", events).query(rs -> {
+						names.computeIfAbsent(rs.getObject("event_id", UUID.class), id -> new ArrayList<>())
+								.add(Person.firstName(rs.getString("name")));
+					});
+		}
+		return names;
 	}
 
 	@Override

@@ -87,13 +87,13 @@ class EventController {
 
 	/**
 	 * {@code participants} and {@code chatLink} are only filled for the creator and students going (F22); for
-	 * everyone else, and in the feed, they are null.
+	 * everyone else, and in the feed, they are null. {@code friendsGoing} has first names only (F9).
 	 */
 	record EventResponse(UUID id, String title, String description, Instant startsAt, Instant endsAt, Place place,
 			CategoryRef category, BigDecimal price, String ticketLink, String status, UUID organiserId,
 			int goingCount, boolean subscribed, Instant changedAt, String organisationName, String kind,
 			String hostName, Integer capacity, Integer placesLeft, int waitlistCount, Integer waitlistPosition,
-			String myStatus, List<Participant> participants, String chatLink) {
+			String myStatus, List<Participant> participants, String chatLink, List<String> friendsGoing) {
 
 		static EventResponse of(EventView view) {
 			Event e = view.event();
@@ -104,7 +104,7 @@ class EventController {
 					e.capacity() == null ? null : Math.max(0, e.capacity() - view.goingCount()), view.waitlistCount(),
 					view.waitlistPosition(),
 					view.subscribed() ? "GOING" : view.waitlistPosition() != null ? "WAITLISTED" : "NONE",
-					view.participants(), view.visibleChatLink());
+					view.participants(), view.visibleChatLink(), view.friendsGoing());
 		}
 
 	}

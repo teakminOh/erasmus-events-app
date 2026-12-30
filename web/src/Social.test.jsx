@@ -77,6 +77,23 @@ describe('Friends, requests and invites (F8, F27)', () => {
     expect(request).toHaveBeenCalledWith('/friends/p2', { method: 'DELETE', token: 'jwt' });
   });
 
+  it('tells the feed when a friend is won or lost, and only then (F9)', async () => {
+    const onFriends = vi.fn();
+    state = { ...NONE, requests: [emre] };
+    show({ onFriends });
+    expect(await screen.findByText('Friends see which events the other is going to.')).toBeInTheDocument();
+    dispatchEvent(new Event('focus'));
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+    expect(onFriends).not.toHaveBeenCalled();
+    state = { ...NONE, friends: [jonas] };
+    await userEvent.click(screen.getByRole('button', { name: 'Accept Emre' }));
+    await waitFor(() => expect(onFriends).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText('You see which events they’re going to, and they see yours.')).toBeInTheDocument();
+    state = NONE;
+    dispatchEvent(new Event('focus'));
+    await waitFor(() => expect(onFriends).toHaveBeenCalledTimes(2));
+  });
+
   it('fills in the message when a request is reported', async () => {
     state = { ...NONE, requests: [emre] };
     const onReport = vi.fn(async () => ({}));

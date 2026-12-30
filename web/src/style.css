@@ -173,6 +173,7 @@ button.danger:hover:not(:disabled) { background: #7a321f; }
 .going { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .3rem; font-size: .9rem; font-weight: 600; }
 .pill { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .65rem; border-radius: 999px; font-size: .82rem; font-weight: 700; }
 .pill.yes { background: var(--brand-tint); color: var(--brand); }
+.pill.friends { background: var(--sun); color: var(--brand-dark); }
 .pill.official { align-self: flex-start; justify-self: start; border: 1px solid currentColor; color: var(--brand); }
 .organiser-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .text-button.hide { justify-self: end; font-size: .85rem; color: var(--muted); text-decoration: none; }
@@ -319,4 +320,5 @@ a.button:hover { background: var(--brand-dark); }
 .contact .link { margin: 0; justify-self: start; text-align: left; }
 .contact a.button { padding: .5rem 1rem; }
 .waiting { margin: .9rem 0 0; color: var(--muted); font-size: .93rem; }
+.waiting + .contacts { margin-top: .8rem; }
 .contact .speaks { color: var(--muted); font-size: .9rem; }

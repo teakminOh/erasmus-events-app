@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { request } from './api.js';
@@ -159,5 +159,30 @@ describe('Feed', () => {
     // The feed stays in the page, hidden, under the event; only the event is shown.
     expect(within(screen.getByRole('main')).getByText('3 going')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Not going anymore' })).toBeEnabled();
+  });
+
+  it('names the friends going, and updates them when a friendship changes (F9)', async () => {
+    let friends = [{ id: 'p1', firstName: 'Ana', languages: [], hasPhoto: false }];
+    request.mockImplementation(async path => {
+      if (path === '/categories') return [];
+      if (path === '/friends') return { friends, requests: [], sent: [], invites: [] };
+      if (path === '/events/e1') return { ...party, friendsGoing: ['Ana'] };
+      if (path.startsWith('/events?kind=PLAN')) return { items: [], nextCursor: null };
+      if (path.startsWith('/events')) return { items: [{ ...party, friendsGoing: friends.map(f => f.firstName) }], nextCursor: null };
+      return { items: [] };
+    });
+    render(<Feed token="jwt" user={{ id: 'me', role: 'STUDENT' }} onExpire={vi.fn()} />);
+    const card = await screen.findByRole('button', { name: /Welcome Party/ });
+    expect(card).toHaveTextContent('Ana is going');
+    // Opening the event replaces the card with the event's own answer.
+    await userEvent.click(card);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome Party' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '← All events' }));
+    expect(screen.getByRole('button', { name: /Welcome Party/ })).toHaveTextContent('Ana is going');
+
+    friends = [];
+    dispatchEvent(new Event('focus'));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Welcome Party/ })).not.toHaveTextContent('Ana is going'));
+    expect(request).toHaveBeenCalledWith('/events?limit=20', { token: 'jwt' });
   });
 });

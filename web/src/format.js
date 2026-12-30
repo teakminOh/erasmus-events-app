@@ -39,3 +39,12 @@ export function places(event) {
   if (event.capacity == null) return `${event.goingCount} going`;
   return `${event.goingCount}/${event.capacity} going · ${event.placesLeft > 0 ? event.placesLeft + ' left' : 'Full'}`;
 }
+
+/** F9: "Ana is going", "Ana and Ben are going", "Ana, Ben and 2 more friends are going". "For you" says the same. */
+export function friendsGoing({ friendsGoing: names = [] }) {
+  if (names.length === 0) return '';
+  if (names.length === 1) return names[0] + ' is going';
+  const more = names.length - 2;
+  if (more === 0) return names[0] + ' and ' + names[1] + ' are going';
+  return `${names[0]}, ${names[1]} and ${more} more friend${more === 1 ? '' : 's'} are going`;
+}

@@ -8,6 +8,7 @@ import People from './People.jsx';
 import ReportForm from './ReportForm.jsx';
 
 const list = new Intl.ListFormat('en');
+const friendIds = data => data.friends.map(friend => friend.id).sort().join();
 const about = person => [person.homeCountry && countryName(person.homeCountry),
   person.languages.length > 0 && 'speaks ' + list.format(person.languages.map(languageName))].filter(Boolean).join(' · ');
 
@@ -16,8 +17,8 @@ const about = person => [person.homeCountry && countryName(person.homeCountry),
  * the people around you, the plans of this week (`children`) and your friends. It looks for news whenever the
  * student comes back to the page.
  */
-export default function Social({ token, user, onProfile, onExpire, onReport, onEditStay, onOpen, changed = {}, hiddenIds = [],
-  children }) {
+export default function Social({ token, user, onProfile, onExpire, onReport, onEditStay, onOpen, onFriends = () => {},
+  changed = {}, hiddenIds = [], children }) {
   const [data, setData] = useState(null);
   const [asked, setAsked] = useState(0);
   const [open, setOpen] = useState(null); // { kind: 'report' | 'invite' | 'remove', person }
@@ -27,7 +28,12 @@ export default function Social({ token, user, onProfile, onExpire, onReport, onE
   const [busy, setBusy] = useState(false);
 
   const loaded = useEffectEvent((result, err) => {
-    if (result) { setData(result); setLoadError(''); }
+    if (result) {
+      setData(result);
+      setLoadError('');
+      // Also when the other person accepted or removed them meanwhile.
+      if (data && friendIds(data) !== friendIds(result)) onFriends();
+    }
     else if (err.status === 401) onExpire();
     // Only the hosted API (PostgreSQL) has the endpoint; without it there is nothing to show.
     else if (err.status !== 404) setLoadError('Your friends aren’t available right now. Try again later.');
@@ -111,6 +117,7 @@ export default function Social({ token, user, onProfile, onExpire, onReport, onE
           </div>
         </li>)}
       </ul>
+      {data.requests.length > 0 && <p className="waiting">Friends see which events the other is going to.</p>}
       {inInbox && report}
     </section>}
 
@@ -119,6 +126,7 @@ export default function Social({ token, user, onProfile, onExpire, onReport, onE
 
     {data && (data.friends.length > 0 || data.sent.length > 0 || (report && !inInbox)) && <section className="meet" aria-labelledby="friends-title">
       <h2 id="friends-title">Your friends</h2>
+      {data.friends.length > 0 && <p className="waiting">You see which events they’re going to, and they see yours.</p>}
       <ul className="contacts">{data.friends.map(person => <li key={person.id} className="contact">
         <Avatar token={token} id={person.id} name={person.firstName} hasPhoto={person.hasPhoto} />
         <div className="contact-text">
@@ -146,7 +154,7 @@ export default function Social({ token, user, onProfile, onExpire, onReport, onE
       {open?.kind === 'invite' && <HiForm key={open.person.id} friend person={open.person} token={token} onExpire={onExpire}
         onClose={() => setOpen(null)} onSent={() => { setStatus(`${open.person.firstName} will see your invite.`); setOpen(null); }} />}
       {open?.kind === 'remove' && <div className="manage"><p>Remove {open.person.firstName}? You both stop seeing each other’s
-        Instagram and WhatsApp.</p>
+        Instagram, WhatsApp and events.</p>
         <div className="actions">
           <button type="button" className="danger" disabled={busy} onClick={() => act('/friends/' + open.person.id,
             { method: 'DELETE' }, `${open.person.firstName} is no longer in your friends.`)}>Yes, remove</button>

@@ -35,7 +35,10 @@ test('two students become friends and go to an event together', async ({ browser
   await inbox.getByRole('button', { name: 'Accept Zofia' }).click();
   await expect(luca.getByRole('link', { name: 'Write to Zofia on WhatsApp' })).toHaveAttribute('href', 'https://wa.me/447700900605');
 
+  // F9: the feed names her at once, without a reload, and so does the event's page.
+  await expect(luca.locator('.events').getByRole('button', { name: /Portuguese Movie Night/ })).toContainText('Zofia is going');
   await inbox.getByRole('button', { name: 'See Portuguese Movie Night' }).click();
+  await expect(luca.getByRole('main').getByText('Zofia is going')).toBeVisible();
   await luca.getByRole('button', { name: 'I’m going' }).click();
   await expect(luca.getByRole('button', { name: 'Not going anymore' })).toBeVisible();
   await luca.getByRole('button', { name: '← All events' }).click();

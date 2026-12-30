@@ -158,6 +158,13 @@ Proposed in #47, to confirm with Tomas: a user can have one open report per even
 
 There is no chat in the app: the first message is in the request, and the conversation continues on Instagram or WhatsApp. New requests are shown in the app only, not sent by email.
 
+### F9 – Friends going
+
+- **Given** a friend is going to an event, **then** its card and page say so with first names only (*"Jonas is going"*, *"Ana, Ben and 2 more friends are going"*), and "For you" shows it right after the events that match the student's interests.
+- **Given** a request that is not accepted, a removed friend, or a report between the two, **then** neither sees where the other is going. A friend on the waitlist is not shown.
+- **Given** a student says hi, answers a request or opens "Your friends", **then** the page says that friends see which events the other is going to.
+- **Given** a request is accepted or a friend is removed, **then** the names change without reloading the page.
+
 ### F27 – Invite to an event
 
 - **Given** a student says hi or has a friend, **then** they can invite them to an upcoming event that is their own or that they are going to.
@@ -168,9 +175,9 @@ There is no chat in the app: the first message is in the request, and the conver
 
 - **Given** a student with interests, **when** they open "For you", **then** up to 20 upcoming events are shown, each with a reason (e.g. *"Because you like Trips"*), ranked by matching interests, then friends going, then students going, then soonest date. The AI is not called.
 - **Given** an event after the student's departure date, cancelled, reported, or hidden by the student, **then** it is never recommended.
-- **Given** the student turns personalisation off, **then** only their chosen interests and popular events are used.
+- **Given** the student turns personalisation off, **then** only their chosen interests, the friends going and popular events are used.
 
-Built in #39, to confirm with Tomas: "For you" leaves out the student's own events and the ones they are already going to or waiting for. Personalisation is off until the student turns it on under "Edit my stay"; when on, the categories of events they joined rank right after their interests. "Friends going" is not a criterion yet, because showing which events friends go to (F9) is not built.
+Built in #39, to confirm with Tomas: "For you" leaves out the student's own events and the ones they are already going to or waiting for. Personalisation is off until the student turns it on under "Edit my stay"; when on, the categories of events they joined rank after their interests and the friends going. Friends going (#61) counts with personalisation off too, because that setting is about the student's own history. A friend's own plan counts, as the host is always there.
 
 ### AI1 – "Surprise me" tab
 
@@ -195,5 +202,5 @@ The course has **three sprints** (see [team-process.md](team-process.md#methodol
 |---|---|---|---|
 | **0.1 – Walking skeleton** | Sprint 1 | Login, list seeded events from the database through the backend API, CI/CD to Vercel and the container host | Team |
 | **0.2 – Core events and plans** | Sprint 2 | F1, F2, F3, F4, F5, F6, F16, F17, F20–F25, AI1 | Team and a test group of Erasmus students |
-| **1.0 – MVP** | Sprint 3 | F7, F18, F19, a language for each plan and a language filter (moved from F23), F26 (an opt-in list of students who arrived around the same time), F8 (friends), F27 (invites), plus AI2, F9 if time allows | Pilot: one host university, one international student association and its incoming students |
+| **1.0 – MVP** | Sprint 3 | F7, F18, F19, a language for each plan and a language filter (moved from F23), F26 (an opt-in list of students who arrived around the same time), F8 (friends), F27 (invites), F9 (friends going), plus AI2 if time allows | Pilot: one host university, one international student association and its incoming students |
 | Later | After the course | F11, F12 and anything not finished above | – |

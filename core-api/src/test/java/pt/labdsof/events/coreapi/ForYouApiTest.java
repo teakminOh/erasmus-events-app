@@ -47,6 +47,14 @@ class ForYouApiTest {
 		return new Actor(id, auth.login(email, "synthetic-password").token());
 	}
 
+	private Actor friend(Actor of, String name) {
+		Actor friend = student();
+		db.sql("update core.users set name = ? where id = ?").params(name, friend.id()).update();
+		db.sql("insert into core.friendships (requester_id, addressee_id, status) values (?, ?, 'ACCEPTED')")
+				.params(friend.id(), of.id()).update();
+		return friend;
+	}
+
 	/** The CI database has the migrations but not the demo data, so the test makes its own categories. */
 	private UUID category(String name) {
 		UUID id = UUID.randomUUID();
@@ -150,5 +158,46 @@ class ForYouApiTest {
 				"Because you joined a " + name(history) + " event before");
 		assertThat(call(me, HttpMethod.GET, "/me").retrieve().body(Map.class).get("personalisationEnabled"))
 				.isEqualTo(true);
+	}
+
+	@Test
+	void eventsFriendsGoToComeRightAfterMyInterests() {
+		Actor me = student();
+		Actor host = student();
+		Actor ana = friend(me, "Ana Silva");
+		Actor ben = friend(me, "Ben Jones");
+		UUID liked = category("Trips");
+		UUID other = category("Culture");
+		db.sql("insert into core.student_interests (user_id, category_id) values (?, ?)").params(me.id(), liked).update();
+
+		UUID popular = event(host, other, 4, "PUBLISHED");
+		for (int i = 0; i < 3; i++) {
+			going(student(), popular);
+		}
+		UUID oneFriend = event(host, other, 5, "PUBLISHED");
+		going(ana, oneFriend);
+		UUID twoFriends = event(host, other, 9, "PUBLISHED");
+		going(ana, twoFriends);
+		going(ben, twoFriends);
+		// The host of a plan is there without being on the list of who's going.
+		UUID friendsPlan = event(ben, other, 6, "PUBLISHED");
+		db.sql("update core.events set kind = 'PLAN' where id = ?").param(friendsPlan).update();
+		UUID likedOnly = event(host, liked, 5, "PUBLISHED");
+		UUID likedWithFriend = event(host, liked, 10, "PUBLISHED");
+		going(ben, likedWithFriend);
+
+		// Personalisation is off: it is about my own history (rule 15), not about my friends.
+		List<Map<String, Object>> items = forYou(me);
+		assertThat(ids(items)).startsWith(likedWithFriend.toString(), likedOnly.toString(), twoFriends.toString(),
+				oneFriend.toString(), friendsPlan.toString());
+		assertThat(item(items, likedWithFriend)).containsEntry("reason",
+				"Because you like " + name(liked) + ", and Ben is going");
+		assertThat(item(items, twoFriends)).containsEntry("reason", "Ana and Ben are going");
+		assertThat(item(items, friendsPlan)).containsEntry("reason", "Ben is going").containsEntry("going", 0);
+
+		for (String name : List.of("Cleo Roy", "Dora Lund")) {
+			going(friend(me, name), twoFriends);
+		}
+		assertThat(item(forYou(me), twoFriends)).containsEntry("reason", "Ana, Ben and 2 more friends are going");
 	}
 }

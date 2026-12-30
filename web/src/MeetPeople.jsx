@@ -1,6 +1,6 @@
 import React, { useEffect, useEffectEvent, useState } from 'react';
 import { request } from './api.js';
-import { places, startLabel } from './format.js';
+import { friendsGoing, places, startLabel } from './format.js';
 import Icon from './Icon.jsx';
 import { QUICK_PLANS } from './quickPlans.js';
 
@@ -16,7 +16,7 @@ export function openPlans(items, userId) {
  * "New here? Meet people this week" (F25): the first thing a student sees. It shows plans they can join with one
  * tap and quick plans to ask others to meet them.
  */
-export default function MeetPeople({ token, user, onExpire, onOpen, onJoined, onQuickPlan, onSeeAll, changed = {} }) {
+export default function MeetPeople({ token, user, onExpire, onOpen, onJoined, onQuickPlan, onSeeAll, changed = {}, version = 0 }) {
   const [loaded, setPlans] = useState(null);
   // A plan joined or changed elsewhere, such as on its own page, is updated here too.
   const plans = loaded && openPlans(loaded.map(plan => changed[plan.id] ?? plan), user.id);
@@ -31,7 +31,7 @@ export default function MeetPeople({ token, user, onExpire, onOpen, onJoined, on
       result => { if (current) setPlans(openPlans(result.items, user.id)); },
       err => { if (current) failed(err); });
     return () => { current = false; };
-  }, [token, user.id]);
+  }, [token, user.id, version]);
 
   async function join(plan) {
     setBusy(plan.id);
@@ -54,6 +54,7 @@ export default function MeetPeople({ token, user, onExpire, onOpen, onJoined, on
           <button type="button" className="link" onClick={() => onOpen(plan)}><strong>{plan.title}</strong></button>
           <span className="meta"><Icon name="calendar" size={16} />{startLabel(plan.startsAt)}</span>
           <span className="meta"><Icon name="user" size={16} />Plan by {plan.hostName} · {places(plan)}</span>
+          {friendsGoing(plan) && <span className="pill friends"><Icon name="user" size={14} />{friendsGoing(plan)}</span>}
           <button type="button" disabled={busy !== ''} onClick={() => join(plan)}
             aria-label={'I’m in: ' + plan.title}><Icon name="check" />I’m in</button>
         </li>)}</ul>}

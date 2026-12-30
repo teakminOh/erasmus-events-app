@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import pt.labdsof.events.coreapi.common.ApiException;
 import pt.labdsof.events.coreapi.domain.Person;
+import pt.labdsof.events.coreapi.store.FriendSql;
 
 /**
  * Saying hi, friends and event invites (F8, F27, rules 7 and 24). A request carries a short note and, optionally,
@@ -102,7 +103,7 @@ public class FriendService {
 					where i.from_id = o.id and""" + " " + OPEN_INVITE + """
 					order by i.created_at limit 1) invite on f.status = 'PENDING'
 				where me.id in (f.requester_id, f.addressee_id)
-				and""" + " " + PeopleService.REACHABLE + """
+				and""" + " " + FriendSql.REACHABLE + """
 				order by f.created_at desc, o.id
 				""").param("me", me).query(rs -> {
 					String status = rs.getString("status");
@@ -125,7 +126,7 @@ public class FriendService {
 				from core.event_invites i join core.v_active_events e on e.id = i.event_id
 				join core.users me on me.id = i.to_id join core.users o on o.id = i.from_id
 				left join core.student_profiles p on p.user_id = o.id
-				where""" + " " + OPEN_INVITE + " and " + PeopleService.FRIENDS + " and " + PeopleService.REACHABLE + """
+				where""" + " " + OPEN_INVITE + " and " + PeopleService.FRIENDS + " and " + FriendSql.REACHABLE + """
 				order by e.starts_at, o.id
 				""").param("me", me).query((rs, row) -> new Invite(rs.getObject("id", UUID.class),
 						Person.firstName(rs.getString("name")), rs.getBoolean("has_photo"), event(rs))).list();

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { date, places, price, when } from './format.js';
+import { date, friendsGoing, places, price, when } from './format.js';
 import { countryName } from './erasmus.js';
 import Icon from './Icon.jsx';
 import ReportForm from './ReportForm.jsx';
@@ -44,6 +44,7 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
     </dl>
     <div className="join">
       <p className="count" aria-live="polite"><Icon name="people" size={22} />{places(event)}</p>
+      {!closed && friendsGoing(event) && <span className="pill friends"><Icon name="user" size={14} />{friendsGoing(event)}</span>}
       <div className="actions">
         {/* The host of a plan is always there; to call it off they cancel the plan. A host who joined it before
             this rule can still leave, to give the place back. */}

@@ -13,6 +13,7 @@ import pt.labdsof.events.coreapi.config.DemoData;
 import pt.labdsof.events.coreapi.domain.CurrentUser;
 import pt.labdsof.events.coreapi.domain.Person;
 import pt.labdsof.events.coreapi.domain.Role;
+import pt.labdsof.events.coreapi.store.FriendSql;
 
 /** Students who arrived around the same time, and profile photos (F26, rule 23). */
 @Service
@@ -23,16 +24,6 @@ public class PeopleService {
 	/** With fewer people than this within a week, the list also covers the month around the arrival date. */
 	static final int ENOUGH = 6;
 
-	/**
-	 * {@code me} and {@code o} can reach each other: both are students, {@code o} is active and neither has reported
-	 * the other. A student who becomes an organiser leaves the list and their friends, and stops sharing contacts.
-	 */
-	static final String REACHABLE = """
-			me.role = 'STUDENT' and o.role = 'STUDENT' and o.status = 'ACTIVE'
-			and not exists (select from core.reports r where (r.reporter_id = me.id and r.user_id = o.id)
-				or (r.reporter_id = o.id and r.user_id = me.id))
-			""";
-
 	/** {@code me} and {@code o} are friends (rule 7). */
 	static final String FRIENDS = """
 			exists (select from core.friendships f where f.status = 'ACCEPTED'
@@ -42,7 +33,7 @@ public class PeopleService {
 
 	private static final String BOTH = """
 			from core.users me join core.users o on o.id = :other where me.id = :me and
-			""" + REACHABLE;
+			""" + FriendSql.REACHABLE;
 
 	/**
 	 * Rule 23: whether the student {@code me} may see the student {@code o}. Both opted in, both are active students
@@ -57,7 +48,7 @@ public class PeopleService {
 			where me.id = :me
 			and o.departure_date >= (now() at time zone 'Europe/Lisbon')::date
 			and
-			""" + REACHABLE;
+			""" + FriendSql.REACHABLE;
 
 	private final JdbcClient db;
 

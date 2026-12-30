@@ -85,7 +85,7 @@ export default function Mobility({ token, profile, onSaved, onCancel, onExpire, 
         <input type="checkbox" name="personalisationEnabled" defaultChecked={profile.personalisationEnabled === true}
           aria-describedby="personalisation-hint" />Use the events I join to improve “For you”
       </label>
-      <p id="personalisation-hint" className="hint">Off: “For you” uses only your interests and popular events.</p>
+      <p id="personalisation-hint" className="hint">Off: “For you” uses only your interests, where your friends are going and popular events.</p>
       <label>Home country (optional)
         <select name="homeCountry" defaultValue={profile.homeCountry ?? ''} aria-describedby="erasmus-hint">
           <option value="">Prefer not to say</option>

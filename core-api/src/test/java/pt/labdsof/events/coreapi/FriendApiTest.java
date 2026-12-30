@@ -253,6 +253,63 @@ class FriendApiTest {
 		db.sql("update core.users set status = 'SUSPENDED' where id = ?").param(ben.id()).update();
 	}
 
+	/** The names on the event's own page, after checking that the feed says the same. */
+	@SuppressWarnings("unchecked")
+	private List<String> friendsGoing(Actor viewer, UUID event) {
+		Map<String, Object> page = call(viewer, HttpMethod.GET, "/events/" + event, null).getBody();
+		String category = (String) ((Map<String, Object>) page.get("category")).get("id");
+		List<Map<String, Object>> feed = (List<Map<String, Object>>) call(viewer, HttpMethod.GET,
+				"/events?category=" + category, null).getBody().get("items");
+		assertThat(feed).singleElement().extracting("friendsGoing").isEqualTo(page.get("friendsGoing"));
+		return (List<String>) page.get("friendsGoing");
+	}
+
+	@Test
+	void onlyFriendsSeeWhoIsGoingAndOnlyWhileFriends() {
+		Actor ana = student("Ana Silva", true);
+		Actor ben = student("Ben Jones", true);
+		Actor cleo = student("Cleo Roy", true);
+		UUID event = event(student("Host", false), "PUBLISHED");
+		String join = "/events/" + event + "/subscription";
+		assertThat(call(ana, HttpMethod.PUT, join, null).getBody()).containsEntry("friendsGoing", List.of());
+		status(cleo, HttpMethod.PUT, join, null);
+		assertThat(friendsGoing(ben, event)).isEmpty();
+		hi(ana, ben, "Hi", null);
+		assertThat(friendsGoing(ben, event)).isEmpty();
+
+		answer(ben, ana, "accept");
+		assertThat(friendsGoing(ben, event)).containsExactly("Ana");
+		assertThat(friendsGoing(cleo, event)).isEmpty();
+		hi(cleo, ben, "Hi", null);
+		answer(ben, cleo, "accept");
+		assertThat(friendsGoing(ben, event)).containsExactly("Ana", "Cleo");
+		// Joining keeps them in the answer, and the friends now see Ben too.
+		assertThat(call(ben, HttpMethod.PUT, join, null).getBody()).containsEntry("friendsGoing", List.of("Ana", "Cleo"));
+		assertThat(friendsGoing(ana, event)).containsExactly("Ben");
+
+		status(ben, HttpMethod.DELETE, "/friends/" + ana.id(), null);
+		assertThat(friendsGoing(ben, event)).containsExactly("Cleo");
+		assertThat(friendsGoing(ana, event)).isEmpty();
+		status(ben, HttpMethod.POST, "/reports", Map.of("userId", cleo.id(), "reason", "OFFENSIVE"));
+		assertThat(friendsGoing(ben, event)).isEmpty();
+		assertThat(friendsGoing(cleo, event)).isEmpty();
+	}
+
+	@Test
+	void aFriendOnTheWaitlistOrNowAnOrganiserIsNotShownAsGoing() {
+		Actor ana = student("Ana", true);
+		Actor ben = student("Ben", true);
+		hi(ana, ben, "Hi", null);
+		answer(ben, ana, "accept");
+		UUID event = event(student("Host", false), "PUBLISHED");
+		db.sql("insert into core.waitlist (event_id, user_id) values (?, ?)").params(event, ana.id()).update();
+		assertThat(friendsGoing(ben, event)).isEmpty();
+		db.sql("insert into core.subscriptions (event_id, user_id) values (?, ?)").params(event, ana.id()).update();
+		assertThat(friendsGoing(ben, event)).containsExactly("Ana");
+		db.sql("update core.users set role = 'ORGANISER' where id = ?").param(ana.id()).update();
+		assertThat(friendsGoing(ben, event)).isEmpty();
+	}
+
 	@Test
 	void aNewOrganiserStopsSharingContactsWithFriends() {
 		Actor ana = student("Ana", true);

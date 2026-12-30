@@ -80,6 +80,14 @@ public class DemoData implements ApplicationRunner {
 		if (jdbc != null && first(jdbc, 3)) {
 			friends(jdbc);
 		}
+		if (jdbc != null && first(jdbc, 4)) {
+			// F9: the demo student's friend goes to the event he invites them to.
+			jdbc.sql("""
+					insert into core.subscriptions (event_id, user_id)
+					select e.id, u.id from core.events e, core.users u
+					where e.id = '00000000-0000-0000-0000-000000000402' and u.id = ? on conflict do nothing
+					""").param(demoPerson(2)).update();
+		}
 	}
 
 	/** Concurrent test-service starts must either seed the whole fixture or skip it. */
