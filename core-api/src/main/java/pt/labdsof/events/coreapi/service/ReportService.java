@@ -64,7 +64,7 @@ public class ReportService {
 				throw ApiException.invalid("CANNOT_REPORT_OWN", "You can't report your own event");
 			}
 		} else {
-			if (userId.equals(reporter.id())) {
+			if (reporter.id().equals(userId)) {
 				throw ApiException.invalid("CANNOT_REPORT_OWN", "You can't report yourself");
 			}
 			if (!db.sql("select exists(select 1 from core.users where id = ?)").param(userId).query(Boolean.class).single()) {
