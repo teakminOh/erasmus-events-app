@@ -13,12 +13,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -30,10 +30,14 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -47,34 +51,13 @@ import pt.labdsof.events.coreapi.store.UserStore;
 @Configuration
 public class SecurityConfig {
 
-	/**
-	 * {@code /internal} is only for our own functions (ADR-012): it takes the internal-call secret and never a user's
-	 * token. Without a configured secret it refuses every call.
-	 */
-	@Bean
-	@Order(1)
-	SecurityFilterChain internalFilterChain(HttpSecurity http, @Value("${app.internal.secret}") String secret)
-			throws Exception {
-		if (!secret.isEmpty() && secret.getBytes(StandardCharsets.UTF_8).length < 32) {
-			throw new IllegalStateException("INTERNAL_CALL_SECRET must be at least 32 bytes");
-		}
-		byte[] expected = ("Bearer " + secret).getBytes(StandardCharsets.UTF_8);
-		http.securityMatcher("/internal/**")
-			.csrf(csrf -> csrf.disable())
-			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-			.authorizeHttpRequests(auth -> auth.anyRequest().access((user, call) -> {
-				String sent = call.getRequest().getHeader(HttpHeaders.AUTHORIZATION);
-				return new AuthorizationDecision(!secret.isEmpty() && sent != null
-						&& MessageDigest.isEqual(expected, sent.getBytes(StandardCharsets.UTF_8)));
-			}))
-			.exceptionHandling(e -> e
-				.authenticationEntryPoint(jsonError(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Internal calls only")));
-		return http.build();
-	}
+	private static final RequestMatcher INTERNAL = PathPatternRequestMatcher.withDefaults().matcher("/internal/**");
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, UserStore users,
-			@Value("${app.cors.allowed-origins}") List<String> allowedOrigins) throws Exception {
+			@Value("${app.cors.allowed-origins}") List<String> allowedOrigins,
+			@Value("${app.internal.secret}") String internalSecret) throws Exception {
+		DefaultBearerTokenResolver userTokens = new DefaultBearerTokenResolver();
 		http.csrf(csrf -> csrf.disable())
 			.cors(cors -> cors.configurationSource(corsSource(allowedOrigins)))
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -85,8 +68,11 @@ public class SecurityConfig {
 						"/api/v1/auth/resend-verification", "/api/v1/auth/verify-email").permitAll()
 				.requestMatchers("/api/v1/**").hasAnyRole("STUDENT", "ORGANISER", "MODERATOR")
 				.requestMatchers("/actuator/prometheus").hasRole("MODERATOR")
+				.requestMatchers(INTERNAL).access(internalCall(internalSecret))
 				.anyRequest().denyAll())
 			.oauth2ResourceServer(oauth -> oauth
+				// The internal secret is not a JWT, and a user's token means nothing on /internal.
+				.bearerTokenResolver(request -> INTERNAL.matches(request) ? null : userTokens.resolve(request))
 				.jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter()))
 				.authenticationEntryPoint(jsonError(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Log in first")))
 			.addFilterAfter(new AccountStatusFilter(users), BearerTokenAuthenticationFilter.class)
@@ -120,6 +106,22 @@ public class SecurityConfig {
 	@Bean
 	PasswordEncoder passwordEncoder() {
 		return new BCryptPasswordEncoder();
+	}
+
+	/**
+	 * {@code /internal} is only for our own functions (ADR-012): it takes the internal-call secret and never a user's
+	 * token. Without a configured secret it refuses every call.
+	 */
+	private static AuthorizationManager<RequestAuthorizationContext> internalCall(String secret) {
+		if (!secret.isEmpty() && secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+			throw new IllegalStateException("INTERNAL_CALL_SECRET must be at least 32 bytes");
+		}
+		byte[] expected = ("Bearer " + secret).getBytes(StandardCharsets.UTF_8);
+		return (user, call) -> {
+			String sent = call.getRequest().getHeader(HttpHeaders.AUTHORIZATION);
+			return new AuthorizationDecision(!secret.isEmpty() && sent != null
+					&& MessageDigest.isEqual(expected, sent.getBytes(StandardCharsets.UTF_8)));
+		};
 	}
 
 	private static JwtAuthenticationConverter roleConverter() {
