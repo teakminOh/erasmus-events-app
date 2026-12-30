@@ -27,7 +27,8 @@ Prioritised using **MoSCoW**. *Must* features form the MVP (see [MVP definition]
 | AI1 | **"Surprise me" tab**: AI picks a few events *outside* the student's usual categories that still match their profile or history, to break the filter bubble | Inês | **Must** |
 | AI2 | **Event assistant chatbot**: answers questions about events in natural language (*"what's on Friday night?"*, *"is there a ticket for the Douro trip?"*) and shows matching event cards | Inês | **Should** |
 | F8 | **Friends**: say hi with a short message, accept or decline, remove; friends see each other's optional Instagram and WhatsApp | Inês | **Must** |
-| F27 | **Invite to an event**: invite a friend, or someone you say hi to, to your own plan or an event you are going to | Inês | **Should** |
+| F27 | **Invite to an event**: invite someone you say hi to, to your own plan or an event you are going to | Inês | **Should** |
+| F28 | **Chat between friends**: write to a friend in the app, share an event as a card, see whose turn it is to answer | Inês | **Must** |
 | F9 | **Friends-based feed**: see which friends are going to which event | Inês | **Should** |
 | F11 | **Suggest a new category** | Inês, Rui | **Could** |
 | F12 | **Support** contact form | All | **Could** |
@@ -137,7 +138,7 @@ Proposed in #47, to confirm with Tomas: a user can have one open report per even
 
 ### F26 – Around the same time as you
 
-- **Given** a signed-in student, **then** the site has two tabs: "Discover" (plans, "For you", "Surprise me" and all events) and "People" (requests, this list and friends). The browser's back button and a reload keep the tab. Organisers and moderators have only the events page.
+- **Given** a signed-in student, **then** the site has three tabs: "Discover" (plans, "For you", "Surprise me" and all events), "People" (requests, this list and friends) and "Messages" (F28). The browser's back button and a reload keep the tab. Organisers and moderators have only the events page.
 - **Given** a student who has not turned it on, **then** they see nobody, nobody sees them, and the section says exactly what others would see.
 - **Given** two active students of the same university who both turned it on and arrived within 7 days of each other, **then** each sees the other. With fewer than 6 people that week, the list covers 30 days around the arrival date.
 - **Given** people in the list, **then** those with the most interests in common come first, then those with a common language, then the closest arrival. Two or more interests in common show "Great match" with the reason (*"You both like Trips and Food"*). The AI is not called.
@@ -151,14 +152,29 @@ Proposed in #47, to confirm with Tomas: a user can have one open report per even
 - **Given** a person in "Around the same time as you", **when** the student taps "Say hi", **then** a message is filled in from what they have in common, and can be changed before sending. The person leaves the list and is shown as waiting for an answer.
 - **Given** someone said hi, **when** the other student opens the site, **then** the "People" tab shows how many wait for an answer, and "Waiting for you" is its first section, with the message and "Accept", "Decline" and "Report".
 - **Given** a request is declined, **then** the sender is not told, still sees it as waiting, and can't send another one. The student who declined still finds them in "Around the same time as you" and can say hi later.
-- **Given** a request is accepted, **then** both see each other under "Your friends", with links to the Instagram and WhatsApp each of them chose to add. Nobody else sees those.
+- **Given** a request is accepted, **then** both see each other under "Your friends", and can write to each other in the app (F28). The chat has links to the Instagram and WhatsApp each of them chose to add. Nobody else sees those.
 - **Given** a friend is removed, **then** both stop seeing the other's contact links at once, and the removed person can't ask again.
-- **Given** both say hi to each other, **then** they are friends at once.
+- **Given** both say hi to each other, **then** they are friends at once, and both messages are in their chat.
 - **Given** one of the two becomes an organiser, **then** the friendship and their contact links are no longer shown.
 - **Given** one of the two reports the other, **then** they no longer see or reach each other.
 - **Given** a student said hi to 20 people in a day, **then** the next request is refused until later.
 
-There is no chat in the app: the first message is in the request, and the conversation continues on Instagram or WhatsApp. New requests are shown in the app only, not sent by email.
+New requests are shown in the app only, not sent by email.
+
+### F28 – Chat between friends
+
+- **Given** two friends, **then** each can write messages of up to 1000 characters to the other. Someone who is not an accepted friend can neither write nor read.
+- **Given** an accepted request, **then** its message, with its invite, is the first message of the chat.
+- **Given** a friend wrote last, **then** their chat comes first in "Messages" and says "Your turn". The tab shows how many chats have new messages. The sender is never told whether a message was read.
+- **Given** an open chat, **then** a new message appears within about 4 seconds without reloading the page. A message that could not be sent stays on the screen and can be sent again; it is never saved twice.
+- **Given** an empty chat, or one that was quiet for three days, **then** up to three ideas for a message are offered, from simple rules (an interest in common, an event soon). They fill in the message but don't send it. The AI is not called.
+- **Given** a friend, **then** the student can share any upcoming event with them. It is a card that opens the event. Once the event is over, cancelled or reported, the card says so.
+- **Given** a message with a link, **then** the link is shown as plain text and can't be clicked, so it can't pretend to lead somewhere else.
+- **Given** a student removes a friend, **then** the chat disappears for them. The other person can still read and report it, so nobody can send abuse and then erase it, but can't write.
+- **Given** one of the two reports the other, **then** the chat closes for both. Moderators can't read chats: the reporter describes what happened.
+- **Given** more than 30 messages in a minute, **then** the next one is refused until later.
+
+New messages are shown in the app only, not sent by email.
 
 ### F9 – Friends going
 
@@ -169,9 +185,9 @@ There is no chat in the app: the first message is in the request, and the conver
 
 ### F27 – Invite to an event
 
-- **Given** a student says hi or has a friend, **then** they can invite them to an upcoming event that is their own or that they are going to.
-- **Given** an invite, **then** it is shown under "Waiting for you" and opens the event, where the student joins as usual (places and waitlist apply).
-- **Given** the student joins, joins the waitlist, hides the event or taps "Not now", or the event starts, is cancelled or is reported, **then** the invite is no longer shown.
+- **Given** a student says hi, **then** they can invite the person to an upcoming event that is their own or that they are going to. Friends share events in their chat (F28).
+- **Given** an invite, **then** it is shown with the request under "Waiting for you" and opens the event, where the student joins as usual (places and waitlist apply).
+- **Given** the student joins, joins the waitlist or hides the event, or the event starts, is cancelled or is reported, **then** the request no longer shows the invite.
 
 ### F19 – "For you" feed
 
@@ -204,5 +220,5 @@ The course has **three sprints** (see [team-process.md](team-process.md#methodol
 |---|---|---|---|
 | **0.1 – Walking skeleton** | Sprint 1 | Login, list seeded events from the database through the backend API, CI/CD to Vercel and the container host | Team |
 | **0.2 – Core events and plans** | Sprint 2 | F1, F2, F3, F4, F5, F6, F16, F17, F20–F25, AI1 | Team and a test group of Erasmus students |
-| **1.0 – MVP** | Sprint 3 | F7, F18, F19, a language for each plan and a language filter (moved from F23), F26 (an opt-in list of students who arrived around the same time), F8 (friends), F27 (invites), F9 (friends going), plus AI2 if time allows | Pilot: one host university, one international student association and its incoming students |
+| **1.0 – MVP** | Sprint 3 | F7, F18, F19, a language for each plan and a language filter (moved from F23), F26 (an opt-in list of students who arrived around the same time), F8 (friends), F27 (invites), F28 (chat between friends), F9 (friends going), plus AI2 if time allows | Pilot: one host university, one international student association and its incoming students |
 | Later | After the course | F11, F12 and anything not finished above | – |

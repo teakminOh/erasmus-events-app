@@ -87,7 +87,7 @@ describe('Around the same time as you (F26)', () => {
     show();
     await userEvent.click(await screen.findByRole('button', { name: 'Say hi to Sofia' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Send' }));
-    expect(await screen.findByText(/you’re friends now. Your message wasn’t sent/)).toBeInTheDocument();
+    expect(await screen.findByText(/you’re friends now. Your message is in your chat/)).toBeInTheDocument();
   });
 
   it('is not shown when the API doesn’t have it, and signs out when the session ended', async () => {

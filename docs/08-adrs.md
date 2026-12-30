@@ -26,6 +26,7 @@ One section per decision, numbered in order (ADR-001, ADR-002, …). The archite
 | [ADR-018](#adr-018--render-as-the-container-host) | Render as the container host | Accepted |
 | [ADR-019](#adr-019--gemini-as-the-ai-provider) | Gemini as the AI provider | Accepted |
 | [ADR-020](#adr-020--student-plans-share-the-events-table-with-a-separate-waitlist-and-api-gated-participants) | Student plans share the events table, with a separate waitlist and API-gated participants | Accepted |
+| [ADR-021](#adr-021--chat-between-friends-stored-in-postgresql-and-updated-by-polling) | Chat between friends stored in PostgreSQL and updated by polling | Accepted |
 
 ---
 
@@ -684,6 +685,45 @@ After the Sprint 2 review, the product had to focus on students who arrive knowi
 - Verified organisers are no longer the only people who can publish, so reporting plans and users (F7) matters more. It is planned for Sprint 3. Until then, only verified university accounts can post.
 - The chat link only allows WhatsApp and Telegram, so students using other apps can't add theirs.
 - The notifier's row-level security policies and `core.v_email_recipient` had to be updated for the new email type.
+
+---
+
+## ADR-021 – Chat between friends stored in PostgreSQL and updated by polling
+
+**Status:** Accepted. It changes the decision in ADR-020 to have no chat inside the app, for friends only. The group chat of an event stays an external link (F13).
+
+**Context**
+
+- Friends (F8) could only continue on Instagram or WhatsApp. Someone who added neither could not be answered at all.
+- The Core API runs as one container on Render's free plan, which sleeps when nobody uses it. The website is static, on Vercel.
+- The browser talks only to the Core API. It has no access to the database.
+- Messages between students are private and can be abusive, so who can read and write them has to be checked in one place.
+
+**Decision**
+
+- Messages are rows in `core.messages`, written and read only through the Core API, with the same friendship check as the rest of the app (rule 26).
+- The website asks for new messages every 4 seconds while a chat is on the screen, and every 30 seconds for the number on the "Messages" tab. It stops while the page is hidden.
+- The browser makes the message id. Sending again after a lost connection saves the message once.
+- There are no emails about messages and no read receipts.
+
+**Alternatives considered**
+
+- **WebSocket or server-sent events:** messages arrive at once, but every open page holds a connection, a restart or a sleeping container drops them all, and reconnecting needs the same "what did I miss" request as polling.
+- **Supabase Realtime:** the browser would read the database directly, so the friendship and report rules would need a second version as row-level security policies, and the website would need a second login.
+- **An external chat service:** private messages of students would go to another company, with another account and price.
+- **Only WhatsApp and Instagram, as before:** students would have to share a phone number or an account before they know each other.
+
+**Decision rationale**
+
+- Polling uses the API, login, roles and tests that exist already. A delay of a few seconds is fine for arranging to meet.
+- One request reads at most 50 rows through an index, which is small at the size of the pilot.
+
+**Consequences and trade-offs**
+
+- A message can take up to 4 seconds to appear, and the number on the tab up to 30 seconds.
+- Open pages cause steady requests. With many students online, server-sent events would be the next step. The API's data and rules would stay the same.
+- While somebody has the site open, the free container doesn't go to sleep.
+- The messages are not encrypted end to end. Moderators have no access to them, so they decide on what the reporter writes.
 
 ---
 

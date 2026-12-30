@@ -91,6 +91,20 @@ public class PeopleService {
 		return check("select exists(select " + VISIBLE + " and o.id = :other)", me, other);
 	}
 
+	/**
+	 * One change at a time per student, so parallel calls can't pass a limit, and one per pair of students. The other
+	 * student's account can't be deleted meanwhile (rule 18). Call it in a transaction, before checking anything.
+	 */
+	void lock(UUID me, UUID other) {
+		db.sql("select id from core.users where id = ? for no key update").param(me).query(UUID.class).single();
+		db.sql("select id from core.users where id = ? for key share").param(other).query(UUID.class).optional();
+		db.sql("""
+				select requester_id from core.friendships
+				where (requester_id = :me and addressee_id = :other) or (requester_id = :other and addressee_id = :me)
+				for update
+				""").param("me", me).param("other", other).query(UUID.class).optional();
+	}
+
 	boolean areFriends(UUID me, UUID other) {
 		return check("select exists(select " + BOTH + " and " + FRIENDS + ")", me, other);
 	}

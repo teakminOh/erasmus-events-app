@@ -9,7 +9,7 @@ const thisYear = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'nu
 const withYear = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit',
   minute: '2-digit', year: 'numeric' });
 const dayAndTime = (dates, now) => dates.every(d => d.getFullYear() === now.getFullYear()) ? thisYear : withYear;
-const time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
+export const time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
 
 /** When an event happens, without repeating the date when it ends the same day: "Mon 7 Dec, 19:30 – 22:30". */
 export function when(startsAt, endsAt, now = new Date()) {
@@ -28,6 +28,20 @@ export function startLabel(startsAt, now = new Date()) {
   if (days === 0) return 'Today, ' + time.format(start);
   if (days === 1) return 'Tomorrow, ' + time.format(start);
   return dayAndTime([start], now).format(start);
+}
+
+const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'long' });
+const dayAndMonth = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long' });
+const shortDay = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
+
+/** The day of a message: "Today", "Yesterday", "Monday" within a week, or "7 December". */
+export function dayLabel(sentAt, short = false, now = new Date()) {
+  const sent = new Date(sentAt);
+  const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(sent).setHours(0, 0, 0, 0)) / 86_400_000);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return weekday.format(sent);
+  return (short ? shortDay : dayAndMonth).format(sent);
 }
 export const price = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'EUR' });
 

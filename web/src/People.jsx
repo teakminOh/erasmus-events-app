@@ -72,7 +72,7 @@ export default function People({ token, user, onProfile, onExpire, onReport, onS
         setItems(previous => previous.filter(item => item.id !== greeting.person.id));
         const name = greeting.person.firstName;
         setSent(result.friends
-          ? `${name} had already said hi, so you’re friends now. Your message wasn’t sent: write to ${name} from “Your friends”.`
+          ? `${name} had already said hi, so you’re friends now. Your message is in your chat.`
           : `Sent! You’ll be friends as soon as ${name} accepts.`);
         setGreeting(null);
         onSent?.();

@@ -13,14 +13,13 @@ export function opening(person) {
 }
 
 /**
- * Say hi to someone, with an optional invite to one of your plans or an event you're going to (F8, F27). For a
- * friend it is only the invite: friends write to each other on Instagram or WhatsApp.
+ * Say hi to someone, with an optional invite to one of your plans or an event you're going to (F8, F27). Friends write
+ * to each other in their chat instead (F28).
  */
-export default function HiForm({ person, friend = false, invite = false, token, onSent, onClose, onExpire }) {
+export default function HiForm({ person, invite = false, token, onSent, onClose, onExpire }) {
   const [events, setEvents] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const inviting = friend || invite;
 
   const loaded = useEffectEvent((result, err) => {
     if (result) setEvents(result.items);
@@ -41,38 +40,36 @@ export default function HiForm({ person, friend = false, invite = false, token, 
     setBusy(true);
     setError('');
     try {
-      let result;
-      if (friend) result = await request('/friends/' + person.id + '/invites', { method: 'POST', token, data: { eventId } });
-      else result = await request('/friends/requests', { method: 'POST', token,
-        data: { userId: person.id, message: form.get('message').trim() || null, eventId } });
-      onSent(result);
+      onSent(await request('/friends/requests', { method: 'POST', token,
+        data: { userId: person.id, message: form.get('message').trim() || null, eventId } }));
     } catch (err) {
       if (err.status === 401) onExpire();
       else setError(err.message);
     } finally { setBusy(false); }
   }
 
-  const title = inviting ? `Invite ${person.firstName}` : `Say hi to ${person.firstName}`;
+  const title = invite ? `Invite ${person.firstName}` : `Say hi to ${person.firstName}`;
   const nothing = events?.length === 0;
   return <section className="manage" aria-labelledby="hi-title">
     <h2 id="hi-title">{title}</h2>
     <form onSubmit={submit}>
-      {!friend && <label>Your message
-        <textarea name="message" rows={3} maxLength={300} defaultValue={opening(person)} autoFocus={!inviting} />
-      </label>}
+      <label>Your message
+        <textarea name="message" rows={3} maxLength={300} defaultValue={opening(person)} autoFocus={!invite} />
+      </label>
       {!events && <p role="status">Loading your events…</p>}
-      {events?.length > 0 && <label>{inviting ? 'Invite to' : 'Invite to an event (optional)'}
-        <select name="eventId" defaultValue={inviting ? events[0].id : ''} autoFocus={inviting}>
-          {!inviting && <option value="">No invite</option>}
+      {events?.length > 0 && <label>{invite ? 'Invite to' : 'Invite to an event (optional)'}
+        <select name="eventId" defaultValue={invite ? events[0].id : ''} autoFocus={invite}>
+          {!invite && <option value="">No invite</option>}
           {events.map(item => <option key={item.id} value={item.id}>{item.title} · {startLabel(item.startsAt)}</option>)}
         </select>
       </label>}
-      {nothing && inviting && <p className="notice">You can invite people to your own plans and to events you’re going to.
+      {nothing && invite && <p className="notice">You can invite people to your own plans and to events you’re going to.
         Join an event or post a plan first.</p>}
-      {!friend && <p className="hint">If {person.firstName} accepts, you each see which events the other is going to.</p>}
+      <p className="hint">If {person.firstName} accepts, you can write to each other here, and you each see which events the
+        other is going to.</p>
       {error && <p role="alert">{error}</p>}
       <div className="actions">
-        {!(friend && !events?.length) && <button disabled={busy || !events}>{friend ? 'Send invite' : 'Send'}</button>}
+        <button disabled={busy || !events}>Send</button>
         <button type="button" className="text-button" onClick={onClose}>Back</button>
       </div>
     </form>

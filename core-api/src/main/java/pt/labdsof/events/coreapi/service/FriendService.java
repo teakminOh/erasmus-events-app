@@ -2,7 +2,6 @@ package pt.labdsof.events.coreapi.service;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -16,11 +15,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import pt.labdsof.events.coreapi.common.ApiException;
 import pt.labdsof.events.coreapi.domain.Person;
+import pt.labdsof.events.coreapi.service.ChatService.EventRef;
 import pt.labdsof.events.coreapi.store.FriendSql;
 
 /**
- * Saying hi, friends and event invites (F8, F27, rules 7 and 24). A request carries a short note and, optionally,
- * an invite. Friends see the Instagram and WhatsApp each of them chose to add; the conversation happens there.
+ * Saying hi and friends (F8, F27, rules 7 and 24). A request carries a short note and, optionally, an invite. Once it
+ * is accepted they are the first message of their chat (F28), and friends see the Instagram and WhatsApp each added.
  */
 @Service
 @Profile("postgres")
@@ -34,9 +34,9 @@ public class FriendService {
 				or exists (select from core.subscriptions s where s.event_id = e.id and s.user_id = :me))
 			""";
 
-	/** The invite {@code i} is still useful to {@code :me}: not dismissed or hidden, and they are not going or waiting. */
+	/** The invite {@code i} is still useful to {@code :me}: not hidden, and they are not going or waiting. */
 	private static final String OPEN_INVITE = """
-			i.to_id = :me and not i.dismissed and e.starts_at > now()
+			i.to_id = :me and e.starts_at > now()
 			and not exists (select from core.subscriptions s where s.event_id = e.id and s.user_id = :me)
 			and not exists (select from core.waitlist w where w.event_id = e.id and w.user_id = :me)
 			and not exists (select from core.hidden_events h where h.event_id = e.id and h.user_id = :me)
@@ -44,13 +44,13 @@ public class FriendService {
 
 	private final JdbcClient db;
 	private final PeopleService people;
+	private final ChatService chats;
 
-	public FriendService(JdbcClient db, PeopleService people) {
+	public FriendService(JdbcClient db, PeopleService people, ChatService chats) {
 		this.db = db;
 		this.people = people;
+		this.chats = chats;
 	}
-
-	public record EventRef(UUID id, String title, Instant startsAt) { }
 
 	public record Friend(UUID id, String firstName, String homeCountry, List<String> languages, boolean hasPhoto,
 			String instagram, String whatsapp) {
@@ -69,24 +69,20 @@ public class FriendService {
 
 	public record Sent(UUID id, String firstName, boolean hasPhoto) { }
 
-	public record Invite(UUID fromId, String firstName, boolean hasPhoto, EventRef event) { }
-
-	public record Overview(List<Friend> friends, List<Request> requests, List<Sent> sent, List<Invite> invites) {
+	public record Overview(List<Friend> friends, List<Request> requests, List<Sent> sent) {
 		public Overview {
 			friends = List.copyOf(friends);
 			requests = List.copyOf(requests);
 			sent = List.copyOf(sent);
-			invites = List.copyOf(invites);
 		}
 	}
 
-	/** What saying hi did: {@code friends} when the other person had already said hi, so no message was sent. */
+	/** What saying hi did: {@code friends} when the other person had already said hi. */
 	public record Answer(boolean friends) { }
 
 	private record Pair(UUID requesterId, String status) { }
 
 	/** A declined request still looks sent to the person who sent it: being turned down isn't announced. */
-	@Transactional(readOnly = true)
 	public Overview overview(UUID me) {
 		List<Friend> friends = new ArrayList<>();
 		List<Request> requests = new ArrayList<>();
@@ -118,24 +114,10 @@ public class FriendService {
 						sent.add(new Sent(id, name, photo));
 					} else if (!mine && "PENDING".equals(status)) {
 						requests.add(new Request(id, name, rs.getString("home_country"), languages(rs), photo,
-								rs.getString("message"), rs.getObject("event_id") == null ? null : event(rs)));
+								rs.getString("message"), EventRef.of(rs)));
 					}
 				});
-		List<Invite> invites = db.sql("""
-				select o.id, o.name, p.photo is not null as has_photo, e.id as event_id, e.title, e.starts_at
-				from core.event_invites i join core.v_active_events e on e.id = i.event_id
-				join core.users me on me.id = i.to_id join core.users o on o.id = i.from_id
-				left join core.student_profiles p on p.user_id = o.id
-				where""" + " " + OPEN_INVITE + " and " + PeopleService.FRIENDS + " and " + FriendSql.REACHABLE + """
-				order by e.starts_at, o.id
-				""").param("me", me).query((rs, row) -> new Invite(rs.getObject("id", UUID.class),
-						Person.firstName(rs.getString("name")), rs.getBoolean("has_photo"), event(rs))).list();
-		return new Overview(friends, requests, sent, invites);
-	}
-
-	private static EventRef event(ResultSet rs) throws SQLException {
-		return new EventRef(rs.getObject("event_id", UUID.class), rs.getString("title"),
-				rs.getTimestamp("starts_at").toInstant());
+		return new Overview(friends, requests, sent);
 	}
 
 	private static List<String> languages(ResultSet rs) throws SQLException {
@@ -144,22 +126,27 @@ public class FriendService {
 
 	public List<EventRef> invitable(UUID me) {
 		return db.sql("select e.id as event_id, e.title, e.starts_at " + INVITABLE + " order by e.starts_at, e.id limit 50")
-				.param("me", me).query((rs, row) -> event(rs)).list();
+				.param("me", me).query((rs, row) -> EventRef.of(rs)).list();
 	}
 
 	/**
 	 * Rule 7. Only to someone the sender can see in "Around the same time as you", so it can't be used to reach
-	 * someone by id. If the other person has already said hi, this accepts them.
+	 * someone by id. If the other person has already said hi, this accepts them and both messages are in the chat.
 	 */
 	@Transactional
 	public Answer request(UUID me, UUID other, String message, UUID event) {
-		lock(me, other);
+		people.lock(me, other);
 		Optional<Pair> pair = pair(me, other);
 		if (pair.isEmpty() || !"ACCEPTED".equals(pair.get().status())) {
 			if (!people.canSee(me, other)) {
 				throw ApiException.notFound("Person");
 			}
 		}
+		if (event != null && !db.sql("select exists(select " + INVITABLE + " and e.id = :event)").param("me", me)
+				.param("event", event).query(Boolean.class).single()) {
+			throw ApiException.invalid("CANNOT_INVITE", "You can invite people to your own plans and events you're going to.");
+		}
+		String text = message == null || message.isBlank() ? null : message.strip();
 		if (pair.isPresent()) {
 			boolean mine = pair.get().requesterId().equals(me);
 			switch (pair.get().status()) {
@@ -169,8 +156,8 @@ public class FriendService {
 						throw alreadySent();
 					}
 					accept(me, other);
-					if (event != null) {
-						invite(me, other, event);
+					if (text != null || event != null) {
+						chats.save(me, other, UUID.randomUUID(), text, event);
 					}
 					return new Answer(true);
 				}
@@ -190,7 +177,6 @@ public class FriendService {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_REQUESTS",
 					"You have said hi to a lot of people today. Try again tomorrow.");
 		}
-		String text = message == null || message.isBlank() ? null : message.strip();
 		if (db.sql("""
 				insert into core.friendships (requester_id, addressee_id, message) values (?, ?, cast(? as text))
 				on conflict do nothing
@@ -199,18 +185,10 @@ public class FriendService {
 			return request(me, other, message, event);
 		}
 		if (event != null) {
-			saveInvite(me, other, event);
+			db.sql("insert into core.event_invites (from_id, to_id, event_id) values (?, ?, ?) on conflict do nothing")
+					.params(me, other, event).update();
 		}
 		return new Answer(false);
-	}
-
-	/**
-	 * One change at a time per student, so parallel calls can't pass the daily limit. The other student's account can't
-	 * be deleted meanwhile (rule 18). These two locks don't block two students who write to each other.
-	 */
-	private void lock(UUID me, UUID other) {
-		db.sql("select id from core.users where id = ? for no key update").param(me).query(UUID.class).single();
-		db.sql("select id from core.users where id = ? for key share").param(other).query(UUID.class).optional();
 	}
 
 	private static ApiException alreadySent() {
@@ -221,7 +199,6 @@ public class FriendService {
 		return db.sql("""
 				select requester_id, status from core.friendships
 				where (requester_id = :me and addressee_id = :other) or (requester_id = :other and addressee_id = :me)
-				for update
 				""").param("me", me).param("other", other).query(Pair.class).optional();
 	}
 
@@ -230,10 +207,17 @@ public class FriendService {
 				delete from core.friendships
 				where (requester_id = :me and addressee_id = :other) or (requester_id = :other and addressee_id = :me)
 				""").param("me", me).param("other", other).update();
+		db.sql("""
+				delete from core.event_invites
+				where (from_id = :me and to_id = :other) or (from_id = :other and to_id = :me)
+				""").param("me", me).param("other", other).update();
 	}
 
+	@Transactional
 	public void accept(UUID me, UUID requester) {
+		people.lock(me, requester);
 		answer(me, requester, "ACCEPTED");
+		chats.saveHi(requester, me);
 	}
 
 	public void decline(UUID me, UUID requester) {
@@ -248,39 +232,19 @@ public class FriendService {
 		}
 	}
 
-	/** Ends a friendship: both lose the contact links at once, and the other person can't ask again. */
+	/**
+	 * Ends a friendship: both lose the contact links at once, and the other person can't ask again. The chat is gone for
+	 * {@code me} only: the other person can still read it, and report what was said.
+	 */
 	@Transactional
 	public void remove(UUID me, UUID other) {
-		lock(me, other);
+		people.lock(me, other);
 		if (pair(me, other).filter(pair -> "ACCEPTED".equals(pair.status())).isEmpty()) {
 			throw ApiException.notFound("Friend");
 		}
 		deletePair(me, other);
 		db.sql("insert into core.friendships (requester_id, addressee_id, status) values (?, ?, 'REMOVED')")
 				.params(other, me).update();
-	}
-
-	@Transactional
-	public void invite(UUID me, UUID friend, UUID event) {
-		lock(me, friend);
-		if (!people.areFriends(me, friend)) {
-			throw ApiException.notFound("Friend");
-		}
-		saveInvite(me, friend, event);
-	}
-
-	/** Inviting twice changes nothing, so a dismissed invite doesn't come back. */
-	private void saveInvite(UUID me, UUID other, UUID event) {
-		if (!db.sql("select exists(select " + INVITABLE + " and e.id = :event)").param("me", me).param("event", event)
-				.query(Boolean.class).single()) {
-			throw ApiException.invalid("CANNOT_INVITE", "You can invite people to your own plans and events you're going to.");
-		}
-		db.sql("insert into core.event_invites (from_id, to_id, event_id) values (?, ?, ?) on conflict do nothing")
-				.params(me, other, event).update();
-	}
-
-	public void dismiss(UUID me, UUID from, UUID event) {
-		db.sql("update core.event_invites set dismissed = true where to_id = ? and from_id = ? and event_id = ?")
-				.params(me, from, event).update();
+		chats.hide(me, other);
 	}
 }

@@ -346,3 +346,60 @@ a.button:hover { background: var(--brand-dark); }
 .waiting { margin: .9rem 0 0; color: var(--muted); font-size: .93rem; }
 .waiting + .contacts { margin-top: .8rem; }
 .contact .speaks { color: var(--muted); font-size: .9rem; }
+
+/* ---------- messages (F28): the list and the open chat, side by side on a computer ---------- */
+.messages { display: grid; gap: 1.2rem; }
+.messages > section { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); min-width: 0; }
+.messages .avatar { width: 3rem; height: 3rem; font-size: 1.15rem; }
+.chat-list > p { padding: 0 1.2rem; }
+.chat-list .empty { margin: 0; box-shadow: none; }
+.chat-list ul { list-style: none; margin: 0; padding: .4rem; }
+.chat-list li button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .8rem; width: 100%; padding: .7rem .8rem;
+  border-radius: 12px; background: transparent; color: var(--text); font-weight: 400; text-align: left; }
+.chat-list li button:hover:not(:disabled), .chat-list [aria-current] { background: var(--brand-tint) !important; }
+.chat-line { display: grid; }
+.chat-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: .93rem; }
+.unread .chat-preview { color: var(--text); font-weight: 700; }
+.chat-side { display: grid; justify-items: end; gap: .25rem; color: var(--muted); font-size: .82rem; }
+.chat { display: flex; flex-direction: column; }
+.chat > :not(.chat-head):not(.chat-log) { margin: 0 1rem .8rem; }
+.chat > p:first-child { margin-top: 1rem; }
+.chat.none { display: none; }
+.chat-head { display: flex; align-items: center; gap: .7rem; padding: .7rem 1rem; border-bottom: 1px solid var(--line); }
+.chat-head h2 { margin: 0; font-size: 1.2rem; }
+.chat-links { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .2rem .9rem; margin-left: auto; font-size: .9rem; }
+.chat-links a { color: var(--brand); font-weight: 600; }
+.chat .report { overflow: auto; }
+.chat > .hint { margin-top: .8rem !important; }
+.chat-log { flex: 1; min-height: 6rem; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: .35rem; padding: 1rem; }
+.chat-log > :first-child { margin-top: auto; }
+.chat-day { margin: .8rem auto .3rem; font-size: .82rem; font-weight: 700; color: var(--muted); }
+.earlier { align-self: center; }
+.bubble { align-self: flex-start; max-width: min(85%, 32rem); padding: .55rem .9rem; border-radius: 18px 18px 18px 5px;
+  background: var(--page); overflow-wrap: anywhere; }
+.bubble.mine { align-self: flex-end; border-radius: 18px 18px 5px 18px; background: var(--brand-tint); }
+.bubble p { margin: 0; white-space: pre-wrap; }
+.bubble time, .sent-state { display: block; text-align: right; font-size: .75rem; color: var(--muted); }
+.sent-state[role=alert] { color: var(--danger); font-size: .85rem; }
+.shared-event { display: grid; gap: .3rem; margin: .4rem 0 !important; padding: .7rem .9rem; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: .93rem; }
+.shared-event button { justify-self: start; padding: .4rem .9rem; font-size: .88rem; }
+.ideas { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ideas button { padding: .45rem .9rem; font-size: .9rem; text-align: left; border-radius: 16px; }
+.composer { display: grid; gap: .5rem; }
+.composer-row { display: flex; align-items: flex-end; gap: .5rem; }
+.composer textarea { flex: 1; min-width: 0; min-height: 2.9rem; max-height: 9rem; field-sizing: content; resize: none; border-radius: 22px; padding: .65rem 1rem; }
+.icon-button { flex: none; width: 2.9rem; height: 2.9rem; padding: 0; }
+.attached { display: flex; align-items: center; gap: .4rem; margin: 0; font-size: .9rem; font-weight: 650; }
+@media (min-width: 60rem) {
+  .messages { grid-template-columns: 21rem minmax(0, 1fr); align-items: start; }
+  .chat { height: calc(100dvh - 16rem); min-height: 26rem; }
+  .chat.none { display: grid; place-items: center; color: var(--muted); }
+  .chat-back { display: none; }
+  .messages:not(:has(li)) { grid-template-columns: 1fr; }
+}
+/* On a phone an open chat fills the screen between the header and the tabs. */
+@media not all and (min-width: 60rem) {
+  .with-chat .chat-list, .chatting .title-row { display: none; }
+  .chatting { margin: 0 !important; width: 100% !important; max-width: none; }
+  .chatting .chat { height: calc(100dvh - 4.5rem - 4rem - env(safe-area-inset-bottom)); border-radius: 0; box-shadow: none; }
+}

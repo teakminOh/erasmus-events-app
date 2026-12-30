@@ -121,8 +121,8 @@ export default function Mobility({ token, profile, onSaved, onCancel, onExpire, 
             defaultValue={profile.whatsapp ?? ''} aria-describedby="contact-hint" />
         </label>
       </div>
-      <p id="contact-hint" className="hint">Only people you accept as friends see these, so they can write to you. WhatsApp shows
-        them your phone number.</p>
+      <p id="contact-hint" className="hint">Only people you accept as friends see these. You can also write to each other in the app.
+        WhatsApp shows them your phone number.</p>
       {languageError && <p id="language-error" role="alert">{languageError}</p>}
       {error && <p role="alert">{error}</p>}
       <div className="actions">

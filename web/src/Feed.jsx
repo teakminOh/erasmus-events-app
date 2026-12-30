@@ -9,14 +9,16 @@ import { day, friendsGoing, month, places, startLabel, withEnded } from './forma
 import { groupByCategory, groupByDay } from './groups.js';
 import Icon from './Icon.jsx';
 import MeetPeople from './MeetPeople.jsx';
+import Messages from './Messages.jsx';
 import Social from './Social.jsx';
 import SurpriseMe from './SurpriseMe.jsx';
-import Tabs, { pushTab, tabFromUrl } from './Tabs.jsx';
+import Tabs, { chatFromUrl, pushTab, tabFromUrl } from './Tabs.jsx';
 import { fromQuickPlan } from './quickPlans.js';
 import { accentStyle } from './theme.js';
 import useScrollTop from './useScrollTop.js';
 
-const KEEP_PLACE = ['discover', 'people']; // screens that stay where the student left them
+const KEEP_PLACE = ['discover', 'people', 'messages']; // screens that stay where the student left them
+const BACK_TO = { discover: 'All events', people: 'People', messages: 'Messages' };
 
 // Removes ?event=<id> from the address bar and keeps the filters.
 function removeEventFromUrl() {
@@ -44,7 +46,9 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
   const student = user?.role === 'STUDENT';
   const [chosenTab, setTab] = useState(tabFromUrl);
   const tab = student ? chosenTab : 'discover'; // only students have the other screens
-  const [waiting, setWaiting] = useState(0); // requests and invites, for the number on "People"
+  const [chat, setChat] = useState(chatFromUrl); // the id of the friend whose chat is open
+  const [waiting, setWaiting] = useState(0); // requests, for the number on "People"
+  const [unread, setUnread] = useState(0); // chats with new messages, for the number on "Messages"
   const [friendChanges, setFriendChanges] = useState(0); // lists that name friends load again after each one (F9)
   // A new event is not in the list yet, so the feed reloads when the student goes back to it.
   const stale = useRef(false);
@@ -52,7 +56,8 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
   const [linkedEvent] = useState(() => new URLSearchParams(location.search).get('event'));
   const active = useRef(null);
   const query = toApiQuery(filters);
-  useScrollTop(form ? 'form' : detail ? 'event ' + detail.id : tab, KEEP_PLACE);
+  useScrollTop(form ? 'form' : detail ? 'event ' + detail.id : tab === 'messages' && chat ? 'chat ' + chat : tab,
+    KEEP_PLACE);
 
   async function run(action) {
     active.current?.abort();
@@ -135,14 +140,16 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
     setFilters(nextFilters);
   }
 
-  function selectTab(next) {
-    if (next !== tab) pushTab(next);
+  function selectTab(next, friend = null) {
+    if (next !== tab || friend !== chat) pushTab(next, friend);
     setTab(next);
+    setChat(friend);
     back();
   }
   // The browser's back and forward buttons. The address also has the filters of that moment.
   const travelled = useEffectEvent(() => {
     setTab(tabFromUrl());
+    setChat(chatFromUrl());
     setForm(null);
     back();
     const past = fromSearch(location.search);
@@ -262,11 +269,12 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
   else if (detail) {
     page = <EventDetail event={detail} busy={busy} error={error} onToggle={toggle} onHide={() => hide(detail)}
       canManage={user?.id === detail.organiserId} onEdit={() => openForm('edit')} onCancelEvent={cancelEvent}
-      onReport={report} onBack={back} backTo={tab === 'people' ? 'People' : 'All events'} />;
+      onReport={report} onBack={back} backTo={BACK_TO[tab]} />;
   }
   // The feed stays mounted under the form and the event, so going back returns to the same place in it.
   return <>
-    {student && !form && <Tabs current={tab} counts={{ people: waiting }} onSelect={selectTab} />}
+    {student && !form && <Tabs current={tab} counts={{ people: waiting, messages: unread }}
+      onSelect={next => selectTab(next)} />}
     {page}
     <main hidden={page !== null || tab !== 'discover'}><div className="title-row"><h1>Plans and events</h1>
     <div className="actions">
@@ -342,9 +350,21 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
       <div className="title-row"><h1>People</h1>
         {onEditStay && <button type="button" className="text-button" onClick={onEditStay}>Edit my stay</button>}</div>
       {error && <p role="alert">{error}</p>}
-      <Social token={token} user={user} onProfile={onProfile} onExpire={onExpire} onReport={report} onEditStay={onEditStay}
-        changed={changed} hiddenIds={hiddenIds} onFriends={refreshFriends} onWaiting={setWaiting}
+      <Social token={token} user={user} onProfile={onProfile} onExpire={onExpire} onReport={report}
+        hiddenIds={hiddenIds} onFriends={refreshFriends} onWaiting={setWaiting} onMessage={id => selectTab('messages', id)}
         onOpen={id => run(async api => update(await api('/events/' + id)))} />
+    </main>}
+    {/* F28: chat with friends. */}
+    {student && <main hidden={page !== null || tab !== 'messages'} className={chat ? 'chatting' : undefined}>
+      <div className="title-row"><h1>Messages</h1></div>
+      {error && <p role="alert">{error}</p>}
+      <Messages token={token} active={page === null && tab === 'messages'} openId={chat} version={friendChanges}
+        onChat={id => selectTab('messages', id)} onUnread={setUnread} onFindPeople={() => selectTab('people')}
+        onExpire={onExpire} onReport={async data => {
+          const result = await report(data);
+          refreshFriends();
+          return result;
+        }} onOpen={id => run(async api => update(await api('/events/' + id)))} />
     </main>}
   </>;
 }

@@ -18,7 +18,9 @@ const tabs = () => screen.getByRole('navigation', { name: 'Main' });
 describe('Tabs', () => {
   beforeEach(() => {
     request.mockReset().mockImplementation(async path => {
-      if (path === '/friends') return { friends: [], requests: [emre], sent: [], invites: [] };
+      if (path === '/friends') return { friends: [], requests: [emre], sent: [] };
+      if (path === '/chats') return { items: [{ id: 'p2', firstName: 'Jonas', canWrite: true, last: null, unread: 1 }] };
+      if (path === '/chats/p2/messages') return { canWrite: true, items: [], more: false };
       if (path === '/categories') return [];
       if (path === '/events/e1') return party;
       return { items: path.startsWith('/events') && !path.includes('kind=PLAN') ? [party] : [], nextCursor: null };
@@ -51,6 +53,19 @@ describe('Tabs', () => {
     await userEvent.click(within(tabs()).getByRole('button', { name: 'Discover' }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Plans and events');
     expect(location.search).toBe('');
+  });
+
+  it('opens a chat from its address, and a tap on Messages goes back to the list', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    history.replaceState(null, '', '/?tab=messages&chat=p2');
+    show();
+    expect(await screen.findByRole('log', { name: 'Messages with Jonas' })).toBeInTheDocument();
+    const tab = within(tabs()).getByRole('button', { name: /^Messages/ });
+    await waitFor(() => expect(tab).toHaveTextContent('1 with new messages'));
+    await userEvent.click(tab);
+    expect(screen.queryByRole('log')).not.toBeInTheDocument();
+    expect(location.search).toBe('?tab=messages');
+    vi.unstubAllGlobals();
   });
 
   it('keeps the filters while on another tab, and follows the browser’s back button', async () => {

@@ -1,9 +1,5 @@
 package pt.labdsof.events.coreapi;
 
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -11,100 +7,18 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.web.client.RestClient;
-
-import pt.labdsof.events.coreapi.service.AuthService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** F8 and F27 (rules 7 and 24): requests, friends, contact links and invites, against the real schema. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles("postgres")
-@EnabledIfEnvironmentVariable(named = "RUN_POSTGRES_TESTS", matches = "true")
-class FriendApiTest {
-	@Autowired JdbcClient db;
-	@Autowired PasswordEncoder encoder;
-	@Autowired AuthService auth;
+/** F8 and F27 (rules 7 and 24): requests, friends, contact links and invites. */
+class FriendApiTest extends StudentsApiTest {
 	@Autowired PlatformTransactionManager transactions;
-	@LocalServerPort int port;
-
-	private record Actor(UUID id, String token) { }
-
-	@BeforeEach
-	void nobodyListed() {
-		// The list of people stops at 20, so students of other tests could push the expected one out.
-		db.sql("update core.student_profiles set discoverable = false").update();
-	}
-
-	private Actor student(String name, boolean discoverable) {
-		UUID id = UUID.randomUUID();
-		String email = id + "@example.invalid";
-		LocalDate today = LocalDate.now();
-		db.sql("""
-				insert into core.users (id, name, school_email, password_hash, role, status, university_id, arrival_date,
-					departure_date) values (?, ?, ?, ?, 'STUDENT', 'ACTIVE',
-					(select id from core.universities where email_domain = 'isep.ipp.pt'), ?, ?)
-				""").params(id, name, email, encoder.encode("synthetic-password"), today, today.plusDays(60)).update();
-		db.sql("insert into core.student_profiles (user_id, discoverable) values (?, ?)").params(id, discoverable).update();
-		return new Actor(id, auth.login(email, "synthetic-password").token());
-	}
-
-	private UUID event(Actor organiser, String status) {
-		UUID id = UUID.randomUUID();
-		UUID category = UUID.randomUUID();
-		db.sql("insert into core.categories (id, name, approved) values (?, ?, true)").params(category, "C " + category).update();
-		Instant start = Instant.now().plus(3, ChronoUnit.DAYS);
-		db.sql("""
-				insert into core.events (id, organiser_id, category_id, place_name, title, starts_at, ends_at, price, status)
-				values (?, ?, ?, 'Synthetic place', 'Hike', ?, ?, 0, ?)
-				""").params(id, organiser.id(), category, java.sql.Timestamp.from(start),
-						java.sql.Timestamp.from(start.plus(2, ChronoUnit.HOURS)), status).update();
-		return id;
-	}
-
-	@SuppressWarnings("rawtypes")
-	private ResponseEntity<Map> call(Actor actor, HttpMethod method, String path, Object body) {
-		RestClient.RequestBodySpec spec = RestClient.builder().baseUrl("http://localhost:" + port + "/api/v1")
-				.defaultStatusHandler(status -> true, (request, response) -> { }).build()
-				.method(method).uri(path).headers(h -> h.setBearerAuth(actor.token()));
-		return (body == null ? spec : spec.contentType(MediaType.APPLICATION_JSON).body(body)).retrieve().toEntity(Map.class);
-	}
-
-	private int status(Actor actor, HttpMethod method, String path, Object body) {
-		return call(actor, method, path, body).getStatusCode().value();
-	}
-
-	private int hi(Actor from, Actor to, String message, UUID event) {
-		Map<String, Object> body = new HashMap<>();
-		body.put("userId", to.id());
-		body.put("message", message);
-		body.put("eventId", event);
-		return status(from, HttpMethod.POST, "/friends/requests", body);
-	}
-
-	@SuppressWarnings("unchecked")
-	private List<Map<String, Object>> list(Actor actor, String key) {
-		return (List<Map<String, Object>>) call(actor, HttpMethod.GET, "/friends", null).getBody().get(key);
-	}
-
-	private int answer(Actor me, Actor from, String answer) {
-		return status(me, HttpMethod.POST, "/friends/requests/" + from.id() + "/" + answer, null);
-	}
 
 	@SuppressWarnings("unchecked")
 	private boolean listed(Actor viewer, Actor other) {
@@ -218,30 +132,15 @@ class FriendApiTest {
 
 		assertThat(hi(ana, ben, "Join me", plan)).isEqualTo(200);
 		assertThat((Map<?, ?>) list(ben, "requests").get(0).get("event")).extracting("title").isEqualTo("Hike");
-		assertThat(list(ben, "invites")).isEmpty();
+		// Joining or hiding the event answers the invite; the request itself still waits.
+		assertThat(status(ben, HttpMethod.PUT, "/events/" + plan + "/hidden", null)).isEqualTo(200);
+		assertThat(list(ben, "requests").get(0).get("event")).isNull();
+		Actor cleo = student("Cleo", true);
+		assertThat(hi(ana, cleo, "Join me", plan)).isEqualTo(200);
+		assertThat(hi(ana, student("Dora", true), "Join me", event(ana, "CANCELLED"))).isEqualTo(400);
 		answer(ben, ana, "accept");
-		assertThat(list(ben, "invites")).hasSize(1);
 
-		assertThat(status(ben, HttpMethod.PUT, "/events/" + plan + "/subscription", null)).isEqualTo(200);
-		assertThat(list(ben, "invites")).isEmpty();
-
-		UUID hidden = event(ana, "PUBLISHED");
-		status(ana, HttpMethod.POST, "/friends/" + ben.id() + "/invites", Map.of("eventId", hidden));
-		assertThat(list(ben, "invites")).hasSize(1);
-		status(ben, HttpMethod.PUT, "/events/" + hidden + "/hidden", null);
-		assertThat(list(ben, "invites")).isEmpty();
-
-		UUID second = event(ana, "PUBLISHED");
-		assertThat(status(ana, HttpMethod.POST, "/friends/" + ben.id() + "/invites", Map.of("eventId", second))).isEqualTo(204);
-		assertThat(status(ben, HttpMethod.DELETE, "/me/invites/" + ana.id() + "/" + second, null)).isEqualTo(204);
-		status(ana, HttpMethod.POST, "/friends/" + ben.id() + "/invites", Map.of("eventId", second));
-		assertThat(list(ben, "invites")).isEmpty();
-		assertThat(status(student("Stranger", true), HttpMethod.POST, "/friends/" + ben.id() + "/invites",
-				Map.of("eventId", second))).isEqualTo(404);
-		assertThat(status(ana, HttpMethod.POST, "/friends/" + ben.id() + "/invites",
-				Map.of("eventId", event(ana, "CANCELLED")))).isEqualTo(400);
-
-		// Rule 18: deleting the account removes the friendship and the invites.
+		// Rule 18: deleting the account removes the friendships and the invites.
 		assertThat(status(ana, HttpMethod.DELETE, "/me", null)).isEqualTo(204);
 		assertThat(list(ben, "friends")).isEmpty();
 		assertThat(db.sql("select count(*) from core.friendships where ? in (requester_id, addressee_id)").param(ana.id())

@@ -12,18 +12,16 @@ const emre = { id: 'p1', firstName: 'Emre', homeCountry: 'TR', languages: ['tr']
   event: { id: 'e1', title: 'Hike', startsAt: '2099-01-02T10:00:00Z' } };
 const jonas = { id: 'p2', firstName: 'Jonas', homeCountry: null, languages: [], hasPhoto: false, instagram: 'jonas.demo',
   whatsapp: '+447700900602' };
-const invite = { fromId: 'p2', firstName: 'Jonas', hasPhoto: false, event: { id: 'e2', title: 'Futsal', startsAt: '2099-01-03T10:00:00Z' } };
-const NONE = { friends: [], requests: [], sent: [], invites: [] };
+const NONE = { friends: [], requests: [], sent: [] };
 let state;
 const show = (props = {}) => render(<Social token="jwt" user={{ id: 'me' }} onProfile={vi.fn()} onExpire={vi.fn()}
-  onReport={vi.fn()} onEditStay={vi.fn()} onOpen={vi.fn()} {...props} />);
+  onReport={vi.fn()} onOpen={vi.fn()} onMessage={vi.fn()} {...props} />);
 
 describe('Friends, requests and invites (F8, F27)', () => {
   beforeEach(() => {
     state = NONE;
     request.mockReset().mockImplementation(async (path, options) => {
       if (path === '/friends') return state;
-      if (path === '/me/invitable-events') return { items: [] };
       if (options?.method === 'POST' || options?.method === 'DELETE') return null;
       throw new Error('Unexpected request ' + path);
     });
@@ -32,7 +30,8 @@ describe('Friends, requests and invites (F8, F27)', () => {
   it('shows a request with its message and invite, and accepting makes a friend', async () => {
     state = { ...NONE, requests: [emre] };
     const onOpen = vi.fn();
-    show({ onOpen });
+    const onMessage = vi.fn();
+    show({ onOpen, onMessage });
     const inbox = await screen.findByRole('region', { name: 'Waiting for you' });
     expect(inbox).toHaveTextContent('“Coffee?”');
     await userEvent.click(within(inbox).getByRole('button', { name: /Invites you to Hike/ }));
@@ -42,30 +41,17 @@ describe('Friends, requests and invites (F8, F27)', () => {
     expect(request).toHaveBeenCalledWith('/friends/requests/p1/accept', { method: 'POST', token: 'jwt' });
     expect(await screen.findByRole('region', { name: 'Your friends' })).toHaveTextContent('Emre');
     expect(screen.queryByRole('region', { name: 'Waiting for you' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Write to Emre' }));
+    expect(onMessage).toHaveBeenCalledWith('p1');
   });
 
-  it('links to WhatsApp and Instagram, and asks a student without either to add one', async () => {
+  it('opens the chat with a friend, and says who has not answered yet', async () => {
     state = { ...NONE, friends: [jonas], sent: [{ id: 'p3', firstName: 'Zofia', hasPhoto: false }] };
-    const { unmount } = show();
-    expect(await screen.findByRole('link', { name: 'Write to Jonas on WhatsApp' })).toHaveAttribute('href', 'https://wa.me/447700900602');
-    expect(screen.getByRole('link', { name: 'Jonas on Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/jonas.demo/');
+    const onMessage = vi.fn();
+    show({ onMessage });
+    await userEvent.click(await screen.findByRole('button', { name: 'Message Jonas' }));
+    expect(onMessage).toHaveBeenCalledWith('p2');
     expect(screen.getByText('Waiting for an answer: Zofia')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add Instagram or WhatsApp' })).toBeInTheDocument();
-    unmount();
-    show({ user: { id: 'me', instagram: 'me' } });
-    await screen.findByRole('link', { name: 'Jonas on Instagram' });
-    expect(screen.queryByRole('button', { name: 'Add Instagram or WhatsApp' })).not.toBeInTheDocument();
-  });
-
-  it('drops an invite once the student joins, and can dismiss one', async () => {
-    state = { ...NONE, invites: [invite] };
-    const { unmount } = show({ changed: { e2: { subscribed: true } } });
-    await waitFor(() => expect(request).toHaveBeenCalled());
-    expect(screen.queryByText(/invites you to Futsal/)).not.toBeInTheDocument();
-    unmount();
-    show();
-    await userEvent.click(await screen.findByRole('button', { name: 'Dismiss the invite to Futsal' }));
-    expect(request).toHaveBeenCalledWith('/me/invites/p2/e2', { method: 'DELETE', token: 'jwt' });
   });
 
   it('asks before removing a friend', async () => {
@@ -81,7 +67,7 @@ describe('Friends, requests and invites (F8, F27)', () => {
     const onFriends = vi.fn();
     state = { ...NONE, requests: [emre] };
     show({ onFriends });
-    expect(await screen.findByText('Friends see which events the other is going to.')).toBeInTheDocument();
+    expect(await screen.findByText('Friends can write to each other and see which events the other is going to.')).toBeInTheDocument();
     dispatchEvent(new Event('focus'));
     await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
     expect(onFriends).not.toHaveBeenCalled();
@@ -113,10 +99,10 @@ describe('Friends, requests and invites (F8, F27)', () => {
   });
 
   it('drops an invite to an event the student hides', async () => {
-    state = { ...NONE, invites: [invite], friends: [jonas] };
-    show({ hiddenIds: ['e2'] });
-    await screen.findByRole('region', { name: 'Your friends' });
-    expect(screen.queryByText(/invites you to Futsal/)).not.toBeInTheDocument();
+    state = { ...NONE, requests: [emre] };
+    show({ hiddenIds: ['e1'] });
+    await screen.findByRole('region', { name: 'Waiting for you' });
+    expect(screen.queryByText(/Invites you to Hike/)).not.toBeInTheDocument();
   });
 
   it('clears a loading error once the friends load', async () => {
@@ -127,14 +113,6 @@ describe('Friends, requests and invites (F8, F27)', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 
-  it('explains how to invite a friend when there is nothing to invite to', async () => {
-    state = { ...NONE, friends: [jonas] };
-    show();
-    await userEvent.click(await screen.findByRole('button', { name: 'Invite Jonas to an event' }));
-    expect(await screen.findByText(/Join an event or post a plan first/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Send invite' })).not.toBeInTheDocument();
-  });
-
   it('shows no error when the API doesn’t have friends', async () => {
     request.mockRejectedValue(Object.assign(new Error(), { status: 404 }));
     show();
@@ -142,12 +120,12 @@ describe('Friends, requests and invites (F8, F27)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('tells the tab how many requests and invites wait', async () => {
-    state = { ...NONE, requests: [emre], invites: [invite] };
+  it('tells the tab how many requests wait', async () => {
+    state = { ...NONE, requests: [emre, { ...emre, id: 'p4', firstName: 'Ana' }] };
     const onWaiting = vi.fn();
     show({ onWaiting });
     await waitFor(() => expect(onWaiting).toHaveBeenLastCalledWith(2));
-    state = { ...NONE, invites: [invite] };
+    state = { ...NONE, requests: [{ ...emre, id: 'p4', firstName: 'Ana' }] };
     await userEvent.click(screen.getByRole('button', { name: 'Decline Emre' }));
     await waitFor(() => expect(onWaiting).toHaveBeenLastCalledWith(1));
   });

@@ -85,6 +85,7 @@ The trees are PlantUML files in [diagrams/uml](diagrams/uml) (`attack-tree-*.pum
 | **Profile photo** (F26) | `core.student_profiles.photo` | Personal data, **optional** | Cropped and re-encoded in the browser, which drops the location a camera stores. Up to 100 KB, kept in the row so it is deleted in the same transaction as the account. Visible only under rule 23, to friends and to someone the owner said hi to, and to a moderator while there is an open report about the person |
 | **Instagram name and WhatsApp number** (F8) | `core.student_profiles.instagram`, `.whatsapp` | Personal data, **optional** | Returned only to the student and to accepted friends (rule 24). The form says that WhatsApp shows the phone number. Not in the AI views. Deleted with the account |
 | **Requests and invites** (F8, F27) | `core.friendships`, `core.event_invites` | Personal data (social graph, a message of up to 300 characters) | Seen only by the two people. Deleted with the account of either |
+| **Messages between friends** (F28) | `core.messages` | Personal data, **private communication** (free text may contain anything) | Read and written only by two accepted friends; the API checks it on every call (rule 26). Moderators and the AI have no access. Never logged. Not encrypted end to end: whoever runs the database could read them. Links are shown as plain text. Someone who is removed keeps read access, so abuse can be reported. Deleted with the account of either |
 | **Who's going** (first names, F22) | `core.subscriptions` + `core.users` | Personal data | Returned by the API only to the plan's creator and the students going; never in the feed. Only the first name, never the email |
 | **Group chat link** (F22) | `core.events.chat_link` | Confidential to the people going | Only `https://chat.whatsapp.com/…` and `https://t.me/…` invites are accepted (`INVALID_CHAT_LINK`), so a plan can't link to a phishing page. Returned only to the creator and the students going |
 | **Waitlist** (F21) | `core.waitlist` | Personal data (behaviour) | Visible to the student as their own position; others see only the count. Promotion emails go through the outbox, which holds ids only |
@@ -126,6 +127,7 @@ Apart from the optional home country (F23), profile photo (F26), Instagram name 
 | See who's going and the group chat link (F22) | Only for plans they created or are going to | Same | – | – |
 | See people who arrived around the same time, and their photos (F26) | Only if both turned it on, same university | – | Photo of a person with an open report | – |
 | Say hi to someone, see a friend's Instagram and WhatsApp, invite (F8, F27) | Say hi: only to people they see (F26). Contact links: only accepted friends | – | – | – |
+| Read and write messages (F28) | Only with accepted friends. Read only, if the friend removed them | – | – | – |
 | Report an event or user | ✅ | ✅ | ✅ | – |
 | See report and verification queues, decide | – | – | ✅ | – |
 | See an ID card image | – | – | Only the **reviewing** moderator, through a short-lived signed URL | – |
@@ -169,9 +171,10 @@ The periods are set by NFR8 in [07-technical-design.md](07-technical-design.md#n
 
 | Data | Kept for | Then |
 |---|---|---|
-| **Account** (name, school email, mobility dates, interests, home country, languages) | Until **30 days after the departure date** (reminder at least 7 days before; students only, an organiser deletes their account themselves) | Nightly `expire-accounts` anonymises it: name, email and dates replaced; subscriptions, friendships, recommendations and conversations deleted; events they organised cancelled (rules 18, 19) |
+| **Account** (name, school email, mobility dates, interests, home country, languages) | Until **30 days after the departure date** (reminder at least 7 days before; students only, an organiser deletes their account themselves) | Nightly `expire-accounts` anonymises it: name, email and dates replaced; subscriptions, friendships, messages, recommendations and conversations deleted; events they organised cancelled (rules 18, 19) |
 | **Account deleted by the user** | Removed right away | `DELETE /me` (rule 18); `ai-cleanup` once the assistant exists |
 | **ID card image** | Until the moderator decides | Deleted by the Core API (rule 3) |
+| **Messages between friends** | Until the account of either of the two is deleted, or both ended the friendship | Deleted by the Core API (rules 18 and 26) |
 | **Assistant conversations** | **6 months**, or until the student clears the history | Deleted by `ai-cleanup` (rule 17) |
 | **Recommendations, embeddings** | Until recomputed (every 3 hours) or the event ends | Overwritten or deleted; deleted with the account |
 | **Outbox rows** | Until sent; sent rows **30 days** | Deleted by a cleanup job |

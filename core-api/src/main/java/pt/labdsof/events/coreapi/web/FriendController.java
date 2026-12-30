@@ -19,12 +19,12 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import pt.labdsof.events.coreapi.domain.CurrentUser;
+import pt.labdsof.events.coreapi.service.ChatService.EventRef;
 import pt.labdsof.events.coreapi.service.FriendService;
 import pt.labdsof.events.coreapi.service.FriendService.Answer;
-import pt.labdsof.events.coreapi.service.FriendService.EventRef;
 import pt.labdsof.events.coreapi.service.FriendService.Overview;
 
-/** Saying hi, friends and event invites (F8, F27). A path {@code id} is always the other person's user id. */
+/** Saying hi, with an optional event invite, and friends (F8, F27). A path {@code id} is always the other person's user id. */
 @RestController
 @Profile("postgres")
 @RequestMapping("/api/v1")
@@ -37,8 +37,6 @@ class FriendController {
 	}
 
 	record Hi(@NotNull UUID userId, @Size(max = 300) String message, UUID eventId) { }
-
-	record InviteTo(@NotNull UUID eventId) { }
 
 	record Events(List<EventRef> items) {
 		Events {
@@ -77,17 +75,5 @@ class FriendController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void remove(CurrentUser user, @PathVariable UUID id) {
 		friends.remove(user.id(), id);
-	}
-
-	@PostMapping("/friends/{id}/invites")
-	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void invite(CurrentUser user, @PathVariable UUID id, @RequestBody @Valid InviteTo body) {
-		friends.invite(user.id(), id, body.eventId());
-	}
-
-	@DeleteMapping("/me/invites/{id}/{eventId}")
-	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void dismiss(CurrentUser user, @PathVariable UUID id, @PathVariable UUID eventId) {
-		friends.dismiss(user.id(), id, eventId);
 	}
 }

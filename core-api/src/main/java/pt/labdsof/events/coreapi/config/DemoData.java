@@ -88,6 +88,9 @@ public class DemoData implements ApplicationRunner {
 					where e.id = '00000000-0000-0000-0000-000000000402' and u.id = ? on conflict do nothing
 					""").param(demoPerson(2)).update();
 		}
+		if (jdbc != null && first(jdbc, 5)) {
+			chats(jdbc);
+		}
 	}
 
 	/** Concurrent test-service starts must either seed the whole fixture or skip it. */
@@ -168,10 +171,35 @@ public class DemoData implements ApplicationRunner {
 		jdbc.sql(ask).params(demoPerson(2), STUDENT_ID, "ACCEPTED", "Hi! Up for a hike?").update();
 		jdbc.sql(ask).params(demoPerson(8), STUDENT_ID, "PENDING",
 				"Hi! I just moved here and don't know many people yet. Coffee this week?").update();
+	}
+
+	/** The demo student has a chat with Jonas, and Daan waits for an answer (F28). */
+	private void chats(JdbcClient jdbc) {
+		UUID jonas = demoPerson(2);
+		UUID daan = demoPerson(6);
 		jdbc.sql("""
-				insert into core.event_invites (from_id, to_id, event_id)
-				select ?, ?, id from core.events where id = '00000000-0000-0000-0000-000000000402' on conflict do nothing
-				""").params(demoPerson(2), STUDENT_ID).update();
+				insert into core.friendships (requester_id, addressee_id, status) values (?, ?, 'ACCEPTED') on conflict do nothing
+				""").params(daan, STUDENT_ID).update();
+		// A database from before this version already has the hi, copied by the migration.
+		jdbc.sql("delete from core.messages where sender_id = ? and recipient_id = ?").params(jonas, STUDENT_ID).update();
+		message(jdbc, 30, jonas, STUDENT_ID, "Hi! Up for a hike?", null);
+		message(jdbc, 29, STUDENT_ID, jonas, "Hi Jonas! Yes, I love hiking. Where do you usually go?", null);
+		message(jdbc, 28, jonas, STUDENT_ID, "Gerês is amazing, but it needs a full day. Do you play futsal too? We need one more.",
+				"00000000-0000-0000-0000-000000000402");
+		message(jdbc, 5, STUDENT_ID, jonas, "I'm not very good, but why not :)", null);
+		message(jdbc, 2, daan, STUDENT_ID, "Hey! I found a great coffee place near Casa da Música. Want to come along?", null);
+	}
+
+	/** Only between friends: on a shared database someone may have ended the friendship. */
+	private static void message(JdbcClient jdbc, int hoursAgo, UUID from, UUID to, String text, String event) {
+		jdbc.sql("""
+				insert into core.messages (id, sender_id, recipient_id, body, event_id, sent_at, read_at)
+				select gen_random_uuid(), :from, :to, :text, (select id from core.events where id = cast(:event as uuid)),
+					now() - make_interval(hours => :hours), case when :hours > 2 then now() end
+				from core.friendships where status = 'ACCEPTED'
+					and ((requester_id = :from and addressee_id = :to) or (requester_id = :to and addressee_id = :from))
+				""").param("hours", hoursAgo).param("from", from).param("to", to).param("text", text).param("event", event)
+				.update();
 	}
 
 	private static UUID demoPerson(int number) {
