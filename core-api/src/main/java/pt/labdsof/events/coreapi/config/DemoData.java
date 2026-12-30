@@ -91,6 +91,9 @@ public class DemoData implements ApplicationRunner {
 		if (jdbc != null && first(jdbc, 5)) {
 			chats(jdbc);
 		}
+		if (jdbc != null && first(jdbc, 6)) {
+			prompts(jdbc);
+		}
 	}
 
 	/** Concurrent test-service starts must either seed the whole fixture or skip it. */
@@ -171,6 +174,24 @@ public class DemoData implements ApplicationRunner {
 		jdbc.sql(ask).params(demoPerson(2), STUDENT_ID, "ACCEPTED", "Hi! Up for a hike?").update();
 		jdbc.sql(ask).params(demoPerson(8), STUDENT_ID, "PENDING",
 				"Hi! I just moved here and don't know many people yet. Coffee this week?").update();
+	}
+
+	/** Something to reply to on the people cards (F29). Some have two answers, some none. */
+	private static void prompts(JdbcClient jdbc) {
+		answer(jdbc, STUDENT_ID, 1, "GOAL", "make friends from ten countries");
+		answer(jdbc, demoPerson(1), 1, "WEEKEND", "watch the sunset from Jardim do Morro");
+		answer(jdbc, demoPerson(1), 2, "FOOD", "tortilla, and yes, with onion");
+		answer(jdbc, demoPerson(2), 1, "ASK_ME", "the worst hostel I ever slept in");
+		answer(jdbc, demoPerson(3), 1, "ASK_ME", "pastéis de nata. I have tried 14 places");
+		answer(jdbc, demoPerson(4), 1, "TEACH_ME", "to surf without falling");
+		answer(jdbc, demoPerson(7), 1, "COMPANY", "a weekend in the Douro valley");
+		answer(jdbc, demoPerson(9), 1, "GOAL", "order everything in Portuguese");
+	}
+
+	private static void answer(JdbcClient jdbc, UUID user, int position, String prompt, String answer) {
+		jdbc.sql("""
+				insert into core.student_prompts (user_id, prompt, answer, position) values (?, ?, ?, ?) on conflict do nothing
+				""").params(user, prompt, answer, position).update();
 	}
 
 	/** The demo student has a chat with Jonas, and Daan waits for an answer (F28). */

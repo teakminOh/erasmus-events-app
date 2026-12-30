@@ -8,7 +8,7 @@ import People from './People.jsx';
 vi.mock('./api.js', () => ({ request: vi.fn(), requestPhoto: vi.fn() }));
 
 const sofia = { id: 'p1', firstName: 'Sofia', homeCountry: 'ES', languages: ['es', 'en'], hasPhoto: true,
-  arrival: 'SAME_DAY', sharedInterests: ['Trips', 'Food'], greatMatch: true };
+  arrival: 'SAME_DAY', sharedInterests: ['Trips', 'Food'], greatMatch: true, prompts: [{ prompt: 'TEACH_ME', answer: 'to surf' }] };
 const marek = { id: 'p2', firstName: 'Marek', homeCountry: null, languages: [], hasPhoto: false,
   arrival: 'SAME_WEEK', sharedInterests: [], greatMatch: false };
 const show = (props = {}) => render(<People token="jwt" user={{ id: 'me', discoverable: true }} onProfile={vi.fn()}
@@ -63,22 +63,41 @@ describe('Around the same time as you (F26)', () => {
     expect(screen.getByText(/Thanks for telling us/)).toBeInTheDocument();
   });
 
-  it('says hi with a message ready to send, and an invite when asked', async () => {
+  it('says hi with ideas instead of a ready message, and an invite when asked', async () => {
     request.mockImplementation(async path => (path === '/me/people' ? { items: [sofia, marek] }
       : path === '/me/invitable-events' ? { items: [{ id: 'e1', title: 'Hike', startsAt: '2099-01-02T10:00:00Z' }] } : { friends: false }));
     const onSent = vi.fn();
     show({ onSent });
     await userEvent.click(await screen.findByRole('button', { name: 'Say hi to Sofia' }));
-    expect(screen.getByLabelText('Your message')).toHaveValue('Hi Sofia! I like trips and food too. Want to meet up?');
+    expect(screen.getByLabelText('Your message')).toHaveValue('');
     expect(await screen.findByLabelText('Invite to an event (optional)')).toHaveValue('');
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Write a message or add an invite.');
+    expect(request).not.toHaveBeenCalledWith('/friends/requests', expect.anything());
+    const ideas = within(screen.getByRole('group', { name: 'Ideas for a message' })).getAllByRole('button');
+    expect(ideas).toHaveLength(3);
+    await userEvent.click(ideas[1]);
+    expect(screen.getByLabelText('Your message')).toHaveValue('Hi Sofia! I’m into trips too. Any plans for this month?');
     await userEvent.click(screen.getByRole('button', { name: 'Invite Sofia to an event' }));
     expect(await screen.findByLabelText('Invite to')).toHaveValue('e1');
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(request).toHaveBeenCalledWith('/friends/requests', { method: 'POST', token: 'jwt',
-      data: { userId: 'p1', message: 'Hi Sofia! I like trips and food too. Want to meet up?', eventId: 'e1' } });
+      data: { userId: 'p1', message: null, eventId: 'e1', prompt: null } });
     expect(await screen.findByText(/Sent! You’ll be friends as soon as Sofia accepts/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Say hi to Sofia' })).not.toBeInTheDocument();
     expect(onSent).toHaveBeenCalled();
+  });
+
+  it('replies to an answer on the profile', async () => {
+    request.mockImplementation(async path => (path === '/me/people' ? { items: [sofia] }
+      : path === '/me/invitable-events' ? { items: [] } : { friends: false }));
+    const { container } = show();
+    await userEvent.click(await screen.findByRole('button', { name: 'Reply to Sofia: Teach me… to surf' }));
+    expect(container.querySelector('.quote')).toHaveTextContent('Teach me… to surf');
+    await userEvent.click(screen.getByRole('button', { name: 'I could help with that! When are you free?' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Send' }));
+    expect(request).toHaveBeenCalledWith('/friends/requests', { method: 'POST', token: 'jwt',
+      data: { userId: 'p1', message: 'I could help with that! When are you free?', eventId: null, prompt: 'TEACH_ME' } });
   });
 
   it('says so when the other person had already said hi', async () => {
@@ -86,6 +105,7 @@ describe('Around the same time as you (F26)', () => {
       : path === '/me/invitable-events' ? { items: [] } : { friends: true }));
     show();
     await userEvent.click(await screen.findByRole('button', { name: 'Say hi to Sofia' }));
+    await userEvent.type(screen.getByLabelText('Your message'), 'Hi!');
     await userEvent.click(await screen.findByRole('button', { name: 'Send' }));
     expect(await screen.findByText(/you’re friends now. Your message is in your chat/)).toBeInTheDocument();
   });

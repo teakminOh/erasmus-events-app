@@ -12,7 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 import pt.labdsof.events.coreapi.common.ApiException;
 import pt.labdsof.events.coreapi.config.DemoData;
 import pt.labdsof.events.coreapi.domain.CurrentUser;
+import pt.labdsof.events.coreapi.domain.Prompt;
 import pt.labdsof.events.coreapi.domain.Role;
+import pt.labdsof.events.coreapi.store.PromptSql;
 
 /**
  * Reports and moderation (F7, rule 8). Any signed-in user reports an event (official or a plan) or a user; a
@@ -39,9 +41,14 @@ public class ReportService {
 	/**
 	 * A row of the moderator queue. The reporter's identity is left out: moderators decide on the content
 	 * (09-security-privacy.md, Reports). {@code openReports} counts every open report on the same target.
+	 * {@code prompts} are what the reported person says about themselves (rule 27).
 	 */
 	public record Report(UUID id, UUID eventId, String eventTitle, String eventStatus, UUID userId, String userName,
-			String reason, String details, OffsetDateTime createdAt, int openReports) { }
+			String reason, String details, OffsetDateTime createdAt, int openReports, List<Prompt> prompts) {
+		public Report {
+			prompts = List.copyOf(prompts);
+		}
+	}
 
 	private record Target(UUID eventId, UUID userId) { }
 
@@ -81,12 +88,16 @@ public class ReportService {
 				select r.id, r.event_id, e.title as event_title, e.status as event_status, r.user_id,
 					u.name as user_name, r.reason, r.details, r.created_at,
 					(select count(*) from core.reports o where o.status = 'OPEN'
-						and (o.event_id = r.event_id or o.user_id = r.user_id)) as open_reports
-				from core.reports r
+						and (o.event_id = r.event_id or o.user_id = r.user_id)) as open_reports,
+				""" + PromptSql.of("r.user_id") + """
+				 from core.reports r
 				left join core.events e on e.id = r.event_id
 				left join core.users u on u.id = r.user_id
 				where r.status = 'OPEN' order by r.created_at, r.id
-				""").query(Report.class).list();
+				""").query((rs, row) -> new Report(rs.getObject("id", UUID.class), rs.getObject("event_id", UUID.class),
+						rs.getString("event_title"), rs.getString("event_status"), rs.getObject("user_id", UUID.class),
+						rs.getString("user_name"), rs.getString("reason"), rs.getString("details"),
+						rs.getObject("created_at", OffsetDateTime.class), rs.getInt("open_reports"), PromptSql.read(rs))).list();
 	}
 
 	/**

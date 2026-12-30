@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import pt.labdsof.events.coreapi.domain.CurrentUser;
+import pt.labdsof.events.coreapi.domain.Prompt;
 import pt.labdsof.events.coreapi.service.ChatService.EventRef;
 import pt.labdsof.events.coreapi.service.FriendService;
 import pt.labdsof.events.coreapi.service.FriendService.Answer;
@@ -36,7 +37,7 @@ class FriendController {
 		this.friends = friends;
 	}
 
-	record Hi(@NotNull UUID userId, @Size(max = 300) String message, UUID eventId) { }
+	record Hi(@NotNull UUID userId, @Size(max = 300) String message, UUID eventId, Prompt.Kind prompt) { }
 
 	record Events(List<EventRef> items) {
 		Events {
@@ -56,7 +57,7 @@ class FriendController {
 
 	@PostMapping("/friends/requests")
 	Answer request(CurrentUser user, @RequestBody @Valid Hi body) {
-		return friends.request(user.id(), body.userId(), body.message(), body.eventId());
+		return friends.request(user.id(), body.userId(), body.message(), body.eventId(), body.prompt());
 	}
 
 	@PostMapping("/friends/requests/{id}/accept")

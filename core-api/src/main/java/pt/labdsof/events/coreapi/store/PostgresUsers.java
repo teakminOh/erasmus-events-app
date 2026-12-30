@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import pt.labdsof.events.coreapi.common.ApiException;
 import pt.labdsof.events.coreapi.domain.MobilityUpdate;
+import pt.labdsof.events.coreapi.domain.Prompt;
 import pt.labdsof.events.coreapi.domain.StudentProfile;
 import pt.labdsof.events.coreapi.domain.User;
 import org.springframework.context.annotation.Profile;
@@ -55,8 +56,10 @@ class PostgresUsers implements UserStore {
 				.optional().orElse(new Erasmus(null, List.of(), false, null, null));
 		boolean personalised = jdbc.sql("select personalisation_enabled from core.users where id = ?")
 				.param(user.id()).query(Boolean.class).single();
+		List<Prompt> prompts = jdbc.sql("select " + PromptSql.of("u.id") + " from core.users u where u.id = ?")
+				.param(user.id()).query((rs, row) -> PromptSql.read(rs)).single();
 		return StudentProfile.of(user, interests, erasmus.homeCountry(), erasmus.languages(), personalised,
-				erasmus.discoverable(), erasmus.instagram(), erasmus.whatsapp());
+				erasmus.discoverable(), erasmus.instagram(), erasmus.whatsapp(), prompts);
 	}
 
 	private record Erasmus(String homeCountry, List<String> languages, boolean discoverable, String instagram,
@@ -95,6 +98,13 @@ class PostgresUsers implements UserStore {
 					""").params(id, next.homeCountry(), next.languages().toArray(String[]::new), next.discoverable(),
 							next.instagram(), next.whatsapp())
 					.update();
+		}
+		if (changes.prompts() != null) {
+			jdbc.sql("delete from core.student_prompts where user_id = ?").param(id).update();
+			for (int i = 0; i < next.prompts().size(); i++) {
+				jdbc.sql("insert into core.student_prompts (user_id, prompt, answer, position) values (?, ?, ?, ?)")
+						.params(id, next.prompts().get(i).prompt().name(), next.prompts().get(i).answer(), i + 1).update();
+			}
 		}
 		if (changes.arrivalDate() != null || changes.departureDate() != null) {
 			jdbc.sql("update core.users set arrival_date = ?, departure_date = ? where id = ?")

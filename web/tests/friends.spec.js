@@ -24,8 +24,10 @@ test('two students become friends, write to each other and go to an event togeth
   await zofia.getByRole('button', { name: 'Save' }).click();
 
   await zofia.getByRole('navigation').getByRole('button', { name: /People/ }).click();
-  await zofia.getByRole('button', { name: 'Invite Luca to an event' }).click();
-  await expect(zofia.getByRole('combobox', { name: /^Invite to/ })).toContainText('Portuguese Movie Night');
+  // She replies to an answer on his profile (F29) and adds an invite.
+  await zofia.getByRole('button', { name: 'Reply to Luca: Teach me… to surf without falling' }).click();
+  const invite = zofia.getByRole('combobox', { name: /^Invite to/ });
+  await invite.selectOption({ label: await invite.getByRole('option', { name: /Portuguese Movie Night/ }).textContent() });
   await zofia.getByLabel('Your message').fill('Hi Luca! Movie night?');
   await zofia.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(zofia.getByText('Waiting for an answer: Luca')).toBeVisible();
@@ -34,6 +36,7 @@ test('two students become friends, write to each other and go to an event togeth
   await expect(luca.getByRole('navigation')).toContainText('1 waiting for you');
   await luca.getByRole('navigation').getByRole('button', { name: /People/ }).click();
   const inbox = luca.getByRole('region', { name: 'Waiting for you' });
+  await expect(inbox).toContainText('Teach me… to surf without falling');
   await expect(inbox).toContainText('Hi Luca! Movie night?');
   await expect(inbox).toContainText('Invites you to Portuguese Movie Night');
   await inbox.getByRole('button', { name: 'Accept Zofia' }).click();

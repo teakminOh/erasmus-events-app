@@ -334,6 +334,14 @@ a.button:hover { background: var(--brand-dark); }
 .person-actions button { padding: .45rem .95rem; font-size: .92rem; }
 .person .person-actions + .hide { margin-top: 0; }
 
+/* ---------- prompts (F29): an answer to reply to ---------- */
+.prompt { display: block; width: 100%; padding: .6rem .8rem; border-radius: 12px; background: var(--brand-tint); color: var(--text);
+  font-size: .95rem; font-weight: 650; line-height: 1.3; text-align: left; overflow-wrap: anywhere; }
+.prompt:hover:not(:disabled) { background: #d3e7de; }
+.prompt span { display: block; color: var(--brand); font-size: .8rem; font-weight: 600; }
+.quote { margin: .3rem 0 .4rem; padding: .3rem .8rem; border-left: 4px solid var(--brand); color: var(--muted); font-size: .92rem; overflow-wrap: anywhere; }
+.prompts .hint { margin: 0; }
+
 /* ---------- friends, requests and invites (F8, F27) ---------- */
 .inbox { border-top: 5px solid var(--sun); }
 .contacts { display: grid; gap: .8rem; list-style: none; padding: 0; margin: 0; }

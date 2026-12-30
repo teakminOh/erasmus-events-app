@@ -4,6 +4,7 @@ import Avatar from './Avatar.jsx';
 import { suggestions, withNewest } from './chat.js';
 import { dayLabel, startLabel, time } from './format.js';
 import Icon from './Icon.jsx';
+import { promptText } from './prompts.js';
 import ReportForm from './ReportForm.jsx';
 import usePolling from './usePolling.js';
 
@@ -146,6 +147,7 @@ export default function Chat({ token, chat, active, onExpire, onReport, onOpen, 
             && <p className="chat-day">{day}</p>}
           <div className={'bubble' + (message.mine ? ' mine' : '')}>
             <span className="visually-hidden">{message.mine ? 'You' : chat.firstName}: </span>
+            {message.quote && <blockquote className="quote">{promptText(message.quote)}</blockquote>}
             {/* Plain text: a link stays visible as it is and can't pretend to be something else. */}
             {message.text && <p>{message.text}</p>}
             {message.event && <div className="shared-event">

@@ -3,6 +3,7 @@ import { request } from './api.js';
 import { LANGUAGES, MAX_LANGUAGES, countryName, languageName, sortedCountries } from './erasmus.js';
 import { VISIBLE_TO_OTHERS } from './People.jsx';
 import PhotoField from './PhotoField.jsx';
+import { MAX_ANSWER, MAX_PROMPTS, PROMPTS } from './prompts.js';
 import YourData from './YourData.jsx';
 
 /**
@@ -15,6 +16,7 @@ export default function Mobility({ token, profile, onSaved, onCancel, onExpire, 
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [languageError, setLanguageError] = useState('');
+  const [promptError, setPromptError] = useState('');
   const firstTime = !profile.arrivalDate || !profile.departureDate;
 
   // Reads the latest onExpire without reloading the categories whenever the parent re-renders.
@@ -45,13 +47,20 @@ export default function Mobility({ token, profile, onSaved, onCancel, onExpire, 
       return;
     }
     setLanguageError('');
+    const answers = fields.getAll('answer').map(answer => answer.trim());
+    const prompts = fields.getAll('prompt').map((prompt, i) => ({ prompt, answer: answers[i] })).filter(item => item.answer);
+    if (prompts.some(item => !item.prompt) || new Set(prompts.map(item => item.prompt)).size < prompts.length) {
+      setPromptError(prompts.some(item => !item.prompt) ? 'Choose what your answer is about.' : 'Choose two different ones.');
+      return;
+    }
+    setPromptError('');
     setBusy(true);
     try {
       onSaved(await request('/me', { method: 'PATCH', token,
         data: { arrivalDate, departureDate, interests: fields.getAll('interests'),
           homeCountry: fields.get('homeCountry') ?? '', languages,
           personalisationEnabled: fields.has('personalisationEnabled'), discoverable: fields.has('discoverable'),
-          instagram: fields.get('instagram'), whatsapp: fields.get('whatsapp') } }));
+          instagram: fields.get('instagram'), whatsapp: fields.get('whatsapp'), prompts } }));
     } catch (err) {
       if (err.status === 401) onExpire();
       else if (err.code === 'INVALID_MOBILITY_DATES') setDateError(err.message);
@@ -104,6 +113,20 @@ export default function Mobility({ token, profile, onSaved, onCancel, onExpire, 
       </fieldset>
       <p id="erasmus-hint" className="hint">People going to the same plan as you see your home country.</p>
       <PhotoField token={token} profile={profile} onExpire={onExpire} />
+      {/* F29: something to reply to, which is easier than starting from nothing. */}
+      <fieldset className="prompts" aria-describedby={promptError ? 'prompts-hint prompts-error' : 'prompts-hint'}>
+        <legend>Something to talk about (optional)</legend>
+        <p id="prompts-hint" className="hint">Finish up to two sentences. People can reply to them when they say hi.</p>
+        {Array.from({ length: MAX_PROMPTS }, (_, i) => <div key={i} className="pair">
+          <select name="prompt" aria-label={`Sentence ${i + 1}`} defaultValue={profile.prompts?.[i]?.prompt ?? ''}>
+            <option value="">Choose a sentence</option>
+            {Object.entries(PROMPTS).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+          <input name="answer" aria-label={`Your answer ${i + 1}`} maxLength={MAX_ANSWER} placeholder="Your answer"
+            autoComplete="off" defaultValue={profile.prompts?.[i]?.answer ?? ''} />
+        </div>)}
+        {promptError && <p id="prompts-error" role="alert">{promptError}</p>}
+      </fieldset>
       {/* Rule 23: off until the student turns it on, and it works both ways. */}
       <label className="check">
         <input type="checkbox" name="discoverable" defaultChecked={profile.discoverable === true}

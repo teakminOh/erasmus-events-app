@@ -168,6 +168,7 @@ Outbox rows are small and **versioned**, for example `{ "v": 1, "type": "EVENT_C
 24. **Instagram** (a name) and **WhatsApp** (a number with its country code) are optional profile fields, checked by format only, and returned only to the student and to accepted friends. The number is not verified.
 25. An **event invite** (F27) can be sent together with a request, for an upcoming event that is active and is the sender's own or one they are going to. It does not reserve a place. Friends can share any upcoming active event in their chat.
 26. A **message** (F28) is between two students who are friends (rule 7) when it is sent. It has a text of up to 1000 characters, an event, or both. A student sends at most 30 a minute. The website makes its id, so a repeated request saves it once, and an id of another message is refused (`409 MESSAGE_ID_TAKEN`). When a request is accepted, its text and invite become the first message. When a friendship ends, the chat is hidden from the one who ended it (**hidden_from**) and read-only for the other; what both ended is deleted. A report between the two hides it from both. The API never returns when a message was read.
+27. A **prompt answer** (F29) belongs to one of six fixed prompts and has up to 120 characters. A student has at most two, for different prompts. They are returned to the student, to the people who see them in "Around the same time as you" (rule 23), to accepted friends, and to a moderator while there is an open report about the student. A request can name the prompt it replies to; the API copies the answer from the profile (**quote**), so nobody can put words in someone's mouth. A request needs a message or an invite (`400 EMPTY_MESSAGE`).
 
 ---
 
@@ -178,14 +179,14 @@ The Frontend talks only to the Core API's **Events REST API** (`/api/v1`, JSON o
 | Area | Endpoints | Who | Feature |
 |---|---|---|---|
 | **Account** | `POST /auth/signup`, `POST /auth/verify-email`, `POST /auth/resend-verification`, `POST /auth/login` | Anyone | F1 |
-| | `GET /me`, `PATCH /me` (mobility dates, interests, personalisation, `discoverable`, `instagram`, `whatsapp`), `DELETE /me` (rule 18), `DELETE /me/history` (rule 17) | Student | F1, F18 |
+| | `GET /me`, `PATCH /me` (mobility dates, interests, personalisation, `discoverable`, `instagram`, `whatsapp`, `prompts`), `DELETE /me` (rule 18), `DELETE /me/history` (rule 17) | Student | F1, F18 |
 | **Events** | `GET /events` (filters: category, place, date, price), `GET /events/{id}` (with going count and friends going) | Student | F4, F5, F9, F17 |
 | | `POST /events`, `PATCH /events/{id}`, `POST /events/{id}/cancel`, `POST /events/{id}/image-upload-url` | Organiser of the event | F3, F16 |
 | | `PUT /events/{id}/subscription`, `DELETE /events/{id}/subscription`, `PUT /events/{id}/hidden` | Student | F6, rule 14 |
 | **Feeds** | `GET /me/for-you` (up to 20 events, each with `reason`, `categoryName` and `going`), `GET /me/surprise-me` | Student | F19, AI1 |
 | **People** | `GET /me/people` (up to 20, best matches first), `GET /people/{id}/photo`, `PUT /me/photo` (`image/jpeg`), `DELETE /me/photo` | Student | F26 |
 | **Assistant** | `POST /assistant/messages` (rate-limited), `GET /assistant/conversations`, `PATCH /assistant/messages/{id}/rating` | Student | AI2 |
-| **Friends** | `GET /friends` (friends, requests, sent), `POST /friends/requests` (`userId`, optional `message` and `eventId`), `POST /friends/requests/{userId}/accept`, `POST /friends/requests/{userId}/decline`, `DELETE /friends/{userId}` | Student | F8 |
+| **Friends** | `GET /friends` (friends, requests, sent), `POST /friends/requests` (`userId`, `message` or `eventId`, optional `prompt`), `POST /friends/requests/{userId}/accept`, `POST /friends/requests/{userId}/decline`, `DELETE /friends/{userId}` | Student | F8 |
 | | `GET /me/invitable-events` | Student | F27 |
 | **Chats** | `GET /chats` (last message, unread, whose turn), `GET /chats/{userId}/messages` (newest 50, older with `before`), `POST /chats/{userId}/messages` (`id`, `text`, `eventId`), `POST /chats/{userId}/read` (`messageId`) | Student | F28 |
 | **Categories** | `GET /categories`, `POST /categories` (suggest) | Student | F11 |

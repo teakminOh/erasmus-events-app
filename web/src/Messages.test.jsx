@@ -83,11 +83,12 @@ describe('Messages (F28)', () => {
   });
 
   it('shares an event, and shows shared events as cards', async () => {
-    page = { ...page, items: [{ ...hello, text: null, event: futsal }, { ...hello, id: 'm2', text: 'And this?', eventGone: true }] };
+    page = { ...page, items: [{ ...hello, text: null, event: futsal, quote: { prompt: 'TEACH_ME', answer: 'futsal' } }, { ...hello, id: 'm2', text: 'And this?', eventGone: true }] };
     const onOpen = vi.fn();
     show({ onOpen });
     await userEvent.click(await screen.findByRole('button', { name: 'See Futsal' }));
     expect(onOpen).toHaveBeenCalledWith('e2');
+    expect(screen.getByText('Teach me… futsal')).toBeInTheDocument();
     expect(screen.getByText('This event is over or no longer available.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Share an event' }));
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Share an event' }), 'e2');
@@ -165,6 +166,8 @@ describe('chat rules', () => {
     expect(ideas).toHaveLength(3);
     expect(ideas[0].text).toBe('We both like food & drinks. Want to plan something together?');
     expect(ideas[1].event).toBe(event);
+    const prompts = [{ prompt: 'FOOD', answer: 'tortilla' }];
+    expect(suggestions({ prompts }, [], now)[0].text).toBe('“Best food from home… tortilla” That sounds delicious. Where can I try it here?');
     expect(suggestions({}, [{ ...event, startsAt: new Date(now + 60 * 86_400_000).toISOString() }], now).some(idea => idea.event)).toBe(false);
   });
 

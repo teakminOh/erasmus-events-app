@@ -40,8 +40,27 @@ describe('Mobility', () => {
     expect(request).toHaveBeenCalledWith('/me', { method: 'PATCH', token: 'jwt',
       data: { arrivalDate: '2027-02-01', departureDate: '2027-07-15', interests: ['c2'],
         homeCountry: '', languages: [], personalisationEnabled: false, discoverable: false,
-        instagram: '', whatsapp: '' } });
+        instagram: '', whatsapp: '', prompts: [] } });
     expect(onSaved).toHaveBeenCalledOnce();
+  });
+
+  it('saves up to two answers for the profile, each for a different sentence (F29)', async () => {
+    api();
+    const profile = { ...newStudent, arrivalDate: '2027-02-01', departureDate: '2027-07-15',
+      prompts: [{ prompt: 'TEACH_ME', answer: 'to surf' }] };
+    render(<Mobility token="jwt" profile={profile} onSaved={vi.fn()} onCancel={vi.fn()} onExpire={vi.fn()} />);
+    expect(screen.getByLabelText('Your answer 1')).toHaveValue('to surf');
+    await userEvent.type(screen.getByLabelText('Your answer 2'), 'tortilla');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose what your answer is about.');
+    await userEvent.selectOptions(screen.getByLabelText('Sentence 2'), 'TEACH_ME');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose two different ones.');
+    expect(request).not.toHaveBeenCalledWith('/me', expect.anything());
+    await userEvent.selectOptions(screen.getByLabelText('Sentence 2'), 'FOOD');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(request).toHaveBeenCalledWith('/me', expect.objectContaining({ data: expect.objectContaining({
+      prompts: [{ prompt: 'TEACH_ME', answer: 'to surf' }, { prompt: 'FOOD', answer: 'tortilla' }] }) }));
   });
 
   it('keeps personalisation off until the student turns it on (rule 15)', async () => {

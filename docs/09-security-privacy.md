@@ -84,6 +84,7 @@ The trees are PlantUML files in [diagrams/uml](diagrams/uml) (`attack-tree-*.pum
 | **Home country and languages** (F23) | `core.student_profiles` | Personal data, **optional** ("Prefer not to say" is the default) | Shown to the creator and the students going to the same plan, next to the first name, and, if the student turned it on, in the list of people who arrived around the same time (rule 23). Not in the anonymised AI views. Deleted with the account (rule 19) |
 | **Profile photo** (F26) | `core.student_profiles.photo` | Personal data, **optional** | Cropped and re-encoded in the browser, which drops the location a camera stores. Up to 100 KB, kept in the row so it is deleted in the same transaction as the account. Visible only under rule 23, to friends and to someone the owner said hi to, and to a moderator while there is an open report about the person |
 | **Instagram name and WhatsApp number** (F8) | `core.student_profiles.instagram`, `.whatsapp` | Personal data, **optional** | Returned only to the student and to accepted friends (rule 24). The form says that WhatsApp shows the phone number. Not in the AI views. Deleted with the account |
+| **Prompt answers** (F29) | `core.student_prompts` | Personal data, **optional** (free text of up to 120 characters) | Shown to the people who see the student under rule 23, to accepted friends, and to a moderator while there is an open report about them (rule 27). The form shows them as part of what others see. Not in the AI views. Deleted with the account; an answer that was quoted in a request or message is deleted with that request or message |
 | **Requests and invites** (F8, F27) | `core.friendships`, `core.event_invites` | Personal data (social graph, a message of up to 300 characters) | Seen only by the two people. Deleted with the account of either |
 | **Messages between friends** (F28) | `core.messages` | Personal data, **private communication** (free text may contain anything) | Read and written only by two accepted friends; the API checks it on every call (rule 26). Moderators and the AI have no access. Never logged. Not encrypted end to end: whoever runs the database could read them. Links are shown as plain text. Someone who is removed keeps read access, so abuse can be reported. Deleted with the account of either |
 | **Who's going** (first names, F22) | `core.subscriptions` + `core.users` | Personal data | Returned by the API only to the plan's creator and the students going; never in the feed. Only the first name, never the email |
@@ -99,7 +100,7 @@ The trees are PlantUML files in [diagrams/uml](diagrams/uml) (`attack-tree-*.pum
 | **Event data** | `core.events`, public `event-images` bucket | Public | Meant to be seen by all students |
 | **Survey answers** | [`University Events Survey.csv`](../University%20Events%20Survey.csv) | None | Anonymous, no personal data collected ([03-user-research.md](03-user-research.md)) |
 
-Apart from the optional home country (F23), profile photo (F26), Instagram name and WhatsApp number (F8), the app collects **no** nationality, home university, home address, location tracking, payment data (tickets are only external links) or special categories of data (GDPR art. 9).
+Apart from the optional home country (F23), profile photo (F26), Instagram name and WhatsApp number (F8), and prompt answers (F29), the app collects **no** nationality, home university, home address, location tracking, payment data (tickets are only external links) or special categories of data (GDPR art. 9).
 
 **Legal basis and processors (GDPR)**
 
@@ -171,7 +172,7 @@ The periods are set by NFR8 in [07-technical-design.md](07-technical-design.md#n
 
 | Data | Kept for | Then |
 |---|---|---|
-| **Account** (name, school email, mobility dates, interests, home country, languages) | Until **30 days after the departure date** (reminder at least 7 days before; students only, an organiser deletes their account themselves) | Nightly `expire-accounts` anonymises it: name, email and dates replaced; subscriptions, friendships, messages, recommendations and conversations deleted; events they organised cancelled (rules 18, 19) |
+| **Account** (name, school email, mobility dates, interests, home country, languages, prompt answers) | Until **30 days after the departure date** (reminder at least 7 days before; students only, an organiser deletes their account themselves) | Nightly `expire-accounts` anonymises it: name, email and dates replaced; subscriptions, friendships, messages, recommendations and conversations deleted; events they organised cancelled (rules 18, 19) |
 | **Account deleted by the user** | Removed right away | `DELETE /me` (rule 18); `ai-cleanup` once the assistant exists |
 | **ID card image** | Until the moderator decides | Deleted by the Core API (rule 3) |
 | **Messages between friends** | Until the account of either of the two is deleted, or both ended the friendship | Deleted by the Core API (rules 18 and 26) |

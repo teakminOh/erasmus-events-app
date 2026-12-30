@@ -8,7 +8,7 @@ import Social from './Social.jsx';
 vi.mock('./api.js', () => ({ request: vi.fn(), requestPhoto: vi.fn(async () => { throw new Error('no photo'); }) }));
 vi.mock('./People.jsx', () => ({ default: () => null }));
 
-const emre = { id: 'p1', firstName: 'Emre', homeCountry: 'TR', languages: ['tr'], hasPhoto: false, message: 'Coffee?',
+const emre = { id: 'p1', firstName: 'Emre', homeCountry: 'TR', languages: ['tr'], hasPhoto: false, message: 'Coffee?', quote: { prompt: 'GOAL', answer: 'drink less coffee' },
   event: { id: 'e1', title: 'Hike', startsAt: '2099-01-02T10:00:00Z' } };
 const jonas = { id: 'p2', firstName: 'Jonas', homeCountry: null, languages: [], hasPhoto: false, instagram: 'jonas.demo',
   whatsapp: '+447700900602' };
@@ -34,6 +34,7 @@ describe('Friends, requests and invites (F8, F27)', () => {
     show({ onOpen, onMessage });
     const inbox = await screen.findByRole('region', { name: 'Waiting for you' });
     expect(inbox).toHaveTextContent('“Coffee?”');
+    expect(inbox).toHaveTextContent('My goal this semester… drink less coffee');
     await userEvent.click(within(inbox).getByRole('button', { name: /Invites you to Hike/ }));
     expect(onOpen).toHaveBeenCalledWith('e1');
     state = { ...NONE, friends: [{ ...jonas, id: 'p1', firstName: 'Emre' }] };

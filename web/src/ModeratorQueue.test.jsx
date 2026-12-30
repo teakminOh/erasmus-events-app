@@ -14,7 +14,8 @@ const fakePlan = { id: 'p1', eventId: 'e1', eventTitle: 'Free iPhones at the bea
   reason: 'FAKE', details: 'Asks for a deposit', createdAt: '2026-12-20T10:00:00Z', openReports: 2 };
 const secondOnPlan = { ...fakePlan, id: 'p2', reason: 'SPAM', details: null };
 const spammer = { id: 'u1', eventId: null, eventTitle: null, userId: 'x9', userName: 'Max Spam', reason: 'SPAM',
-  details: null, createdAt: '2026-12-21T10:00:00Z', openReports: 1 };
+  details: null, createdAt: '2026-12-21T10:00:00Z', openReports: 1,
+  prompts: [{ prompt: 'ASK_ME', answer: 'easy money' }] };
 
 function api() {
   request.mockImplementation(async (path, options = {}) => {

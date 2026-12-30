@@ -1,23 +1,17 @@
-import React, { useEffect, useEffectEvent, useState } from 'react';
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { request } from './api.js';
 import { startLabel } from './format.js';
-
-const list = new Intl.ListFormat('en');
-
-/** A first message to start from, so saying hi takes one tap. */
-export function opening(person) {
-  const shared = person.sharedInterests ?? [];
-  return `Hi ${person.firstName}! ` + (shared.length > 0
-    ? `I like ${list.format(shared.map(name => name.toLowerCase()))} too. Want to meet up?`
-    : 'We arrived around the same time. Want to meet up?');
-}
+import { openers, promptText } from './prompts.js';
 
 /**
- * Say hi to someone, with an optional invite to one of your plans or an event you're going to (F8, F27). Friends write
- * to each other in their chat instead (F28).
+ * Say hi to someone, with an optional invite to one of your plans or an event you're going to (F8, F27). `prompt` is
+ * the answer on their profile that this replies to (F29). The message starts empty, with ideas that fill it in, because
+ * a message that is the same for everyone is rarely answered. Friends write to each other in their chat (F28).
  */
-export default function HiForm({ person, invite = false, token, onSent, onClose, onExpire }) {
+export default function HiForm({ person, invite = false, prompt = null, token, onSent, onClose, onExpire }) {
   const [events, setEvents] = useState(null);
+  const [message, setMessage] = useState('');
+  const input = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -35,13 +29,17 @@ export default function HiForm({ person, invite = false, token, onSent, onClose,
 
   async function submit(event) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const eventId = form.get('eventId') || null;
+    const eventId = new FormData(event.currentTarget).get('eventId') || null;
+    if (!message.trim() && !eventId) {
+      setError('Write a message or add an invite.');
+      input.current.focus();
+      return;
+    }
     setBusy(true);
     setError('');
     try {
       onSent(await request('/friends/requests', { method: 'POST', token,
-        data: { userId: person.id, message: form.get('message').trim() || null, eventId } }));
+        data: { userId: person.id, message: message.trim() || null, eventId, prompt: prompt?.prompt ?? null } }));
     } catch (err) {
       if (err.status === 401) onExpire();
       else setError(err.message);
@@ -53,9 +51,14 @@ export default function HiForm({ person, invite = false, token, onSent, onClose,
   return <section className="manage" aria-labelledby="hi-title">
     <h2 id="hi-title">{title}</h2>
     <form onSubmit={submit}>
+      {prompt && <blockquote className="quote">{promptText(prompt)}</blockquote>}
       <label>Your message
-        <textarea name="message" rows={3} maxLength={300} defaultValue={opening(person)} autoFocus={!invite} />
+        <textarea ref={input} rows={3} maxLength={300} value={message} onChange={({ target }) => setMessage(target.value)}
+          placeholder="Ask something only they can answer" autoFocus={!invite} />
       </label>
+      {!message && <div className="ideas" role="group" aria-label="Ideas for a message">{openers(person, prompt).map(idea =>
+        <button key={idea} type="button" className="secondary" onClick={() => { setMessage(idea); setError(''); input.current.focus(); }}>
+          {idea}</button>)}</div>}
       {!events && <p role="status">Loading your events…</p>}
       {events?.length > 0 && <label>{invite ? 'Invite to' : 'Invite to an event (optional)'}
         <select name="eventId" defaultValue={invite ? events[0].id : ''} autoFocus={invite}>

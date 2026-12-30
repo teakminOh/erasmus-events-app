@@ -4,6 +4,7 @@ import Avatar from './Avatar.jsx';
 import { countryName, languageName } from './erasmus.js';
 import HiForm from './HiForm.jsx';
 import Icon from './Icon.jsx';
+import { promptText, PROMPTS } from './prompts.js';
 import ReportForm from './ReportForm.jsx';
 
 const STEP = 6000; // long enough to look at everyone on the page
@@ -13,8 +14,8 @@ const ARRIVAL = { SAME_DAY: 'Same arrival day as you', SAME_WEEK: 'Arrival withi
 const list = new Intl.ListFormat('en');
 
 /** What others see, in the words used wherever a student turns it on. */
-export const VISIBLE_TO_OTHERS = 'They see your first name, photo, home country, languages, roughly when you arrived, '
-  + 'and interests you have in common. You can turn it off at any time under “Edit my stay”.';
+export const VISIBLE_TO_OTHERS = 'They see your first name, photo, home country, languages, your short answers, '
+  + 'roughly when you arrived, and interests you have in common. You can turn it off at any time under “Edit my stay”.';
 
 /**
  * Students who arrived around the same time (F26), best matches first. Opt-in: until the student turns it on, it
@@ -23,7 +24,7 @@ export const VISIBLE_TO_OTHERS = 'They see your first name, photo, home country,
 export default function People({ token, user, onProfile, onExpire, onReport, onSent }) {
   const [items, setItems] = useState(null);
   const [reporting, setReporting] = useState(null);
-  const [greeting, setGreeting] = useState(null); // { person, invite }
+  const [greeting, setGreeting] = useState(null); // { person, invite, prompt }
   const [sent, setSent] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -64,10 +65,10 @@ export default function People({ token, user, onProfile, onExpire, onReport, onS
       ? <p>Nobody else has turned this on yet. New students show up here as they arrive.</p>
       : <Carousel items={items} token={token} paused={Boolean(greeting || reporting)}
         onReport={person => { setGreeting(null); setReporting(person); }}
-        onHi={(person, invite) => { setReporting(null); setSent(''); setGreeting({ person, invite }); }} />)}
+        onHi={(person, invite, prompt) => { setReporting(null); setSent(''); setGreeting({ person, invite, prompt }); }} />)}
     <p role="status">{sent}</p>
-    {greeting && <HiForm key={greeting.person.id + greeting.invite} person={greeting.person} invite={greeting.invite} token={token}
-      onExpire={onExpire} onClose={() => setGreeting(null)} onSent={result => {
+    {greeting && <HiForm key={greeting.person.id + greeting.invite + greeting.prompt?.prompt} person={greeting.person} invite={greeting.invite}
+      prompt={greeting.prompt} token={token} onExpire={onExpire} onClose={() => setGreeting(null)} onSent={result => {
         // They move to the friends section: waiting for an answer, or already a friend if they had said hi first.
         setItems(previous => previous.filter(item => item.id !== greeting.person.id));
         const name = greeting.person.firstName;
@@ -154,6 +155,9 @@ function Carousel({ items, token, paused, onReport, onHi }) {
         {person.homeCountry && <span className="meta"><Icon name="pin" size={16} />{countryName(person.homeCountry)}</span>}
         {person.languages.length > 0 && <span className="speaks">Speaks {list.format(person.languages.map(languageName))}</span>}
         <span className="speaks">{ARRIVAL[person.arrival]}</span>
+        {person.prompts?.map(item => <button key={item.prompt} type="button" className="prompt" onClick={() => onHi(person, false, item)}
+          aria-label={`Reply to ${person.firstName}: ${promptText(item)}`}>
+          <span>{PROMPTS[item.prompt]?.label}</span>{item.answer}</button>)}
         <span className="person-actions">
           <button type="button" onClick={() => onHi(person, false)} aria-label={'Say hi to ' + person.firstName}>Say hi</button>
           <button type="button" className="secondary" onClick={() => onHi(person, true)}

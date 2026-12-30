@@ -49,7 +49,12 @@ class ChatApiTest extends StudentsApiTest {
 	}
 
 	private void befriend(Actor from, Actor to, String message) {
-		assertThat(hi(from, to, message, null)).isEqualTo(200);
+		assertThat(hi(from, to, message == null ? "Hi" : message, null)).isEqualTo(200);
+		if (message == null) {
+			// A request from before a hi needed a message or an invite.
+			db.sql("update core.friendships set message = null where requester_id = ? and addressee_id = ?")
+					.params(from.id(), to.id()).update();
+		}
 		assertThat(answer(to, from, "accept")).isEqualTo(204);
 	}
 
@@ -87,7 +92,8 @@ class ChatApiTest extends StudentsApiTest {
 		Object seen = messages(ana, ben).get(1).get("id");
 		assertThat(status(ana, HttpMethod.POST, "/chats/" + ben.id() + "/read", Map.of("messageId", seen))).isEqualTo(204);
 		assertThat(chats(ana).get(0)).containsEntry("unread", 1);
-		assertThat(messages(ben, ana).get(1).keySet()).containsExactlyInAnyOrder("id", "mine", "text", "event", "eventGone", "sentAt");
+		assertThat(messages(ben, ana).get(1).keySet()).containsExactlyInAnyOrder("id", "mine", "text", "quote", "event",
+				"eventGone", "sentAt");
 
 		// A stranger can't write to them, read the chat or mark it as read.
 		Actor eve = student("Eve", true);

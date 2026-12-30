@@ -15,8 +15,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import pt.labdsof.events.coreapi.common.ApiException;
 import pt.labdsof.events.coreapi.domain.Person;
+import pt.labdsof.events.coreapi.domain.Prompt;
 import pt.labdsof.events.coreapi.service.ChatService.EventRef;
 import pt.labdsof.events.coreapi.store.FriendSql;
+import pt.labdsof.events.coreapi.store.PromptSql;
 
 /**
  * Saying hi and friends (F8, F27, rules 7 and 24). A request carries a short note and, optionally, an invite. Once it
@@ -59,9 +61,9 @@ public class FriendService {
 		}
 	}
 
-	/** Someone who said hi and waits for an answer. */
+	/** Someone who said hi and waits for an answer. {@code quote}: the answer from the reader's profile they reply to. */
 	public record Request(UUID id, String firstName, String homeCountry, List<String> languages, boolean hasPhoto,
-			String message, EventRef event) {
+			String message, Prompt quote, EventRef event) {
 		public Request {
 			languages = List.copyOf(languages);
 		}
@@ -88,7 +90,7 @@ public class FriendService {
 		List<Request> requests = new ArrayList<>();
 		List<Sent> sent = new ArrayList<>();
 		db.sql("""
-				select f.status, f.requester_id = me.id as mine, f.message, o.id, o.name, p.home_country,
+				select f.status, f.requester_id = me.id as mine, f.message, f.quote_prompt, f.quote_answer, o.id, o.name, p.home_country,
 					coalesce(p.languages, '{}') as languages, p.photo is not null as has_photo, p.instagram, p.whatsapp,
 					invite.event_id, invite.title, invite.starts_at
 				from core.friendships f join core.users me on me.id = :me
@@ -114,7 +116,7 @@ public class FriendService {
 						sent.add(new Sent(id, name, photo));
 					} else if (!mine && "PENDING".equals(status)) {
 						requests.add(new Request(id, name, rs.getString("home_country"), languages(rs), photo,
-								rs.getString("message"), EventRef.of(rs)));
+								rs.getString("message"), PromptSql.quote(rs), EventRef.of(rs)));
 					}
 				});
 		return new Overview(friends, requests, sent);
@@ -132,9 +134,15 @@ public class FriendService {
 	/**
 	 * Rule 7. Only to someone the sender can see in "Around the same time as you", so it can't be used to reach
 	 * someone by id. If the other person has already said hi, this accepts them and both messages are in the chat.
+	 * {@code prompt} is the prompt it replies to (rule 27): the answer is copied from their profile, so nobody can make
+	 * one up.
 	 */
 	@Transactional
-	public Answer request(UUID me, UUID other, String message, UUID event) {
+	public Answer request(UUID me, UUID other, String message, UUID event, Prompt.Kind prompt) {
+		String text = message == null || message.isBlank() ? null : message.strip();
+		if (text == null && event == null) {
+			throw ApiException.invalid("EMPTY_MESSAGE", "Write a message or add an invite.");
+		}
 		people.lock(me, other);
 		Optional<Pair> pair = pair(me, other);
 		if (pair.isEmpty() || !"ACCEPTED".equals(pair.get().status())) {
@@ -146,7 +154,8 @@ public class FriendService {
 				.param("event", event).query(Boolean.class).single()) {
 			throw ApiException.invalid("CANNOT_INVITE", "You can invite people to your own plans and events you're going to.");
 		}
-		String text = message == null || message.isBlank() ? null : message.strip();
+		Prompt quote = prompt == null ? null : db.sql("select prompt, answer from core.student_prompts where user_id = ? and prompt = ?")
+				.params(other, prompt.name()).query(Prompt.class).optional().orElse(null);
 		if (pair.isPresent()) {
 			boolean mine = pair.get().requesterId().equals(me);
 			switch (pair.get().status()) {
@@ -156,9 +165,7 @@ public class FriendService {
 						throw alreadySent();
 					}
 					accept(me, other);
-					if (text != null || event != null) {
-						chats.save(me, other, UUID.randomUUID(), text, event);
-					}
+					chats.save(me, other, UUID.randomUUID(), text, event, quote);
 					return new Answer(true);
 				}
 				default -> {
@@ -178,11 +185,12 @@ public class FriendService {
 					"You have said hi to a lot of people today. Try again tomorrow.");
 		}
 		if (db.sql("""
-				insert into core.friendships (requester_id, addressee_id, message) values (?, ?, cast(? as text))
-				on conflict do nothing
-				""").param(me).param(other).param(text).update() != 1) {
+				insert into core.friendships (requester_id, addressee_id, message, quote_prompt, quote_answer)
+				values (?, ?, cast(? as text), cast(? as text), cast(? as text)) on conflict do nothing
+				""").params(me, other, text, quote == null ? null : quote.prompt().name(), quote == null ? null : quote.answer())
+				.update() != 1) {
 			// They said hi at the same moment and their request was saved first: this accepts it.
-			return request(me, other, message, event);
+			return request(me, other, message, event, prompt);
 		}
 		if (event != null) {
 			db.sql("insert into core.event_invites (from_id, to_id, event_id) values (?, ?, ?) on conflict do nothing")

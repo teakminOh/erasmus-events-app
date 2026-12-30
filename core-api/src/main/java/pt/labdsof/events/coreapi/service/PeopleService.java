@@ -14,6 +14,7 @@ import pt.labdsof.events.coreapi.domain.CurrentUser;
 import pt.labdsof.events.coreapi.domain.Person;
 import pt.labdsof.events.coreapi.domain.Role;
 import pt.labdsof.events.coreapi.store.FriendSql;
+import pt.labdsof.events.coreapi.store.PromptSql;
 
 /** Students who arrived around the same time, and profile photos (F26, rule 23). */
 @Service
@@ -40,7 +41,7 @@ public class PeopleService {
 	 * of the same university, and {@code o} is still here. The demo accounts have no university, and their password
 	 * is public: "is not distinct from" lets them see each other and never a real student.
 	 */
-	private static final String VISIBLE = """
+	private static final String VISIBLE = " " + """
 			from core.users me
 			join core.student_profiles mine on mine.user_id = me.id and mine.discoverable
 			join core.users o on o.id <> me.id and o.university_id is not distinct from me.university_id
@@ -70,8 +71,8 @@ public class PeopleService {
 						array(select c.name from core.student_interests a
 							join core.student_interests b on b.category_id = a.category_id and b.user_id = me.id
 							join core.categories c on c.id = a.category_id
-							where a.user_id = o.id order by c.name) as shared
-				""" + VISIBLE + """
+							where a.user_id = o.id order by c.name) as shared,
+				""" + PromptSql.of("o.id") + VISIBLE + """
 					and not exists (select from core.friendships f where (f.requester_id = me.id and f.addressee_id = o.id)
 						or (f.requester_id = o.id and f.addressee_id = me.id and f.status in ('PENDING','ACCEPTED')))
 					and abs(o.arrival_date - me.arrival_date) <= 30
@@ -82,7 +83,7 @@ public class PeopleService {
 				.query((rs, row) -> Person.of(rs.getObject("id", UUID.class), rs.getString("name"),
 						rs.getString("home_country"), List.of((String[]) rs.getArray("languages").getArray()),
 						rs.getBoolean("has_photo"), rs.getInt("days"),
-						List.of((String[]) rs.getArray("shared").getArray())))
+						List.of((String[]) rs.getArray("shared").getArray()), PromptSql.read(rs)))
 				.list();
 	}
 

@@ -16,7 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import pt.labdsof.events.coreapi.common.ApiException;
 import pt.labdsof.events.coreapi.domain.Person;
+import pt.labdsof.events.coreapi.domain.Prompt;
 import pt.labdsof.events.coreapi.store.FriendSql;
+import pt.labdsof.events.coreapi.store.PromptSql;
 
 /**
  * Chat between friends (F28, rule 26). Only friends can write. Someone a friend removed can still read and report the
@@ -55,17 +57,22 @@ public class ChatService {
 
 	/**
 	 * A friend, or someone who removed the student ({@code canWrite} is false), and their last message. It is the
-	 * student's turn when the friend wrote last. {@code sharedInterests} are for ideas on what to write.
+	 * student's turn when the friend wrote last. {@code sharedInterests} and {@code prompts} are for ideas on
+	 * what to write.
 	 */
 	public record Chat(UUID id, String firstName, boolean hasPhoto, boolean canWrite, String instagram, String whatsapp,
-			List<String> sharedInterests, Last last, int unread, boolean yourTurn) {
+			List<String> sharedInterests, List<Prompt> prompts, Last last, int unread, boolean yourTurn) {
 		public Chat {
+			prompts = List.copyOf(prompts);
 			sharedInterests = List.copyOf(sharedInterests);
 		}
 	}
 
-	/** {@code eventGone}: it had an event that is over, cancelled or reported. */
-	public record Message(UUID id, boolean mine, String text, EventRef event, boolean eventGone, Instant sentAt) { }
+	/**
+	 * {@code eventGone}: it had an event that is over, cancelled or reported. {@code quote}: the answer from the
+	 * reader's profile that a hi replied to (F29).
+	 */
+	public record Message(UUID id, boolean mine, String text, Prompt quote, EventRef event, boolean eventGone, Instant sentAt) { }
 
 	/** The newest messages, oldest first. {@code more}: there are older ones. */
 	public record Page(boolean canWrite, List<Message> items, boolean more) {
@@ -83,6 +90,8 @@ public class ChatService {
 						join core.student_interests b on b.category_id = a.category_id and b.user_id = me.id
 						join core.categories c on c.id = a.category_id
 						where a.user_id = o.id and p.discoverable and friend.yes order by c.name) as shared,
+				""" + PromptSql.of("case when friend.yes then o.id end") + """
+					,
 					last.body, last.event_id is not null as shares_event, last.sender_id = me.id as mine, last.sent_at,
 					(select count(*) from core.messages m where m.recipient_id = me.id and m.sender_id = o.id
 						and m.read_at is null and m.hidden_from is distinct from me.id) as unread
@@ -109,7 +118,7 @@ public class ChatService {
 							rs.getBoolean("shares_event"), rs.getBoolean("mine"), rs.getTimestamp("sent_at").toInstant());
 					return new Chat(rs.getObject("id", UUID.class), Person.firstName(rs.getString("name")),
 							rs.getBoolean("has_photo"), canWrite, rs.getString("instagram"), rs.getString("whatsapp"),
-							List.of((String[]) rs.getArray("shared").getArray()), last, rs.getInt("unread"),
+							List.of((String[]) rs.getArray("shared").getArray()), PromptSql.read(rs), last, rs.getInt("unread"),
 							canWrite && last != null && !last.mine());
 				}).list();
 	}
@@ -118,7 +127,8 @@ public class ChatService {
 	@Transactional(readOnly = true)
 	public Page messages(UUID me, UUID other, UUID before) {
 		boolean friends = people.areFriends(me, other);
-		List<Message> found = new ArrayList<>(db.sql("select m.id, m.sender_id = me.id as mine, m.body, m.sent_at,"
+		List<Message> found = new ArrayList<>(db.sql("select m.id, m.sender_id = me.id as mine, m.body,"
+				+ " m.quote_prompt, m.quote_answer, m.sent_at,"
 				+ " e.id as event_id, e.title, e.starts_at, m.event_id is not null and e.id is null as event_gone"
 				+ " from core.users me join core.users o on o.id = :other join core.messages m on " + IN_CHAT + """
 				left join core.v_active_events e on e.id = m.event_id
@@ -140,8 +150,8 @@ public class ChatService {
 	}
 
 	private static Message message(ResultSet rs) throws SQLException {
-		return new Message(rs.getObject("id", UUID.class), rs.getBoolean("mine"), rs.getString("body"), EventRef.of(rs),
-				rs.getBoolean("event_gone"), rs.getTimestamp("sent_at").toInstant());
+		return new Message(rs.getObject("id", UUID.class), rs.getBoolean("mine"), rs.getString("body"),
+				PromptSql.quote(rs), EventRef.of(rs),				rs.getBoolean("event_gone"), rs.getTimestamp("sent_at").toInstant());
 	}
 
 	/**
@@ -168,10 +178,10 @@ public class ChatService {
 					.param(event).query(Boolean.class).single()) {
 				throw ApiException.invalid("EVENT_UNAVAILABLE", "This event is no longer available.");
 			}
-			save(me, other, id, body, event);
+			save(me, other, id, body, event, null);
 		}
 		return db.sql("""
-				select m.id, true as mine, m.body, m.sent_at, e.id as event_id, e.title, e.starts_at,
+				select m.id, true as mine, m.body, m.quote_prompt, m.quote_answer, m.sent_at, e.id as event_id, e.title, e.starts_at,
 					m.event_id is not null and e.id is null as event_gone
 				from core.messages m left join core.v_active_events e on e.id = m.event_id
 				where m.id = ? and m.sender_id = ? and m.recipient_id = ?
@@ -180,11 +190,12 @@ public class ChatService {
 	}
 
 	/** Saves a new message. The caller has checked that {@code from} may write to {@code to}. */
-	void save(UUID from, UUID to, UUID id, String text, UUID event) {
+	void save(UUID from, UUID to, UUID id, String text, UUID event, Prompt quote) {
 		db.sql("""
-				insert into core.messages (id, sender_id, recipient_id, body, event_id)
-				values (?, ?, ?, cast(? as text), cast(? as uuid)) on conflict (id) do nothing
-				""").params(id, from, to, text, event).update();
+				insert into core.messages (id, sender_id, recipient_id, body, event_id, quote_prompt, quote_answer)
+				values (?, ?, ?, cast(? as text), cast(? as uuid), cast(? as text), cast(? as text)) on conflict (id) do nothing
+				""").params(id, from, to, text, event, quote == null ? null : quote.prompt().name(),
+						quote == null ? null : quote.answer()).update();
 	}
 
 	/**
@@ -194,8 +205,9 @@ public class ChatService {
 	void saveHi(UUID requester, UUID addressee) {
 		db.sql("""
 				with invite as (delete from core.event_invites where from_id = :from and to_id = :to returning event_id)
-				insert into core.messages (id, sender_id, recipient_id, body, event_id, sent_at, read_at)
-				select gen_random_uuid(), :from, :to, f.message, i.event_id, f.created_at, now()
+				insert into core.messages (id, sender_id, recipient_id, body, event_id, quote_prompt, quote_answer, sent_at,
+					read_at)
+				select gen_random_uuid(), :from, :to, f.message, i.event_id, f.quote_prompt, f.quote_answer, f.created_at, now()
 				from core.friendships f left join (select event_id from invite limit 1) i on true
 				where f.requester_id = :from and f.addressee_id = :to and (f.message is not null or i.event_id is not null)
 				""").param("from", requester).param("to", addressee).update();

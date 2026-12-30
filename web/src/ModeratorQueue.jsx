@@ -2,6 +2,7 @@ import React, { useEffect, useEffectEvent, useState } from 'react';
 import { request } from './api.js';
 import Avatar from './Avatar.jsx';
 import { date } from './format.js';
+import { promptText } from './prompts.js';
 import { REASONS } from './ReportForm.jsx';
 
 /**
@@ -161,6 +162,7 @@ function ReportQueue({ token, onExpire }) {
         <div>
           {item.userId && <Avatar token={token} id={item.userId} name={item.userName} />}
           <strong>{item.eventId ? item.eventTitle : item.userName}</strong>
+          {item.prompts?.map(answer => <span key={answer.prompt}>On their profile: “{promptText(answer)}”</span>)}
           <span>{item.eventId ? 'Event or plan' : 'Person'} · {REASONS[item.reason]}
             {item.openReports > 1 && ` · ${item.openReports} open reports`} · Sent {date.format(new Date(item.createdAt))}</span>
           {item.details && <p>“{item.details}”</p>}

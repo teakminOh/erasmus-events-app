@@ -73,7 +73,10 @@ class FriendApiTest extends StudentsApiTest {
 	void aDeclinedRequestLooksSentAndCannotBeRepeated() {
 		Actor ana = student("Ana", true);
 		Actor ben = student("Ben", true);
-		hi(ana, ben, null, null);
+		// A hi needs a message or an invite.
+		assertThat(hi(ana, ben, null, null)).isEqualTo(400);
+		assertThat(hi(ana, ben, "  ", null)).isEqualTo(400);
+		hi(ana, ben, "Hi", null);
 		assertThat(answer(ben, ana, "decline")).isEqualTo(204);
 		assertThat(list(ben, "requests")).isEmpty();
 		assertThat(list(ana, "sent")).hasSize(1);
@@ -101,9 +104,52 @@ class FriendApiTest extends StudentsApiTest {
 		// Saying hi to someone who already said hi accepts them.
 		Actor ben = student("Ben", true);
 		hi(ben, ana, "Hi", null);
-		assertThat(call(ana, HttpMethod.POST, "/friends/requests", Map.of("userId", ben.id())).getBody())
+		assertThat(call(ana, HttpMethod.POST, "/friends/requests", Map.of("userId", ben.id(), "message", "Hi")).getBody())
 				.containsEntry("friends", true);
 		assertThat(list(ana, "friends")).hasSize(1);
+	}
+
+	private int answers(Actor me, Object... prompts) {
+		return status(me, HttpMethod.PATCH, "/me", Map.of("prompts", List.of(prompts)));
+	}
+
+	private static Map<String, String> prompt(String prompt, String answer) {
+		return Map.of("prompt", prompt, "answer", answer);
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void aHiCanReplyToAnAnswerOnTheProfile() {
+		Actor ana = student("Ana", true);
+		Actor ben = student("Ben", true);
+		Map<String, String> surf = prompt("TEACH_ME", "to surf");
+		assertThat(answers(ben, prompt("TEACH_ME", "  to \n surf "), prompt("FOOD", "  "), prompt("GOAL", "a B2 in Portuguese")))
+				.isEqualTo(200);
+		assertThat(call(ben, HttpMethod.GET, "/me", null).getBody().get("prompts"))
+				.isEqualTo(List.of(surf, prompt("GOAL", "a B2 in Portuguese")));
+		assertThat(answers(ben, prompt("TEACH_ME", "a"), prompt("GOAL", "b"), prompt("FOOD", "c"))).isEqualTo(400);
+		assertThat(answers(ben, prompt("TEACH_ME", "a"), prompt("TEACH_ME", "b"))).isEqualTo(400);
+		assertThat(answers(ben, prompt("TEACH_ME", "x".repeat(121)))).isEqualTo(400);
+		assertThat(answers(ben, prompt("MY_PHONE", "a"))).isEqualTo(400);
+		// Other changes keep the answers.
+		call(ben, HttpMethod.PATCH, "/me", Map.of("instagram", "ben"));
+		assertThat((List<Map<String, Object>>) call(ana, HttpMethod.GET, "/me/people", null).getBody().get("items"))
+				.filteredOn(person -> ben.id().toString().equals(person.get("id"))).singleElement()
+				.satisfies(person -> assertThat((List<?>) person.get("prompts")).hasSize(2));
+
+		// The answer is copied from Ben's profile as it was, and is not enough without a message.
+		assertThat(hi(ana, ben, null, null, "TEACH_ME")).isEqualTo(400);
+		assertThat(hi(ana, ben, "I can!", null, "TEACH_ME")).isEqualTo(200);
+		answers(ben, prompt("FOOD", "bacalhau"));
+		assertThat(list(ben, "requests").get(0)).containsEntry("quote", surf);
+		// Ana has no such answer, so nothing is quoted.
+		assertThat(hi(ben, ana, "Great", null, "GOAL")).isEqualTo(200);
+		assertThat((List<Map<String, Object>>) call(ben, HttpMethod.GET, "/chats/" + ana.id() + "/messages", null).getBody()
+				.get("items")).extracting(message -> message.get("quote")).containsExactly(surf, null);
+
+		assertThat(status(ben, HttpMethod.DELETE, "/me", null)).isEqualTo(204);
+		assertThat(db.sql("select count(*) from core.student_prompts where user_id = ?").param(ben.id()).query(Integer.class)
+				.single()).isZero();
 	}
 
 	@Test

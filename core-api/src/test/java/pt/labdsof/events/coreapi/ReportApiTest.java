@@ -116,6 +116,7 @@ class ReportApiTest {
 		List<Map<String, Object>> queue = call(moderator, HttpMethod.GET, "/reports?status=OPEN").retrieve().body(LIST);
 		Map<String, Object> row = queue.stream().filter(r -> first.get("id").equals(r.get("id"))).findFirst().orElseThrow();
 		assertThat(row).containsEntry("eventTitle", "Reported fixture").containsEntry("openReports", 2)
+				.containsEntry("prompts", List.of())
 				.doesNotContainKeys("reporterId");
 
 		// Dismissing closes every open report on the plan, so it is recommended again.

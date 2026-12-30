@@ -131,7 +131,7 @@ class PeopleApiTest {
 		assertThat(items.get(3)).containsEntry("arrival", "SAME_DAY").containsEntry("hasPhoto", false);
 		// Nothing else leaves the API: no surname, email or dates.
 		assertThat(items.get(0)).containsOnlyKeys("id", "firstName", "homeCountry", "languages", "hasPhoto", "arrival",
-				"sharedInterests", "greatMatch");
+				"sharedInterests", "greatMatch", "prompts");
 	}
 
 	@Test

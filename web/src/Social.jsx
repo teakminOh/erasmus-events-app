@@ -5,6 +5,7 @@ import { countryName, languageName } from './erasmus.js';
 import { startLabel } from './format.js';
 import Icon from './Icon.jsx';
 import People from './People.jsx';
+import { promptText } from './prompts.js';
 import ReportForm from './ReportForm.jsx';
 
 const list = new Intl.ListFormat('en');
@@ -90,6 +91,7 @@ export default function Social({ token, user, onProfile, onExpire, onReport, onO
           <div className="contact-text">
             <strong>{person.firstName} says hi</strong>
             {about(person) && <span className="speaks">{about(person)}</span>}
+            {person.quote && <blockquote className="quote">{promptText(person.quote)}</blockquote>}
             {person.message && <p>“{person.message}”</p>}
             {person.event && !hiddenIds.includes(person.event.id) && <button type="button" className="link" onClick={() => onOpen(person.event.id)}>
               Invites you to {person.event.title} · {startLabel(person.event.startsAt)}</button>}

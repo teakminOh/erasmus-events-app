@@ -66,9 +66,11 @@ public final class InMemoryStores {
 		public synchronized StudentProfile profile(UUID id) {
 			User user = findById(id).orElseThrow(() -> ApiException.notFound("User"));
 			StudentProfile saved = profiles.get(id);
-			return saved == null ? StudentProfile.of(user, List.of(), null, List.of(), false, false, null, null)
+			return saved == null ? StudentProfile.of(user, List.of(), null, List.of(), false, false, null, null,
+							List.of())
 					: StudentProfile.of(user, saved.interests(), saved.homeCountry(), saved.languages(),
-							saved.personalisationEnabled(), saved.discoverable(), saved.instagram(), saved.whatsapp());
+							saved.personalisationEnabled(), saved.discoverable(), saved.instagram(), saved.whatsapp(),
+							saved.prompts());
 		}
 
 		@Override

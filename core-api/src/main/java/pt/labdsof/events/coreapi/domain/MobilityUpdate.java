@@ -7,13 +7,14 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
 import pt.labdsof.events.coreapi.common.ApiException;
 
 public record MobilityUpdate(LocalDate arrivalDate, LocalDate departureDate, List<@NotNull UUID> interests,
 		String homeCountry, List<@NotNull String> languages, Boolean personalisationEnabled, Boolean discoverable,
-		String instagram, String whatsapp) {
+		String instagram, String whatsapp, List<@NotNull @Valid Prompt> prompts) {
 
 	private static final Set<String> COUNTRIES = Set.of(Locale.getISOCountries());
 	private static final Set<String> LANGUAGES = Set.of(Locale.getISOLanguages());
@@ -28,6 +29,7 @@ public record MobilityUpdate(LocalDate arrivalDate, LocalDate departureDate, Lis
 	public MobilityUpdate {
 		interests = interests == null ? null : List.copyOf(interests);
 		languages = languages == null ? null : List.copyOf(languages);
+		prompts = prompts == null ? null : List.copyOf(prompts);
 	}
 
 	public MobilityUpdate(LocalDate arrivalDate, LocalDate departureDate, List<UUID> interests) {
@@ -36,12 +38,12 @@ public record MobilityUpdate(LocalDate arrivalDate, LocalDate departureDate, Lis
 
 	public MobilityUpdate(LocalDate arrivalDate, LocalDate departureDate, List<UUID> interests, String homeCountry,
 			List<String> languages) {
-		this(arrivalDate, departureDate, interests, homeCountry, languages, null, null, null, null);
+		this(arrivalDate, departureDate, interests, homeCountry, languages, null, null, null, null, null);
 	}
 
 	/**
-	 * Omitted fields keep their current value. An empty interests or languages list clears the choices, and an empty
-	 * home country, Instagram or WhatsApp removes it.
+	 * Omitted fields keep their current value. An empty interests, languages or prompts list clears the choices, and an
+	 * empty home country, Instagram or WhatsApp removes it.
 	 */
 	public StudentProfile apply(StudentProfile current) {
 		LocalDate arrival = arrivalDate == null ? current.arrivalDate() : arrivalDate;
@@ -63,7 +65,24 @@ public record MobilityUpdate(LocalDate arrivalDate, LocalDate departureDate, Lis
 				contact(instagram, current.instagram(), INSTAGRAM_PREFIX, INSTAGRAM,
 						"Enter only your Instagram name, for example ana.erasmus."),
 				contact(whatsapp, current.whatsapp(), WHATSAPP_FILLER, WHATSAPP,
-						"Enter your WhatsApp number with + and the country code, for example +351 912 345 678."));
+						"Enter your WhatsApp number with + and the country code, for example +351 912 345 678."),
+				answers(current));
+	}
+
+	/** Rule 27. An empty answer leaves its prompt out. */
+	private List<Prompt> answers(StudentProfile current) {
+		if (prompts == null) {
+			return current.prompts();
+		}
+		List<Prompt> answered = prompts.stream()
+				.map(item -> new Prompt(item.prompt(), item.answer().strip().replaceAll("\\s+", " ")))
+				.filter(item -> !item.answer().isEmpty()).toList();
+		if (answered.size() > Prompt.MAX || answered.stream().map(Prompt::prompt).distinct().count() < answered.size()
+				|| answered.stream().anyMatch(item -> item.answer().length() > Prompt.MAX_ANSWER)) {
+			throw ApiException.invalid("INVALID_PROMPTS", "Answer up to " + Prompt.MAX + " different prompts, with up to "
+					+ Prompt.MAX_ANSWER + " characters each.");
+		}
+		return answered;
 	}
 
 	/** Null keeps the current value and blank removes it. What people paste around the name or number is dropped. */

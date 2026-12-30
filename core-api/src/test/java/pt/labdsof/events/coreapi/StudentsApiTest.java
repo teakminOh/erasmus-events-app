@@ -80,7 +80,13 @@ abstract class StudentsApiTest {
 	}
 
 	int hi(Actor from, Actor to, String message, UUID event) {
+		return hi(from, to, message, event, null);
+	}
+
+	/** {@code prompt}: the answer on the other student's profile that this replies to (F29). */
+	int hi(Actor from, Actor to, String message, UUID event, String prompt) {
 		Map<String, Object> body = new HashMap<>();
+		body.put("prompt", prompt);
 		body.put("userId", to.id());
 		body.put("message", message);
 		body.put("eventId", event);
