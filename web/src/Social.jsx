@@ -14,16 +14,16 @@ const about = person => [person.homeCountry && countryName(person.homeCountry),
   person.languages.length > 0 && 'speaks ' + list.format(person.languages.map(languageName))].filter(Boolean).join(' · ');
 
 /**
- * The "People" screen (F8, F26, F27): who said hi comes first, then the people around you and your friends. It looks for news whenever the student comes back to the page, and tells `onWaiting` how much of it waits
- * for an answer, for the number on the tab.
+ * The "People" screen (F8, F26, F27): who said hi comes first, then the people around you and your friends. It looks for
+ * news whenever the student comes back to the page or to this screen (`active`), and tells `onWaiting` how much of it
+ * waits for an answer, for the number on the tab.
  */
-export default function Social({ token, user, onProfile, onExpire, onReport, onOpen, onMessage, onFriends = () => {},
+export default function Social({ token, user, active = true, onProfile, onExpire, onReport, onOpen, onMessage, onFriends = () => {},
   onWaiting = () => {}, hiddenIds = [] }) {
   const [data, setData] = useState(null);
   const [asked, setAsked] = useState(0);
   const [open, setOpen] = useState(null); // { kind: 'report' | 'remove', person }
-  const [status, setStatus] = useState('');
-  const [newFriend, setNewFriend] = useState(null);
+  const [news, setNews] = useState(null); // { text, person, friends: whether they are friends now, data: from before }
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,21 +44,20 @@ export default function Social({ token, user, onProfile, onExpire, onReport, onO
     request('/friends', { token }).then(result => { if (current) loaded(result); },
       err => { if (current) loaded(null, err); });
     return () => { current = false; };
-  }, [token, asked]);
+  }, [token, asked, active]);
   const reload = () => setAsked(previous => previous + 1);
   useEffect(() => {
     addEventListener('focus', reload);
     return () => removeEventListener('focus', reload);
   }, []);
 
-  async function act(path, options, done, accepted = null) {
-    setNewFriend(null);
+  async function act(path, options, text, person, friends = false) {
+    setNews(null);
     setBusy(true);
     setError('');
     try {
       await request(path, { ...options, token });
-      setStatus(done);
-      setNewFriend(accepted);
+      setNews({ text, person, friends, data });
       setOpen(null);
     } catch (err) {
       if (err.status === 401) return onExpire();
@@ -74,14 +73,18 @@ export default function Social({ token, user, onProfile, onExpire, onReport, onO
       reload();
       return result;
     }} />;
+  // Gone once a newer list no longer says the same, such as after a report or when the other person ended it.
+  const current = news && (data === news.data || data.friends.some(friend => friend.id === news.person.id) === news.friends)
+    ? news : null;
   const inInbox = open && (open.from === 'inbox');
   const waiting = data ? data.requests.length : 0;
   const tellWaiting = useEffectEvent(count => onWaiting(count));
   useEffect(() => { tellWaiting(waiting); }, [waiting]);
 
   return <>
-    <p role="status">{status}</p>
-    {newFriend && <button type="button" onClick={() => onMessage(newFriend.id)}><Icon name="chat" />Write to {newFriend.firstName}</button>}
+    <p role="status">{current?.text}</p>
+    {current?.friends && <button type="button" className="new-friend" onClick={() => onMessage(current.person.id)}>
+      <Icon name="chat" />Write to {current.person.firstName}</button>}
     {(error || loadError) && <p role="alert">{error || loadError}</p>}
     {(waiting > 0 || inInbox) && <section className="meet inbox" aria-labelledby="inbox-title">
       <h2 id="inbox-title">Waiting for you</h2>
@@ -99,10 +102,10 @@ export default function Social({ token, user, onProfile, onExpire, onReport, onO
           <div className="actions">
             <button type="button" disabled={busy} aria-label={'Accept ' + person.firstName}
               onClick={() => act('/friends/requests/' + person.id + '/accept', { method: 'POST' },
-                `You and ${person.firstName} are friends now.`, person)}>Accept</button>
+                `You and ${person.firstName} are friends now.`, person, true)}>Accept</button>
             <button type="button" className="secondary" disabled={busy} aria-label={'Decline ' + person.firstName}
               onClick={() => act('/friends/requests/' + person.id + '/decline', { method: 'POST' },
-                `Declined. ${person.firstName} isn’t told.`)}>Decline</button>
+                `Declined. ${person.firstName} isn’t told.`, person)}>Decline</button>
             <button type="button" className="text-button" aria-label={'Report ' + person.firstName}
               onClick={() => setOpen({ kind: 'report', from: 'inbox', person })}>Report</button>
           </div>
@@ -112,7 +115,7 @@ export default function Social({ token, user, onProfile, onExpire, onReport, onO
       {inInbox && report}
     </section>}
 
-    <People token={token} user={user} onProfile={onProfile} onExpire={onExpire} onReport={onReport} onSent={reload} />
+    <People token={token} user={user} contacts={data} onProfile={onProfile} onExpire={onExpire} onReport={onReport} onSent={reload} />
 
     {data && (data.friends.length > 0 || data.sent.length > 0 || (report && !inInbox)) && <section className="meet" aria-labelledby="friends-title">
       <h2 id="friends-title">Your friends</h2>
@@ -138,7 +141,7 @@ export default function Social({ token, user, onProfile, onExpire, onReport, onO
         Instagram, WhatsApp and events. Your chat disappears for you. {open.person.firstName} can still read it, but not write.</p>
         <div className="actions">
           <button type="button" className="danger" disabled={busy} onClick={() => act('/friends/' + open.person.id,
-            { method: 'DELETE' }, `${open.person.firstName} is no longer in your friends.`)}>Yes, remove</button>
+            { method: 'DELETE' }, `${open.person.firstName} is no longer in your friends.`, open.person)}>Yes, remove</button>
           <button type="button" className="text-button" onClick={() => setOpen(null)}>Keep</button>
         </div></div>}
     </section>}

@@ -15,6 +15,19 @@ describe('request', () => {
     expect(await request('/verification-requests/r1/decision', { method: 'POST', data: {} })).toBeNull();
   });
 
+  it('says in plain words that the server can’t be reached, without a status', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    const error = await request('/me').catch(err => err);
+    expect(error.message).toBe('We can’t reach the server. Check your connection and try again.');
+    expect(error.status).toBeUndefined();
+  });
+
+  it('leaves a request that was stopped on purpose as it is', async () => {
+    const stopped = new DOMException('Aborted', 'AbortError');
+    vi.stubGlobal('fetch', vi.fn(async () => { throw stopped; }));
+    await expect(request('/me', { signal: AbortSignal.abort() })).rejects.toBe(stopped);
+  });
+
   it('throws the API error with its status and code', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"code":"ACCOUNT_NOT_ACTIVE","message":"Not active"}',
       { status: 403 })));

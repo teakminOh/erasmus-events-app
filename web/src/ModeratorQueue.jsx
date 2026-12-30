@@ -73,7 +73,8 @@ export default function ModeratorQueue({ token, onBack, onExpire }) {
     {pending?.length === 0 && <p>No requests are waiting.</p>}
     <ul className="requests">{pending?.map(item => <li key={item.id} className="request">
       <div>
-        <strong>{item.organisationName || 'Individual organiser (no association)'}</strong>
+        <strong>{item.applicantName}</strong>
+        <span>{item.organisationName || 'Individual organiser (no association)'}</span>
         <span>Sent {date.format(new Date(item.submittedAt))}</span>
       </div>
       {open?.id === item.id
@@ -97,7 +98,9 @@ export default function ModeratorQueue({ token, onBack, onExpire }) {
               <button type="button" className="text-button" disabled={busy} onClick={() => setRejecting(true)}>Reject…</button>
             </div>}
         </div>
-        : <button disabled={busy} onClick={() => viewCard(item.id)}>Review</button>}
+        : item.hasPhoto === false
+          ? <p className="hint">The photo of their ID card hasn’t arrived, so there is nothing to review yet. They can send it again.</p>
+          : <button disabled={busy} onClick={() => viewCard(item.id)}>Review</button>}
     </li>)}</ul>
     <ReportQueue token={token} onExpire={onExpire} />
   </main>;

@@ -46,6 +46,24 @@ describe('Friends, requests and invites (F8, F27)', () => {
     expect(onMessage).toHaveBeenCalledWith('p1');
   });
 
+  it('drops the news about a new friend once they no longer are one', async () => {
+    state = { ...NONE, requests: [emre] };
+    const props = { token: 'jwt', user: { id: 'me' }, onProfile: vi.fn(), onExpire: vi.fn(), onReport: vi.fn(),
+      onOpen: vi.fn(), onMessage: vi.fn() };
+    const { rerender } = render(<Social {...props} active />);
+    const accept = await screen.findByRole('button', { name: 'Accept Emre' });
+    state = { ...NONE, friends: [emre] };
+    await userEvent.click(accept);
+    expect(await screen.findByText('You and Emre are friends now.')).toBeInTheDocument();
+
+    // The student reports them in the chat and comes back to this screen.
+    rerender(<Social {...props} active={false} />);
+    state = NONE;
+    rerender(<Social {...props} active />);
+    await waitFor(() => expect(screen.queryByText('You and Emre are friends now.')).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'Write to Emre' })).not.toBeInTheDocument();
+  });
+
   it('opens the chat with a friend, and says who has not answered yet', async () => {
     state = { ...NONE, friends: [jonas], sent: [{ id: 'p3', firstName: 'Zofia', hasPhoto: false }] };
     const onMessage = vi.fn();

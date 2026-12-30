@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { request } from './api.js';
 import OrganiserRequest from './OrganiserRequest.jsx';
 
-vi.mock('./api.js', () => ({ request: vi.fn() }));
+vi.mock('./api.js', async original => ({ ...await original(), request: vi.fn() }));
 
 const photo = new File(['card'], 'card.jpg', { type: 'image/jpeg' });
 const pending = { id: 'r1', status: 'PENDING', submittedAt: '2026-12-01T10:00:00Z', organisationName: 'ESN' };
@@ -55,6 +55,15 @@ describe('OrganiserRequest (F2)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('JPEG or PNG');
     expect(request).toHaveBeenCalledTimes(1);
     expect(storage).not.toHaveBeenCalled();
+  });
+
+  it('asks for the photo again when it never arrived', async () => {
+    request.mockResolvedValue([{ ...pending, hasPhoto: false }]);
+    show();
+    expect(await screen.findByText(/hasn’t reached us/)).toBeInTheDocument();
+    expect(screen.queryByText(/is being reviewed/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Association or programme (optional)')).toHaveValue('ESN');
+    expect(screen.getByRole('button', { name: 'Send request' })).toBeInTheDocument();
   });
 
   it('shows the upload error when Storage refuses the photo', async () => {

@@ -67,6 +67,15 @@ describe('Login', () => {
     expect(onResent).toHaveBeenCalledWith('ana@isep.ipp.pt');
   });
 
+  it('tells a suspended student so, without offering a new link', async () => {
+    request.mockRejectedValueOnce(Object.assign(new Error('A moderator suspended this account, so you can’t sign in.'),
+      { status: 403, code: 'ACCOUNT_SUSPENDED' }));
+    render(<Login onLogin={vi.fn()} notice="" />);
+    await signIn();
+    expect(await screen.findByRole('alert')).toHaveTextContent('A moderator suspended this account');
+    expect(screen.queryByRole('button', { name: 'Send a new link' })).not.toBeInTheDocument();
+  });
+
   it('links to account creation', async () => {
     const onSignup = vi.fn();
     render(<Login onLogin={vi.fn()} onSignup={onSignup} notice="" />);

@@ -17,6 +17,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
 import pt.labdsof.events.coreapi.common.ApiException;
+import pt.labdsof.events.coreapi.domain.AccountStatus;
 import pt.labdsof.events.coreapi.domain.Role;
 import pt.labdsof.events.coreapi.domain.User;
 import pt.labdsof.events.coreapi.store.UserStore;
@@ -87,6 +88,9 @@ public class AuthService {
 		}
 		limiter.clear(accountKey(email));
 		limiter.giveBack(addressKey);
+		if (user.get().status() == AccountStatus.SUSPENDED) {
+			throw ApiException.forbidden("ACCOUNT_SUSPENDED", "A moderator suspended this account, so you can’t sign in.");
+		}
 		if (!user.get().isActive()) {
 			throw ApiException.forbidden("ACCOUNT_NOT_ACTIVE", "This account is not active");
 		}

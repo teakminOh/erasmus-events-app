@@ -263,7 +263,9 @@ class ApiTest {
 		Response suspended = call(HttpMethod.GET, "/api/v1/events", null, student);
 		assertThat(suspended.status()).isEqualTo(401);
 		assertThat(suspended.body()).containsEntry("code", "ACCOUNT_NOT_ACTIVE");
-		assertThat(login(STUDENT, DemoData.DEMO_PASSWORD).status()).isEqualTo(403);
+		Response refused = login(STUDENT, DemoData.DEMO_PASSWORD);
+		assertThat(refused.status()).isEqualTo(403);
+		assertThat(refused.body()).containsEntry("code", "ACCOUNT_SUSPENDED");
 
 		User host = users.findById(DemoData.ORGANISER_ID).orElseThrow();
 		users.save(new User(host.id(), host.name(), host.schoolEmail(), host.passwordHash(), Role.STUDENT,

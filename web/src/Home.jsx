@@ -12,6 +12,7 @@ export default function Home({ token, onExpire, onDeleted }) {
   const [editing, setEditing] = useState(false);
   const [screen, setScreen] = useState('feed');
   const [error, setError] = useState('');
+  const [asked, setAsked] = useState(0);
   useScrollTop(editing ? 'stay' : screen);
 
   const loaded = useEffectEvent((result, err) => {
@@ -23,9 +24,10 @@ export default function Home({ token, onExpire, onDeleted }) {
     let current = true;
     request('/me', { token }).then(result => { if (current) loaded(result); }, err => { if (current) loaded(null, err); });
     return () => { current = false; };
-  }, [token]);
+  }, [token, asked]);
 
-  if (error) return <main><p role="alert">{error}</p></main>;
+  if (error) return <main><p role="alert">{error}</p>
+    <button type="button" onClick={() => { setError(''); setAsked(asked + 1); }}>Try again</button></main>;
   if (!profile) return <main><p role="status">Loading…</p></main>;
 
   const student = profile.role === 'STUDENT';

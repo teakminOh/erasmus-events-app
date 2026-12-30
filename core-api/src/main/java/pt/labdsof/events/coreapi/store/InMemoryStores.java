@@ -19,6 +19,7 @@ import org.springframework.context.annotation.Profile;
 
 import pt.labdsof.events.coreapi.domain.Category;
 import pt.labdsof.events.coreapi.domain.Event;
+import pt.labdsof.events.coreapi.domain.EventStatus;
 import pt.labdsof.events.coreapi.domain.EventView;
 import pt.labdsof.events.coreapi.domain.FeedFilter;
 import pt.labdsof.events.coreapi.domain.User;
@@ -148,9 +149,10 @@ public final class InMemoryStores {
 			if (filter.friendsGoing()) {
 				return List.of(); // friends exist only in PostgreSQL
 			}
-			return byId.values().stream().filter(event -> event.isActive(now)).filter(filter::matches)
-					.filter(event -> filter.mine() ? isMine(event, viewer)
-							: !hiddenEvents.contains(new Hidden(viewer, event.id())))
+			return byId.values().stream().filter(filter::matches)
+					.filter(event -> filter.mine() ? isMine(event, viewer, now)
+							: event.isActive(now) && (event.isOrganisedBy(viewer)
+									|| !hiddenEvents.contains(new Hidden(viewer, event.id()))))
 					.filter(event -> after == null || ORDER.compare(event, after) > 0)
 					.sorted(ORDER).limit(limit).map(event -> new EventView(event,
 							categories.findById(event.categoryId()).map(Category::name).orElse(null),
@@ -159,9 +161,11 @@ public final class InMemoryStores {
 					.toList();
 		}
 
-		private boolean isMine(Event event, UUID viewer) {
-			return event.organiserId().equals(viewer) || subscriptions.exists(event.id(), viewer)
-					|| subscriptions.waitlistPosition(event.id(), viewer) != null;
+		/** Also when it was cancelled, until it would have ended. */
+		private boolean isMine(Event event, UUID viewer, Instant now) {
+			return event.status() != EventStatus.REMOVED && !event.hasEnded(now)
+					&& (event.isOrganisedBy(viewer) || subscriptions.exists(event.id(), viewer)
+							|| subscriptions.waitlistPosition(event.id(), viewer) != null);
 		}
 
 		@Override

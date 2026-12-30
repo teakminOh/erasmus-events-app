@@ -60,7 +60,7 @@ class ApiDocumentation {
 					case "/api/v1/auth/verify-email" -> error(item.getPost(), "400", "INVALID_VERIFICATION_TOKEN or INVALID_INPUT.");
 					case "/api/v1/auth/login" -> {
 						error(item.getPost(), "401", "INVALID_CREDENTIALS.");
-						error(item.getPost(), "403", "ACCOUNT_NOT_ACTIVE.");
+						error(item.getPost(), "403", "ACCOUNT_NOT_ACTIVE (email not confirmed) or ACCOUNT_SUSPENDED.");
 						error(item.getPost(), "429", "TOO_MANY_ATTEMPTS: wait a few minutes.");
 					}
 					case "/api/v1/auth/forgot-password" -> {

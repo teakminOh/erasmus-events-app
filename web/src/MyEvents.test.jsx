@@ -31,6 +31,14 @@ describe('My events (F30)', () => {
     expect(onOpen).toHaveBeenCalledWith('2');
   });
 
+  it('marks a cancelled event instead of saying that the student is going', async () => {
+    request.mockResolvedValue({ items: [event('1', { subscribed: true, myStatus: 'GOING', status: 'CANCELLED' })] });
+    show();
+    const card = await screen.findByRole('listitem');
+    expect(within(card).getByText('Cancelled')).toBeInTheDocument();
+    expect(card).not.toHaveTextContent('going');
+  });
+
   it('loads only on the screen, and again each time it comes back', async () => {
     request.mockResolvedValueOnce({ items: [event('1', { subscribed: true })] }).mockResolvedValueOnce({ items: [] });
     const props = { token: 'jwt', userId: 'me', onOpen: vi.fn(), onFind: vi.fn(), onExpire: vi.fn() };

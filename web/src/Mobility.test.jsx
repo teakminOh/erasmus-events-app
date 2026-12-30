@@ -44,6 +44,22 @@ describe('Mobility', () => {
     expect(onSaved).toHaveBeenCalledOnce();
   });
 
+  it('refuses a new departure date in the past, but saves a stay that has just ended', async () => {
+    api();
+    const { unmount } = render(<Mobility token="jwt" profile={newStudent} onSaved={vi.fn()} onExpire={vi.fn()} />);
+    setDates('2020-02-01', '2020-07-15');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('This departure date is in the past.');
+    expect(request).not.toHaveBeenCalledWith('/me', expect.anything());
+    unmount();
+
+    const ended = { ...newStudent, arrivalDate: '2020-02-01', departureDate: '2020-07-15' };
+    const onSaved = vi.fn();
+    render(<Mobility token="jwt" profile={ended} onSaved={onSaved} onCancel={vi.fn()} onExpire={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSaved).toHaveBeenCalledOnce();
+  });
+
   it('saves up to two answers for the profile, each for a different sentence (F29)', async () => {
     api();
     const profile = { ...newStudent, arrivalDate: '2027-02-01', departureDate: '2027-07-15',

@@ -36,6 +36,17 @@ test('student finds an event, joins once and can leave after reloading', async (
   await expect(page.locator('ul.my-events').getByRole('button', { name: /Welcome Party/ })).toHaveCount(0);
 });
 
+test('the browser’s back button closes an event and shows the screen it was opened from', async ({ page }) => {
+  await login(page);
+  await page.locator('ul.events').getByRole('button', { name: /Welcome Party/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Welcome Party' })).toBeFocused();
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1, name: 'Plans and events' })).toBeVisible();
+  await expect(page.locator('ul.events').getByRole('button', { name: /Welcome Party/ })).toBeFocused();
+  await page.goForward();
+  await expect(page.getByRole('heading', { level: 1, name: 'Welcome Party' })).toBeVisible();
+});
+
 test('expired credentials return the student to login', async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('events-token', 'expired'));
   await page.goto('/');

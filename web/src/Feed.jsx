@@ -18,10 +18,15 @@ import SurpriseMe from './SurpriseMe.jsx';
 import Tabs, { chatFromUrl, pushTab, tabFromUrl } from './Tabs.jsx';
 import { fromQuickPlan } from './quickPlans.js';
 import { accentStyle } from './theme.js';
+import usePageFocus from './usePageFocus.js';
 import useScrollTop from './useScrollTop.js';
 
 const KEEP_PLACE = ['discover', 'mine', 'people', 'messages']; // screens that stay where the student left them
 const BACK_TO = { discover: 'All events', mine: 'My events', people: 'People', messages: 'Messages' };
+
+// An open event or form is a step in the browser's history, so its back button closes it and shows the screen it was
+// opened from. The step is only a note in history.state: the address stays the one of that screen.
+const pushStep = step => history.pushState(step, '', location.href);
 
 // The URL keeps the filters, so a reload or a shared link shows the same results. A search that ends after the student
 // went to another tab doesn't change the tab.
@@ -30,7 +35,7 @@ function keepInUrl(filters) {
   const now = new URLSearchParams(location.search);
   for (const name of ['tab', 'chat']) if (now.has(name)) params.set(name, now.get(name));
   const search = params.toString();
-  history.replaceState(null, '', location.pathname + (search ? '?' + search : ''));
+  history.replaceState(history.state, '', location.pathname + (search ? '?' + search : ''));
 }
 
 // Removes ?event=<id> from the address bar and keeps the filters.
@@ -70,8 +75,9 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
   const active = useRef(null);
   const query = toApiQuery(filters);
   const asked = useRef(query); // an answer to older filters must not replace the events of the newest ones
-  useScrollTop(form ? 'form' : detail ? 'event ' + detail.id : tab === 'messages' && chat ? 'chat ' + chat : tab,
-    KEEP_PLACE);
+  const opened = form ? 'form' : detail ? 'event ' + detail.id : null;
+  useScrollTop(opened ?? (tab === 'messages' && chat ? 'chat ' + chat : tab), KEEP_PLACE);
+  const rememberOpener = usePageFocus(opened);
 
   async function run(action) {
     active.current?.abort();
@@ -155,21 +161,36 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
   }
 
   function selectTab(next, friend = null) {
-    if (next !== tab || friend !== chat) pushTab(next, friend);
+    if (next === tab && friend === chat) return closeEvent();
+    pushTab(next, friend);
     setTab(next);
     setChat(friend);
     back();
   }
   // The browser's back and forward buttons. The address also has the filters of that moment.
   const travelled = useEffectEvent(() => {
+    const step = history.state ?? {};
     setTab(tabFromUrl());
     setChat(chatFromUrl());
-    setForm(null);
-    back();
+    if (step.event && step.event === detail?.id) {
+      setError('');
+      setForm(step.form ?? null);
+    } else {
+      back();
+      setForm(step.event ? null : step.form ?? null);
+      if (step.event) run(async api => {
+        const item = await api('/events/' + step.event);
+        if (history.state?.event !== step.event) return; // the student went on meanwhile
+        update(item);
+        setForm(step.form ?? null);
+      });
+    }
     const past = fromSearch(location.search);
     if (toSearch(past) !== toSearch(filters)) showFilters(past);
   });
   useEffect(() => {
+    // After a reload the screen itself is shown, so its step no longer has an open page.
+    if (history.state) history.replaceState(null, '', location.href);
     const listener = () => travelled();
     addEventListener('popstate', listener);
     return () => removeEventListener('popstate', listener);
@@ -209,6 +230,15 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
       setItems(previous => previous.map(item => ({ ...item, ...going.get(item.id) })));
     }, () => {}); // the names are right again at the next load
   }
+  /** An event opened on one of the screens. */
+  function show(item) {
+    update(item);
+    pushStep({ event: item.id });
+  }
+  function openEvent(id) {
+    rememberOpener();
+    run(async api => show(await api('/events/' + id)));
+  }
   function toggle() {
     run(async api => {
       try {
@@ -227,7 +257,7 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
     run(async api => {
       await api('/events/' + event.id + '/hidden', { method: 'PUT' });
       setItems(previous => previous.filter(item => item.id !== event.id));
-      setDetail(null);
+      if (detail) closeEvent();
       setHidden({ id: event.id, title: event.title });
       setHiddenIds(previous => [...previous, event.id]);
     });
@@ -247,18 +277,24 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
 
   // ---------- organiser actions (F3, #25) ----------
   function openForm(mode, quickPlan = null) {
+    if (!detail) rememberOpener();
     setError('');
     setTemplate(quickPlan && fromQuickPlan(quickPlan));
     setForm(mode);
+    pushStep(mode === 'edit' ? { event: detail.id, form: mode } : { form: mode });
   }
   function saveEvent(data) {
     run(async api => {
       const saved = form === 'create'
         ? await api('/events', { method: 'POST', data })
         : await api('/events/' + detail.id, { method: 'PATCH', data });
-      if (form === 'create') stale.current = true;
       update(saved);
+      if (form === 'edit') return closeForm();
+      stale.current = true;
       setForm(null);
+      // The new event takes the place of its form, so going back doesn't show the form again.
+      if (history.state?.form) history.replaceState({ event: saved.id }, '', location.href);
+      else pushStep({ event: saved.id });
     });
   }
   function cancelEvent() {
@@ -270,6 +306,16 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
     setDetail(null);
     if (stale.current) { stale.current = false; load(null); }
   }
+  // Closing a page with its own button also takes its step out of the history. An event from a link has no step.
+  function closeEvent() {
+    back();
+    if (history.state?.event && !history.state.form) history.back();
+  }
+  function closeForm() {
+    setError('');
+    setForm(null);
+    if (history.state?.form) history.back();
+  }
 
   // F7: a report goes to the moderators. ReportForm shows the result; an expired session signs out.
   async function report(data) {
@@ -280,17 +326,18 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
     }
   }
 
+  const isOwn = event => Boolean(user) && event.organiserId === user.id;
   let page = null;
   if (form) {
     const plan = form === 'edit' ? detail.kind === 'PLAN' : user?.role !== 'ORGANISER';
     page = <EventForm event={form === 'edit' ? detail : null} template={form === 'create' ? template : null} plan={plan}
       categories={categories} busy={busy} error={error}
-      onSubmit={saveEvent} onCancel={() => { setError(''); setForm(null); }} />;
+      onSubmit={saveEvent} onCancel={closeForm} />;
   }
   else if (detail) {
     page = <EventDetail token={token} event={detail} busy={busy} error={error} onToggle={toggle} onHide={() => hide(detail)}
-      canManage={user?.id === detail.organiserId} onEdit={() => openForm('edit')} onCancelEvent={cancelEvent}
-      onReport={report} onBack={back} backTo={BACK_TO[tab]}
+      canManage={isOwn(detail)} onEdit={() => openForm('edit')} onCancelEvent={cancelEvent}
+      onReport={report} onBack={closeEvent} backTo={BACK_TO[tab]}
       share={student && <SendToFriend key={detail.id} token={token} event={detail} onExpire={onExpire}
         onChat={id => selectTab('messages', id)} />} />;
   }
@@ -310,15 +357,14 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
     </div></div>
     {/* F25: a newcomer first sees plans to join this week and a quick way to ask others to meet. */}
     {student && <MeetPeople token={token} user={user} onExpire={onExpire}
-      onOpen={plan => run(async api => update(await api('/events/' + plan.id)))}
-      onJoined={joined => { update(joined); }} onQuickPlan={quickPlan => openForm('create', quickPlan)}
+      onOpen={plan => openEvent(plan.id)}
+      onJoined={joined => { rememberOpener(); show(joined); }} onQuickPlan={quickPlan => openForm('create', quickPlan)}
       onSeeAll={seeAllPlans} changed={changed} version={friendChanges} />}
     {/* F19: events ranked by the student's interests, each with a reason. No AI. */}
     {student && <ForYou token={token} onExpire={onExpire} changed={changed} hiddenIds={hiddenIds}
-      version={friendChanges} onOpen={id => run(async api => update(await api('/events/' + id)))} />}
+      version={friendChanges} onOpen={openEvent} />}
     {/* AI1: picks outside the student's usual categories, computed in the background. */}
-    {student && <SurpriseMe token={token} onExpire={onExpire}
-      onOpen={id => run(async api => update(await api('/events/' + id)))} />}
+    {student && <SurpriseMe token={token} onExpire={onExpire} onOpen={openEvent} />}
     <FilterBar filters={filters} categories={categories} student={student}
       hasStay={Boolean(user?.arrivalDate && user?.departureDate)}
       onApply={applyFilters} onClear={clearFilters} />
@@ -333,10 +379,9 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
       className="category-section" aria-labelledby={'category-' + section.id} style={byDay ? undefined : accentStyle(section)}>
       <h2 id={'category-' + section.id}>{section.name}</h2>
       <ul className="events">{section.items.map(item => <li key={item.id} style={accentStyle(item.category)}>
-        <EventCard token={token} event={item} disabled={busy}
-          onOpen={() => run(async api => update(await api('/events/' + item.id)))} />
-        <button type="button" className="text-button hide" disabled={busy} onClick={() => hide(item)}
-          aria-describedby={'title-' + item.id}>Not interested</button>
+        <EventCard token={token} event={item} own={isOwn(item)} disabled={busy} onOpen={() => openEvent(item.id)} />
+        {!isOwn(item) && <button type="button" className="text-button hide" disabled={busy} onClick={() => hide(item)}
+          aria-describedby={'title-' + item.id}>Not interested</button>}
       </li>)}</ul>
     </section>)}
     {busy && <p role="status">Loading events…</p>}
@@ -345,29 +390,22 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
         <button type="button" onClick={clearFilters}>Clear filters</button></div>
       : <p>No upcoming events yet.</p>)}
     {next && <button disabled={busy} onClick={() => load(next)}>Load more events</button>}
-    <div className="snackbar-area" role="status">
-      {hidden && <div className="snackbar">
-        <span>“{hidden.title}” is hidden from your feed.</span>
-        <button type="button" disabled={busy} onClick={undoHide}>Undo</button>
-        <button type="button" className="text-button" onClick={() => setHidden(null)}>Dismiss</button>
-      </div>}
-    </div>
   </main>
     {/* F30: what the student goes to, waits for or posted. */}
     {student && <main hidden={page !== null || tab !== 'mine'}>
       <div className="title-row"><h1>My events</h1></div>
       {error && <p role="alert">{error}</p>}
       <MyEvents token={token} userId={user.id} active={page === null && tab === 'mine'} disabled={busy} onExpire={onExpire}
-        onOpen={id => run(async api => update(await api('/events/' + id)))} onFind={() => selectTab('discover')} />
+        onOpen={openEvent} onFind={() => selectTab('discover')} />
     </main>}
     {/* F8, F26: who said hi, people who arrived around the same time, and friends. */}
     {student && <main hidden={page !== null || tab !== 'people'}>
       <div className="title-row"><h1>People</h1>
         {onEditStay && <button type="button" className="text-button" onClick={onEditStay}>Edit my stay</button>}</div>
       {error && <p role="alert">{error}</p>}
-      <Social token={token} user={user} onProfile={onProfile} onExpire={onExpire} onReport={report}
+      <Social token={token} user={user} active={tab === 'people'} onProfile={onProfile} onExpire={onExpire} onReport={report}
         hiddenIds={hiddenIds} onFriends={refreshFriends} onWaiting={setWaiting} onMessage={id => selectTab('messages', id)}
-        onOpen={id => run(async api => update(await api('/events/' + id)))} />
+        onOpen={openEvent} />
     </main>}
     {/* F28: chat with friends. */}
     {student && <main hidden={page !== null || tab !== 'messages'} className={chat ? 'chatting' : undefined}>
@@ -379,7 +417,15 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
           const result = await report(data);
           refreshFriends();
           return result;
-        }} onOpen={id => run(async api => update(await api('/events/' + id)))} />
+        }} onOpen={openEvent} />
     </main>}
+    {/* On every screen, because an event can be hidden from the page it was opened from. */}
+    <div className="snackbar-area" role="status">
+      {hidden && <div className="snackbar">
+        <span>“{hidden.title}” is hidden from your feed.</span>
+        <button type="button" disabled={busy} onClick={undoHide}>Undo</button>
+        <button type="button" className="text-button" onClick={() => setHidden(null)}>Dismiss</button>
+      </div>}
+    </div>
   </>;
 }

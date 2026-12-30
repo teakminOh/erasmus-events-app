@@ -1,12 +1,21 @@
 const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/$/, '');
 
+/** Like fetch, but says it in plain words when the server can't be reached. That error has no `status`. */
+export async function reach(url, options) {
+  try { return await fetch(url, options); }
+  catch (err) {
+    if (options?.signal?.aborted) throw err; // stopped on purpose
+    throw new Error('We can’t reach the server. Check your connection and try again.', { cause: err });
+  }
+}
+
 async function send(path, { token, method = 'GET', data, signal } = {}) {
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   // A photo is sent as it is, everything else as JSON.
   const file = data instanceof Blob;
   if (data) headers['Content-Type'] = file ? data.type : 'application/json';
-  const response = await fetch(`${baseUrl}/api/v1${path}`, {
+  const response = await reach(`${baseUrl}/api/v1${path}`, {
     method, headers, signal, body: file ? data : data ? JSON.stringify(data) : undefined
   });
   if (!response.ok) {

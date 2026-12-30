@@ -68,6 +68,15 @@ describe('Home', () => {
     expect(screen.queryByRole('button', { name: 'Edit my stay' })).not.toBeInTheDocument();
   });
 
+  it('can try again when the server could not be reached', async () => {
+    api({ role: 'ORGANISER', arrivalDate: null, departureDate: null, interests: [] });
+    request.mockRejectedValueOnce(new Error('We can’t reach the server.'));
+    render(<Home token="jwt" onExpire={vi.fn()} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('We can’t reach the server.');
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: 'Plans and events' })).toBeInTheDocument();
+  });
+
   it('signs out when the token is rejected', async () => {
     request.mockRejectedValue(Object.assign(new Error('Unauthorized'), { status: 401 }));
     const onExpire = vi.fn();

@@ -17,6 +17,7 @@ insert into storage.objects values ('id-cards', 'sample'), ('event-images', 'sam
 \ir ../supabase/migrations/20261128000100_core.sql
 \ir ../supabase/migrations/20261128000600_organiser_verification.sql
 \ir ../supabase/migrations/20261129000100_verification_upload_window.sql
+\ir ../supabase/migrations/20261231000100_id_card_arrival.sql
 
 do $$
 begin
@@ -60,7 +61,13 @@ declare
     pending uuid := (select id from core.verification_requests where status='PENDING');
 begin
     update core.verification_requests set upload_until=now() + interval '5 minutes' where id=pending;
+    if (select photo_at from core.verification_requests where id=pending) is not null then
+        raise exception 'A request without a photo says that it has one';
+    end if;
     insert into storage.objects values ('id-cards', pending::text);
+    if (select photo_at from core.verification_requests where id=pending) is null then
+        raise exception 'The arrival of the photo was not recorded';
+    end if;
     delete from storage.objects where name=pending::text;
     update core.verification_requests set upload_until=now() - interval '1 second' where id=pending;
     begin

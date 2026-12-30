@@ -9,7 +9,7 @@ import java.util.UUID;
 /**
  * {@code kind} shows only plans or only official events (F20); null shows both. {@code friendsGoing} shows only events a
  * friend of the viewer goes to, and plans a friend posted (F9). {@code mine} shows only events the viewer goes to, waits
- * for or posted (F30), also when they hid them from the feed.
+ * for or posted (F30), also when they hid them from the feed or when they were cancelled.
  */
 public record FeedFilter(List<UUID> categories, String query, String place, Instant from, Instant to,
 		BigDecimal maxPrice, EventKind kind, boolean friendsGoing, boolean mine) {

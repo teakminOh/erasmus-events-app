@@ -1,6 +1,7 @@
 import React, { useEffect, useEffectEvent, useState } from 'react';
 import { request } from './api.js';
 import { LANGUAGES, MAX_LANGUAGES, countryName, languageName, sortedCountries } from './erasmus.js';
+import { quickDates } from './filters.js';
 import { VISIBLE_TO_OTHERS } from './People.jsx';
 import PhotoField from './PhotoField.jsx';
 import { MAX_ANSWER, MAX_PROMPTS, PROMPTS } from './prompts.js';
@@ -39,6 +40,12 @@ export default function Mobility({ token, profile, onSaved, onCancel, onExpire, 
     // ISO dates compare correctly as strings; the API also checks this and the 12-month limit.
     if (departureDate <= arrivalDate) {
       setDateError('Your departure date must be after your arrival date.');
+      return;
+    }
+    // The account goes 30 days after this date, so a wrong year would delete it. A stay that has just ended can still
+    // be saved as it is.
+    if (departureDate !== profile.departureDate && departureDate < quickDates().today.from) {
+      setDateError('This departure date is in the past. Check the day and the year.');
       return;
     }
     const languages = fields.getAll('languages');

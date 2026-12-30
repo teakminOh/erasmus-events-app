@@ -1,5 +1,6 @@
 package pt.labdsof.events.coreapi;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -53,6 +54,12 @@ class VerificationApiTest {
 				.method(method).uri(path).headers(h -> h.setBearerAuth(who.token())).contentType(MediaType.APPLICATION_JSON);
 	}
 
+	private Map<String, Object> pending(Actor moderator, UUID id) {
+		return call(moderator, HttpMethod.GET, "?status=PENDING").retrieve()
+				.body(new ParameterizedTypeReference<List<Map<String, Object>>>() { })
+				.stream().filter(request -> request.get("id").equals(id.toString())).findFirst().orElseThrow();
+	}
+
 	private int status(RestClient.RequestHeadersSpec<?> request) {
 		return request.exchange((req, res) -> res.getStatusCode().value());
 	}
@@ -69,6 +76,10 @@ class VerificationApiTest {
 		Map<String, Object> created = call(student, HttpMethod.POST, "").body(Map.of("organisationName", "Society"))
 				.retrieve().body(JSON);
 		UUID id = UUID.fromString((String) created.get("id"));
+		// The moderator sees whose request it is, and whether its photo arrived (Storage records that).
+		assertThat(pending(reviewer, id)).containsEntry("applicantName", "Synthetic").containsEntry("hasPhoto", false);
+		db.sql("update core.verification_requests set photo_at = now() where id = ?").param(id).update();
+		assertThat(pending(reviewer, id)).containsEntry("hasPhoto", true);
 		String card = "/" + id + "/id-card-url";
 		String decision = "/" + id + "/decision";
 		when(storage.read(id)).thenReturn("https://example.invalid/short-lived");

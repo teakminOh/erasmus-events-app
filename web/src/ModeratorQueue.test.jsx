@@ -7,8 +7,8 @@ import ModeratorQueue from './ModeratorQueue.jsx';
 
 vi.mock('./api.js', () => ({ request: vi.fn(), requestPhoto: vi.fn(async () => { throw new Error('no photo'); }) }));
 
-const esn = { id: 'r1', status: 'PENDING', submittedAt: '2026-12-01T10:00:00Z', organisationName: 'Erasmus Student Network' };
-const solo = { id: 'r2', status: 'PENDING', submittedAt: '2026-12-01T11:00:00Z', organisationName: null };
+const esn = { id: 'r1', applicantName: 'Ana Silva', hasPhoto: true, status: 'PENDING', submittedAt: '2026-12-01T10:00:00Z', organisationName: 'Erasmus Student Network' };
+const solo = { id: 'r2', applicantName: 'Ben Jones', hasPhoto: true, status: 'PENDING', submittedAt: '2026-12-01T11:00:00Z', organisationName: null };
 let reports = [];
 const fakePlan = { id: 'p1', eventId: 'e1', eventTitle: 'Free iPhones at the beach', userId: null, userName: null,
   reason: 'FAKE', details: 'Asks for a deposit', createdAt: '2026-12-20T10:00:00Z', openReports: 2 };
@@ -27,6 +27,17 @@ function api() {
     throw new Error('Unexpected request ' + path);
   });
 }
+
+describe('ModeratorQueue requests (F2)', () => {
+  it('names the applicant, and offers no review while the photo is missing', async () => {
+    request.mockReset().mockImplementation(async path => path === '/verification-requests'
+      ? [esn, { ...solo, hasPhoto: false }] : []);
+    render(<ModeratorQueue token="jwt" onBack={vi.fn()} onExpire={vi.fn()} />);
+    expect(await screen.findByText('Ana Silva')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Review' })).toHaveLength(1);
+    expect(screen.getByText('Ben Jones').closest('li')).toHaveTextContent('hasn’t arrived');
+  });
+});
 
 describe('ModeratorQueue reports (F7)', () => {
   beforeEach(() => { request.mockReset(); reports = [fakePlan, secondOnPlan, spammer]; });

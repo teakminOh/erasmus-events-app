@@ -67,6 +67,20 @@ describe('App sessions', () => {
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
   });
 
+  it('clears the address on "Sign out", but keeps it when the login expires', async () => {
+    history.replaceState(null, '', '/?q=salsa&tab=messages&chat=p1');
+    sessionStorage.setItem('events-token', 'jwt');
+    const { unmount } = render(<App />);
+    await userEvent.click(screen.getByText('Home of jwt'));
+    expect(location.search).toBe('?q=salsa&tab=messages&chat=p1');
+    unmount();
+
+    sessionStorage.setItem('events-token', 'jwt');
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(location.search).toBe('');
+  });
+
   it('follows another tab that signs out', () => {
     localStorage.setItem('events-token', 'jwt');
     render(<App />);

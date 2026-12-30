@@ -13,8 +13,9 @@ export default function CheckEmail({ email, onSignIn }) {
     setError('');
     try {
       await request('/auth/resend-verification', { method: 'POST', data: { email } });
-      // The API answers the same for every address, so we don't claim that an email was sent.
-      setStatus('If your account still needs confirming, a new link is on its way.');
+      // The API answers the same for every address and also when it sent one less than a minute ago, so we don't claim
+      // that an email was sent.
+      setStatus('If your account still needs confirming and your last link is more than a minute old, a new link is on its way.');
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
   }

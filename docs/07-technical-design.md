@@ -155,7 +155,7 @@ Outbox rows are small and **versioned**, for example `{ "v": 1, "type": "EVENT_C
 11. Only **PUBLISHED** events that haven't ended can be recommended or mentioned by the assistant. Events with an **OPEN** report, and events that start after the student's **departureDate**, are excluded.
 12. Every "For you" event and every **Recommendation** has a human-readable **reason** that is shown to the student.
 13. A **Recommendation** is a "Surprise me" pick made by the AI, or by the rule-based fallback when the AI fails (then **fallback** is true). It prefers events in categories the student is not interested in and has never subscribed to. If there are none, it uses the categories the student has subscribed to least.
-14. An event a student **hides** ("Not interested") is never recommended to them again. This is stored even when personalisation is off.
+14. An event a student **hides** ("Not interested") is never recommended to them again. This is stored even when personalisation is off. Nobody can hide their own event.
 15. Personalisation uses the student's **subscriptions**. If **personalisationEnabled** is false, "For you" ignores them and uses only the student's chosen interests, the friends going (F9) and popular events.
 16. An **ASSISTANT** message can only reference events that exist. Every event it mentions is linked through *references*.
 17. Assistant conversations are deleted after **6 months**, or right away when the student clears their history.

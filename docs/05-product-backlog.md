@@ -50,12 +50,13 @@ Given / When / Then criteria for the *Must* features. Each story must also meet 
 - **Given** an email whose domain belongs to a registered host university, **when** the student signs up, **then** the account is created as `PENDING_EMAIL` and a verification email is sent.
 - **Given** an email from any other domain, **when** the student signs up, **then** sign-up is refused with a message saying only host-university emails are accepted.
 - **Given** a pending account, **when** the student opens the verification link, **then** the account becomes `ACTIVE` and the student is asked for their arrival and departure dates and interests.
-- **Given** a departure date before the arrival date, or a stay longer than 12 months, **when** the student saves, **then** the dates are rejected.
+- **Given** a departure date before the arrival date, a new departure date in the past, or a stay longer than 12 months, **when** the student saves, **then** the dates are rejected.
 - **Given** an account that is not `ACTIVE`, **when** the student tries to log in, **then** access is refused.
 
 ### F2 – Organiser verification
 
-- **Given** an active student, **when** they submit a photo of their ID card and, optionally, the name of the association or programme they represent, **then** a verification request is created as `PENDING` and appears in the moderator queue.
+- **Given** an active student, **when** they submit a photo of their ID card and, optionally, the name of the association or programme they represent, **then** a verification request is created as `PENDING` and appears in the moderator queue, with their name.
+- **Given** a request whose photo never arrived, **then** the moderator sees that there is nothing to review yet, and the student is asked to send the photo again.
 - **Given** a pending request, **when** a moderator approves it, **then** the user's role becomes `ORGANISER` and the ID card image is deleted.
 - **Given** a moderator rejects a request, **then** a reason is required and is shown to the requester, and the ID card image is deleted.
 - **Given** a pending request, **then** only the reviewing moderator can see the ID card image.
@@ -192,7 +193,8 @@ New messages are shown in the app only, not sent by email.
 ### F30 – My events and reminders
 
 - **Given** a student, **when** they open "My events", **then** they see the upcoming events they are going to, wait for or posted, soonest first, each saying which of the three it is. An event they joined and later hid from the feed is still there.
-- **Given** a student leaves an event, or it is cancelled or has ended, **then** it is no longer in the list.
+- **Given** a student leaves an event, or it has ended, **then** it is no longer in the list.
+- **Given** an event in the list is cancelled, **then** it stays there, marked "Cancelled", until it would have ended.
 - **Given** a student who joined at least a day before the start, **when** the event is less than 24 hours away, **then** they get one email with its title, day, time and place, and how to give their place back. Someone who joined later gets none.
 - **Given** an event that moved to another day, **then** the student is reminded again for the new day.
 - **Given** 50 reminders in the last 24 hours, **then** the rest wait, soonest events first, so sign-up and change emails still fit in the provider's daily limit.

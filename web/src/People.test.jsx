@@ -88,6 +88,21 @@ describe('Around the same time as you (F26)', () => {
     expect(onSent).toHaveBeenCalled();
   });
 
+  it('drops "Sent!" once the request is no longer waiting', async () => {
+    request.mockImplementation(async path => (path === '/me/people' ? { items: [sofia] }
+      : path === '/me/invitable-events' ? { items: [] } : { friends: false }));
+    const props = { token: 'jwt', user: { id: 'me', discoverable: true }, onProfile: vi.fn(), onExpire: vi.fn(), onReport: vi.fn() };
+    const { rerender } = render(<People {...props} contacts={{ friends: [], sent: [] }} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Say hi to Sofia' }));
+    await userEvent.type(screen.getByLabelText('Your message'), 'Hi!');
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText(/Sent! You’ll be friends/)).toBeInTheDocument();
+    rerender(<People {...props} contacts={{ friends: [], sent: [sofia] }} />);
+    expect(screen.getByText(/Sent! You’ll be friends/)).toBeInTheDocument();
+    rerender(<People {...props} contacts={{ friends: [sofia], sent: [] }} />);
+    expect(screen.queryByText(/Sent! You’ll be friends/)).not.toBeInTheDocument();
+  });
+
   it('replies to an answer on the profile', async () => {
     request.mockImplementation(async path => (path === '/me/people' ? { items: [sofia] }
       : path === '/me/invitable-events' ? { items: [] } : { friends: false }));

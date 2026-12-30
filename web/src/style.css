@@ -65,7 +65,7 @@ header {
   .tabs [aria-current] { color: var(--brand); box-shadow: inset 0 3px var(--brand); }
   .tabs .badge { position: absolute; top: .25rem; left: calc(50% + .5rem); }
   .tabs ~ main { margin-bottom: 8rem; }
-  .tabs ~ main .snackbar-area { bottom: 5.2rem; }
+  .tabs ~ .snackbar-area { bottom: 5.2rem; }
 }
 
 main { margin: 2.5rem auto 5rem; width: min(90%, 68rem); }
@@ -111,6 +111,7 @@ button:hover:not(:disabled) { background: var(--brand-dark); }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { opacity: .6; cursor: not-allowed; }
 :focus-visible { outline: 3px solid #a45813; outline-offset: 3px; }
+h1:focus-visible { outline: none; } /* a title only gets the focus when its page opens (usePageFocus.js) */
 button.danger { background: var(--danger); }
 button.secondary { background: #fff; color: var(--brand); box-shadow: inset 0 0 0 1.5px var(--brand); }
 button.secondary:hover:not(:disabled) { background: var(--brand-tint); }
@@ -150,6 +151,7 @@ button.danger:hover:not(:disabled) { background: #7a321f; }
 
 /* ---------- feed ---------- */
 .title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+main > .title-row { margin-bottom: 1.2rem; }
 .title-row h1 { margin-bottom: .4rem; }
 .filters {
   display: grid; gap: 1rem; margin: 1rem 0 .5rem; padding: 1.1rem 1.2rem;
@@ -205,6 +207,7 @@ button.danger:hover:not(:disabled) { background: #7a321f; }
 .pill { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .65rem; border-radius: 999px; font-size: .82rem; font-weight: 700; }
 .pill.yes { background: var(--brand-tint); color: var(--brand); }
 .pill.friends { background: var(--sun); color: var(--brand-dark); }
+.pill.cancelled { background: var(--danger-tint); color: var(--danger); }
 /* The photos of the friends who are going overlap, before their names. */
 .faces { display: inline-flex; margin-left: -.35rem; }
 .faces .avatar { width: 1.7rem; height: 1.7rem; font-size: .75rem; box-shadow: 0 0 0 2px var(--sun); }
@@ -225,6 +228,7 @@ main > button:last-of-type { margin-top: 1.5rem; }
 .category { display: inline-flex; padding: .25rem .8rem; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; font-size: .85rem; }
 .organiser { display: flex; align-items: center; gap: .4rem; font-weight: 650; margin: 0; }
 .event-hero > p:last-child { margin-bottom: 0; }
+.description { white-space: pre-line; } /* as it was written, with its lines */
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; margin: 0 0 1.5rem; }
 .facts > div { padding: 1rem 1.1rem; background: var(--surface); border-radius: var(--radius-small); box-shadow: var(--shadow); }
 .facts .icon { color: var(--accent); }
@@ -304,7 +308,7 @@ a.button:hover { background: var(--brand-dark); }
 
 /* ---------- wider forms and small screens ---------- */
 .login.form-wide { max-width: 44rem; }
-.pair { display: grid; gap: 1.1rem; }
+.pair { display: grid; gap: 1.1rem; align-items: start; }
 @media (min-width: 36rem) { .pair { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 40rem) {
   .filter-fields { grid-template-columns: 1fr 1fr; }
@@ -318,6 +322,7 @@ a.button:hover { background: var(--brand-dark); }
 .your-data h2 { font-size: 1.15rem; margin: 0 0 .6rem; }
 
 /* ---------- people who arrived around the same time (F26) ---------- */
+.new-friend { margin-bottom: 1.5rem; }
 .avatar { display: grid; place-items: center; flex: none; width: 6.5rem; height: 6.5rem; border-radius: 50%; overflow: hidden;
   background: var(--brand-tint); color: var(--brand); font-size: 2.4rem; font-weight: 800; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }

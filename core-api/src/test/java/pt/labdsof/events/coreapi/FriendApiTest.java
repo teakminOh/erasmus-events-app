@@ -224,21 +224,27 @@ class FriendApiTest extends StudentsApiTest {
 		UUID full = event(ben, "PUBLISHED");
 		UUID own = event(ana, "PUBLISHED");
 		event(ben, "PUBLISHED");
-		UUID cancelled = event(ben, "PUBLISHED");
+		UUID cancelled = event(ben, "CANCELLED");
+		UUID removed = event(ben, "PUBLISHED");
 		db.sql("update core.events set capacity = 1 where id = ?").param(full).update();
 		status(student("First", false), HttpMethod.PUT, "/events/" + full + "/subscription", null);
-		for (UUID event : List.of(joined, full, cancelled)) {
+		for (UUID event : List.of(joined, full, removed)) {
 			assertThat(status(ana, HttpMethod.PUT, "/events/" + event + "/subscription", null)).isEqualTo(200);
 		}
 		// Straight in the database, so no email is queued for the notification worker test.
-		db.sql("update core.events set status = 'REMOVED' where id = ?").param(cancelled).update();
-		// Hiding it only takes it out of the feed.
+		db.sql("update core.events set status = 'REMOVED' where id = ?").param(removed).update();
+		db.sql("insert into core.subscriptions (user_id, event_id) values (?, ?)").params(ana.id(), cancelled).update();
+		// Hiding it only takes it out of the feed, and an own event not even out of that.
 		status(ana, HttpMethod.PUT, "/events/" + joined + "/hidden", null);
+		status(ana, HttpMethod.PUT, "/events/" + own + "/hidden", null);
+		assertThat((List<Map<String, Object>>) call(ana, HttpMethod.GET, "/events?limit=100", null).getBody().get("items"))
+				.extracting(item -> item.get("id")).contains(own.toString())
+				.doesNotContain(joined.toString(), cancelled.toString(), removed.toString());
 
 		assertThat((List<Map<String, Object>>) call(ana, HttpMethod.GET, "/events?mine=true&limit=100", null).getBody()
 				.get("items")).extracting(item -> item.get("id"), item -> item.get("myStatus"))
 				.containsExactlyInAnyOrder(tuple(joined.toString(), "GOING"), tuple(full.toString(), "WAITLISTED"),
-						tuple(own.toString(), "NONE"));
+						tuple(own.toString(), "NONE"), tuple(cancelled.toString(), "GOING"));
 	}
 
 	@Test

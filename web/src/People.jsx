@@ -19,13 +19,13 @@ export const VISIBLE_TO_OTHERS = 'They see your first name, photo, home country,
 
 /**
  * Students who arrived around the same time (F26), best matches first. Opt-in: until the student turns it on, it
- * only explains what others would see.
+ * only explains what others would see. `contacts` are the newest friends and sent requests, from GET /friends.
  */
-export default function People({ token, user, onProfile, onExpire, onReport, onSent }) {
+export default function People({ token, user, contacts, onProfile, onExpire, onReport, onSent }) {
   const [items, setItems] = useState(null);
   const [reporting, setReporting] = useState(null);
   const [greeting, setGreeting] = useState(null); // { person, invite, prompt }
-  const [sent, setSent] = useState('');
+  const [sent, setSent] = useState(null); // { text, id, list: 'friends' | 'sent', contacts }: who a hi was sent to
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -52,6 +52,9 @@ export default function People({ token, user, onProfile, onExpire, onReport, onS
     } finally { setBusy(false); }
   }
 
+  // The news about a hi goes once the lists have changed and no longer say the same.
+  const sentHolds = sent && (contacts === sent.contacts || contacts?.[sent.list].some(person => person.id === sent.id));
+
   if (!items && !error) return null;
   return <section className="meet around" aria-labelledby="people-around-title">
     <h2 id="people-around-title">Around the same time as you</h2>
@@ -65,16 +68,16 @@ export default function People({ token, user, onProfile, onExpire, onReport, onS
       ? <p>Nobody else has turned this on yet. New students show up here as they arrive.</p>
       : <Carousel items={items} token={token} paused={Boolean(greeting || reporting)}
         onReport={person => { setGreeting(null); setReporting(person); }}
-        onHi={(person, invite, prompt) => { setReporting(null); setSent(''); setGreeting({ person, invite, prompt }); }} />)}
-    <p role="status">{sent}</p>
+        onHi={(person, invite, prompt) => { setReporting(null); setSent(null); setGreeting({ person, invite, prompt }); }} />)}
+    <p role="status">{sentHolds && sent.text}</p>
     {greeting && <HiForm key={greeting.person.id + greeting.invite + greeting.prompt?.prompt} person={greeting.person} invite={greeting.invite}
       prompt={greeting.prompt} token={token} onExpire={onExpire} onClose={() => setGreeting(null)} onSent={result => {
         // They move to the friends section: waiting for an answer, or already a friend if they had said hi first.
         setItems(previous => previous.filter(item => item.id !== greeting.person.id));
-        const name = greeting.person.firstName;
-        setSent(result.friends
+        const { id, firstName: name } = greeting.person;
+        setSent({ id, contacts, list: result.friends ? 'friends' : 'sent', text: result.friends
           ? `${name} had already said hi, so you’re friends now. Your message is in your chat.`
-          : `Sent! You’ll be friends as soon as ${name} accepts.`);
+          : `Sent! You’ll be friends as soon as ${name} accepts.` });
         setGreeting(null);
         onSent?.();
       }} />}

@@ -308,6 +308,40 @@ class EventServiceTest {
 	}
 
 	@Test
+	void aCancelledEventStaysInMyEventsAndARemovedOneDoesNot() {
+		UUID cancelled = planWithPlaces(1);
+		UUID removed = service.create(organiser, details("Fake party", inDays(4), "0")).event().id();
+		CurrentUser ana = anotherStudent();
+		CurrentUser ben = anotherStudent();
+		service.subscribe(ana, cancelled);
+		service.subscribe(ben, cancelled);
+		service.subscribe(ana, removed);
+		service.cancel(student, cancelled);
+		Event fake = events.findById(removed).orElseThrow();
+		events.save(new Event(fake.id(), fake.organiserId(), fake.categoryId(), fake.place(), fake.title(),
+				fake.description(), fake.startsAt(), fake.endsAt(), fake.price(), fake.ticketLink(), EventStatus.REMOVED,
+				null, fake.kind(), fake.capacity(), fake.chatLink()));
+
+		FeedFilter filter = new FeedFilter(null, null, null, null, null, null, null, false, true);
+		for (CurrentUser who : List.of(student, ana, ben)) {
+			assertThat(service.feed(who, filter, null, 20).items()).extracting(view -> view.event().status())
+					.containsExactly(EventStatus.CANCELLED);
+		}
+		assertThat(titles(service.feed(ana, FeedFilter.NONE, null, 20))).isEmpty();
+		service.unsubscribe(ana, cancelled);
+		assertThat(titles(service.feed(ana, filter, null, 20))).isEmpty();
+	}
+
+	@Test
+	void nobodyLosesTheirOwnEventByHidingIt() {
+		UUID own = service.create(organiser, details("Welcome Party", inDays(4), "0")).event().id();
+		service.setHidden(organiser, own, true);
+		service.setHidden(student, own, true);
+		assertThat(titles(service.feed(organiser, FeedFilter.NONE, null, 20))).containsExactly("Welcome Party");
+		assertThat(titles(service.feed(student, FeedFilter.NONE, null, 20))).isEmpty();
+	}
+
+	@Test
 	void theFeedShowsOnlyPlansOrOnlyOfficialEvents() {
 		service.create(student, details("Algarve this weekend", inDays(3), "0"));
 		service.create(organiser, details("Welcome Party", inDays(4), "0"));

@@ -31,7 +31,7 @@ export default function EventDetail({ token, event, busy, error, onBack, onToggl
       <span className="category">{event.category.name}</span>
       <h1>{event.title}</h1>
       <Host event={event} />
-      {event.description && <p>{event.description}</p>}
+      {event.description && <p className="description">{event.description}</p>}
     </div>
     <dl className="facts">
       <div><dt><Icon name="calendar" />When</dt>
@@ -92,7 +92,7 @@ export default function EventDetail({ token, event, busy, error, onBack, onToggl
           <button type="button" className="text-button" disabled={busy} onClick={() => setConfirming(true)}>Cancel {noun}</button>
         </div>}
     </section>}
-    {onReport && !canManage && <ReportForm key={event.id} event={event} onSend={onReport} />}
+    {onReport && !canManage && <ReportForm key={'report ' + event.id} event={event} onSend={onReport} />}
   </main>;
 }
 

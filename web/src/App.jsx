@@ -46,6 +46,13 @@ export default function App() {
     setNotice(message);
     setScreen({ name: 'login' });
   }
+  /** They are done here, so the next person on this device doesn't get their search, tab or chat from the address. */
+  function leave(message) {
+    dropDraft();
+    history.replaceState(null, '', location.pathname);
+    logout(message);
+  }
+  // The address stays: the same student usually signs in again and goes on where they were.
   function expire() {
     // Another login on this device, such as one that was kept for 30 days, goes on.
     const other = dropExpired(token);
@@ -62,7 +69,7 @@ export default function App() {
   let page;
   if (signedIn) {
     page = <Home key={token} token={token} onExpire={expire}
-      onDeleted={() => { dropDraft(); logout('Your account and its personal data are deleted.'); }} />;
+      onDeleted={() => leave('Your account and its personal data are deleted.')} />;
   } else if (screen.name === 'signup') {
     page = <Signup onSent={checkEmail} onSignIn={signIn} />;
   } else if (screen.name === 'check-email') {
@@ -81,7 +88,7 @@ export default function App() {
       onLogin={(value, remember) => { keepToken(value, remember); setToken(value); setNotice(''); }} />;
   }
   return <><header><span className="brand"><Logo />Erasmus Events</span>
-    {signedIn && <button className="signout" onClick={() => { dropDraft(); logout(); }}>Sign out</button>}</header>
+    {signedIn && <button className="signout" onClick={() => leave()}>Sign out</button>}</header>
     {page}
   </>;
 }

@@ -4,8 +4,9 @@ import { day, month, places, startLabel } from './format.js';
 import FriendsGoing from './FriendsGoing.jsx';
 import Icon from './Icon.jsx';
 
-/** One event in a list. The whole card opens it. `own` says that the student posted it. */
+/** One event in a list. The whole card opens it. `own` says that they posted it. */
 export default function EventCard({ token, event, own = false, disabled, onOpen }) {
+  const cancelled = event.status === 'CANCELLED'; // then nobody is going anymore
   return <button className="event" disabled={disabled} onClick={onOpen}>
     <span className="date-badge" aria-hidden="true">
       <span>{month.format(new Date(event.startsAt))}</span><strong>{day.format(new Date(event.startsAt))}</strong>
@@ -17,10 +18,12 @@ export default function EventCard({ token, event, own = false, disabled, onOpen 
       <span className="meta"><Icon name="pin" size={16} />{event.place.name}</span>
       <span className="going">
         {own && <span className="pill yes">Your {event.kind === 'PLAN' ? 'plan' : 'event'}</span>}
-        {event.subscribed && <span className="pill yes"><Icon name="check" size={14} />You’re going</span>}
-        {event.myStatus === 'WAITLISTED' && <span className="pill">On the waitlist</span>}
-        <span className="meta"><Icon name="people" size={16} />{places(event)}</span>
-        <FriendsGoing token={token} event={event} />
+        {cancelled ? <span className="pill cancelled">Cancelled</span> : <>
+          {event.subscribed && <span className="pill yes"><Icon name="check" size={14} />You’re going</span>}
+          {event.myStatus === 'WAITLISTED' && <span className="pill">On the waitlist</span>}
+          <span className="meta"><Icon name="people" size={16} />{places(event)}</span>
+          <FriendsGoing token={token} event={event} />
+        </>}
       </span>
     </span>
   </button>;
