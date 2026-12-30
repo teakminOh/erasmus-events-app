@@ -17,7 +17,7 @@ const futsal = { id: 'e2', title: 'Futsal', startsAt: new Date(Date.now() + 86_4
 let chats;
 let page;
 let onSend;
-const show = (props = {}) => render(<Messages token="jwt" active openId="p2" version={0} onChat={vi.fn()} onOpen={vi.fn()}
+const show = (props = {}) => render(<Messages token="jwt" userId="me" active openId="p2" version={0} onChat={vi.fn()} onOpen={vi.fn()}
   onExpire={vi.fn()} onReport={vi.fn()} onUnread={vi.fn()} onFindPeople={vi.fn()} {...props} />);
 const sends = () => request.mock.calls.filter(([path, options]) => path === '/chats/p2/messages' && options.method === 'POST');
 
@@ -36,7 +36,26 @@ describe('Messages (F28)', () => {
     });
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
   });
-  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); sessionStorage.clear(); });
+
+  it('keeps a message that could not be sent because the login ended, for the same student only', async () => {
+    onSend = async () => { throw Object.assign(new Error('Sign in again.'), { status: 401 }); };
+    const onExpire = vi.fn();
+    const first = show({ onExpire });
+    await userEvent.type(await screen.findByRole('textbox'), 'See you at eight?{Enter}');
+    await waitFor(() => expect(onExpire).toHaveBeenCalled());
+    first.unmount();
+    const draft = sessionStorage.getItem('events-draft');
+
+    const other = show({ userId: 'someone-else' });
+    expect(await screen.findByRole('textbox')).toHaveValue('');
+    other.unmount();
+
+    sessionStorage.setItem('events-draft', draft);
+    show();
+    expect(await screen.findByRole('textbox')).toHaveValue('See you at eight?');
+    expect(sessionStorage).toHaveLength(0);
+  });
 
   it('lists the friends, whose turn it is and how many chats have new messages', async () => {
     chats = [{ ...jonas, unread: 0 }, { ...jonas, id: 'p3', firstName: 'Zofia', unread: 2 },

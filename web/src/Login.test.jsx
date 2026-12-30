@@ -24,8 +24,20 @@ describe('Login', () => {
     await signIn('  demo.student@uni-demo.pt ');
 
     expect(request).toHaveBeenCalledWith('/auth/login', { method: 'POST',
-      data: { email: 'demo.student@uni-demo.pt', password: 'skeleton-demo' } });
-    expect(onLogin).toHaveBeenCalledWith('jwt');
+      data: { email: 'demo.student@uni-demo.pt', password: 'skeleton-demo', remember: false } });
+    expect(onLogin).toHaveBeenCalledWith('jwt', false);
+  });
+
+  it('keeps the student signed in when they ask for it', async () => {
+    request.mockResolvedValue({ token: 'jwt' });
+    const onLogin = vi.fn();
+    render(<Login onLogin={onLogin} notice="" />);
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Keep me signed in' }));
+    await signIn();
+
+    expect(request.mock.lastCall[1].data.remember).toBe(true);
+    expect(onLogin).toHaveBeenCalledWith('jwt', true);
   });
 
   it('shows the API message when sign-in fails', async () => {

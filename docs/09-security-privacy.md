@@ -24,7 +24,7 @@ Each measure is marked as **Done** (in the walking skeleton, [10-walking-skeleto
 | # | Threat | Example | Mitigation | Status |
 |---|---|---|---|---|
 | T1 | **Spoofing:** someone who isn't a student signs up | A user registers with a personal email | Only emails from a registered university domain, verified by email link (rule 1, ADR-010) | Planned (F1, Sprint 2) |
-| T2 | **Spoofing:** stolen or guessed password | Credential stuffing on `POST /auth/login` | BCrypt password hashes; the same error, `401 INVALID_CREDENTIALS`, whether the email exists or not, with the same response time; login rate-limited per IP and per account (`429`, NFR6) | Hashes and generic error: Done. Rate limit: Planned (Sprint 2) |
+| T2 | **Spoofing:** stolen or guessed password | Credential stuffing on `POST /auth/login` | BCrypt password hashes; the same error, `401 INVALID_CREDENTIALS`, whether the email exists or not, with the same response time; at most 10 wrong passwords per account and 100 per IP address in 15 minutes (`429`, NFR6, ADR-022); a password reset ends every login of the account | Done |
 | T3 | **Spoofing:** fake organiser publishes fake or paid-scam events | A student pretends to represent an association | Moderator checks the ID card before the role becomes `ORGANISER` (rule 2, F2); reports and removal (F7) | Role check: Done. Verification: Planned (F2) |
 | T4 | **Tampering:** a user changes a token to raise their role | Editing the `role` claim | The JWT is signed (HS256) with a server-only secret of at least 32 bytes; signature and expiry are checked on every request | Done |
 | T5 | **Elevation of privilege:** calling an endpoint the role doesn't allow | A student calls `POST /events` or `/categories/{id}/approve` directly | Role and ownership checked in the Core API on every call, never only in the frontend (F2, F3 acceptance criteria); deny by default | Done |
@@ -138,11 +138,11 @@ Apart from the optional home country (F23), profile photo (F26), Instagram name 
 
 **Requirements**
 
-1. **AC1 – Authentication.** All `/api/v1` endpoints except `POST /auth/*` require a valid, unexpired JWT (`401 UNAUTHORIZED` otherwise). Tokens expire after 1 hour. *Done.*
+1. **AC1 – Authentication.** All `/api/v1` endpoints except `POST /auth/*` require a valid, unexpired JWT (`401 UNAUTHORIZED` otherwise). Tokens expire after 12 hours, or after 30 days if the user chose "Keep me signed in"; a moderator's always after 1 hour (ADR-022). *Done.*
 2. **AC2 – Roles.** The role comes from the user's account and is checked on every call (`403` otherwise). *Done.*
 3. **AC3 – Ownership.** Organisers change only their own events. Users read and change only their own profile, subscriptions and conversations. *Done for events.*
 4. **AC4 – Account status.** Only `ACTIVE` accounts can log in. A **suspended or deleted** account, or a **role change**, must take effect on the next request, not only when the token expires. *Done.* Login checks the status. On every request, a filter after the JWT check reads the user and returns `401 ACCOUNT_NOT_ACTIVE` when the account is no longer `ACTIVE` or its role changed (F7, #47), so the web client signs them out. Cost: one lookup by primary key per request.
-5. **AC5 – No enumeration.** Login and sign-up give the same answer whether or not an email is registered. Other users' data is never returned by id unless the role allows it (`404`, not `403`, for data the user may not know exists). *Login: Done.*
+5. **AC5 – No enumeration.** Login, sign-up and "Forgot your password?" give the same answer whether or not an email is registered. Other users' data is never returned by id unless the role allows it (`404`, not `403`, for data the user may not know exists). *Login: Done.*
 6. **AC6 – Service-to-service.** The internal-call secret is separate from user tokens, different per environment, and accepted only on `/internal/*` and by the `assistant` function. User tokens are refused there (ADR-012). *Done* for `/internal/*`; the `assistant` function is planned.
 7. **AC7 – Database.** One PostgreSQL role per component and per Edge Function, with only the grants in the [data ownership table](07-technical-design.md#responsibilities-and-data-ownership) (ADR-005). The Core API never connects as the database owner. *Planned.*
 8. **AC8 – Files.** Signed URLs only after a permission check, short-lived (minutes). The `id-cards` bucket is private (ADR-011). *Planned.*
@@ -192,7 +192,9 @@ The walking skeleton is only the Core API, with data in memory ([10-walking-skel
 **Done**
 
 - BCrypt password hashes. Login gives the same error, with the same timing, for an unknown email and a wrong password.
-- Signed JWTs (HS256) with a 1-hour expiry. The secret comes from the environment, must be at least 32 bytes, and Render generates one per environment.
+- Signed JWTs (HS256) that expire after 12 hours, 30 days ("Keep me signed in") or 1 hour (moderators). Each carries the session version of the account, so a password reset ends them all.
+- Password reset links hold a random 256-bit token. Only its hash is stored. It works once, for 30 minutes, and is never logged.
+- The secret comes from the environment, must be at least 32 bytes, and Render generates one per environment.
 - Deny-by-default access, role checks, and the organiser-ownership check on events.
 - Input validation and length limits on every request body, and `https://`-only ticket links (rule 5).
 - CORS limited to configured origins, no cookies, and stateless sessions.
@@ -205,7 +207,6 @@ The walking skeleton is only the Core API, with data in memory ([10-walking-skel
 | Item | Requirement |
 |---|---|
 | Re-check the role and status from the database on every request, so a suspension takes effect immediately | AC4 |
-| Rate-limit login per IP and per account (`429`) | T2, NFR6 |
 | Sign-up restricted to university domains, with email verification | T1, F1 |
 | Database roles and grants per component | AC7 |
 | Remove the demo accounts and their shared password from the production environment | – |

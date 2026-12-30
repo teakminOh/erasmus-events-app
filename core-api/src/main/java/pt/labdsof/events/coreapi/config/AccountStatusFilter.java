@@ -16,12 +16,13 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import pt.labdsof.events.coreapi.domain.User;
+import pt.labdsof.events.coreapi.service.AuthService;
 import pt.labdsof.events.coreapi.store.UserStore;
 
 /**
- * AC4 in 09-security-privacy.md: a suspended or deleted account, or one whose role changed, is signed out on its
- * next request, not only when its token expires (up to 1 hour later). Runs after the JWT is checked; one lookup of
- * the user by id per request.
+ * AC4 in 09-security-privacy.md: a suspended or deleted account, one whose role changed, or one whose password was
+ * reset, is signed out on its next request, not only when its token expires (up to 30 days later). Runs after the JWT
+ * is checked; one lookup of the user by id per request.
  */
 final class AccountStatusFilter extends OncePerRequestFilter {
 
@@ -38,7 +39,7 @@ final class AccountStatusFilter extends OncePerRequestFilter {
 				&& !isCurrent(auth.getToken())) {
 			SecurityContextHolder.clearContext();
 			SecurityConfig.writeError(response, HttpStatus.UNAUTHORIZED, "ACCOUNT_NOT_ACTIVE",
-					"This account is no longer active, or its role changed. Sign in again.");
+					"This account is no longer active, or its role or password changed. Sign in again.");
 			return;
 		}
 		chain.doFilter(request, response);
@@ -48,7 +49,12 @@ final class AccountStatusFilter extends OncePerRequestFilter {
 		return id(token.getSubject()).flatMap(users::findById)
 			.filter(User::isActive)
 			.filter(user -> user.role().name().equals(token.getClaimAsString("role")))
+			.filter(user -> user.sessionVersion() == version(token))
 			.isPresent();
+	}
+
+	private static long version(Jwt token) {
+		return token.getClaim(AuthService.VERSION_CLAIM) instanceof Number version ? version.longValue() : 0;
 	}
 
 	private static Optional<UUID> id(String subject) {

@@ -51,7 +51,7 @@ abstract class StudentsApiTest {
 					(select id from core.universities where email_domain = 'isep.ipp.pt'), ?, ?)
 				""").params(id, name, email, encoder.encode("synthetic-password"), today, today.plusDays(60)).update();
 		db.sql("insert into core.student_profiles (user_id, discoverable) values (?, ?)").params(id, discoverable).update();
-		return new Actor(id, auth.login(email, "synthetic-password").token());
+		return new Actor(id, auth.login(email, "synthetic-password", false, null).token());
 	}
 
 	UUID event(Actor organiser, String status) {

@@ -43,7 +43,7 @@ class ReportApiTest {
 		db.sql("insert into core.users(id,name,school_email,password_hash,role,status) values(?,?,?,?,?,'ACTIVE')")
 				.param(id).param("Synthetic " + role).param(email).param(encoder.encode("synthetic-password"))
 				.param(role).update();
-		return new Actor(id, auth.login(email, "synthetic-password").token());
+		return new Actor(id, auth.login(email, "synthetic-password", false, null).token());
 	}
 
 	/** The CI database has the migrations but not the demo data, so each test makes what it needs. */
@@ -184,7 +184,7 @@ class ReportApiTest {
 				insert into core.users (id, name, school_email, password_hash, role, status)
 				values (?, 'Demo Moderator', 'demo.moderator@uni-demo.pt', ?, 'MODERATOR', 'ACTIVE') on conflict do nothing
 				""").param(DemoData.MODERATOR_ID).param(encoder.encode(DemoData.DEMO_PASSWORD)).update();
-		String token = auth.login("demo.moderator@uni-demo.pt", DemoData.DEMO_PASSWORD).token();
+		String token = auth.login("demo.moderator@uni-demo.pt", DemoData.DEMO_PASSWORD, false, null).token();
 		Actor demo = new Actor(DemoData.MODERATOR_ID, token);
 		assertThat(status(call(demo, HttpMethod.GET, "/reports?status=OPEN"))).isEqualTo(403);
 	}

@@ -65,7 +65,8 @@ public class SecurityConfig {
 				.requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
 				.requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/signup",
-						"/api/v1/auth/resend-verification", "/api/v1/auth/verify-email").permitAll()
+						"/api/v1/auth/resend-verification", "/api/v1/auth/verify-email",
+						"/api/v1/auth/forgot-password", "/api/v1/auth/reset-password").permitAll()
 				.requestMatchers("/api/v1/**").hasAnyRole("STUDENT", "ORGANISER", "MODERATOR")
 				.requestMatchers("/actuator/prometheus").hasRole("MODERATOR")
 				.requestMatchers(INTERNAL).access(internalCall(internalSecret))

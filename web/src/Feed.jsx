@@ -373,7 +373,7 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
     {student && <main hidden={page !== null || tab !== 'messages'} className={chat ? 'chatting' : undefined}>
       <div className="title-row"><h1>Messages</h1></div>
       {error && <p role="alert">{error}</p>}
-      <Messages token={token} active={page === null && tab === 'messages'} openId={chat} version={friendChanges}
+      <Messages token={token} userId={user.id} active={page === null && tab === 'messages'} openId={chat} version={friendChanges}
         onChat={id => selectTab('messages', id)} onUnread={setUnread} onFindPeople={() => selectTab('people')}
         onExpire={onExpire} onReport={async data => {
           const result = await report(data);

@@ -272,6 +272,51 @@ class ApiTest {
 		assertThat(call(HttpMethod.GET, "/api/v1/events", null, token(ORGANISER)).status()).isEqualTo(200);
 	}
 
+	/** NFR6. The right password is refused too, so guessing on doesn't help, and the answer is the same without an account. */
+	@Test
+	void tenWrongPasswordsLockTheAccountForAWhileInAnySpelling() {
+		for (String email : List.of("nobody@uni-demo.pt", "demo.spare@uni-demo.pt")) {
+			for (int i = 0; i < 10; i++) {
+				assertThat(login(i % 2 == 0 ? email : email.toUpperCase(java.util.Locale.ROOT), "wrong").status()).isEqualTo(401);
+			}
+			Response refused = login(email, DemoData.DEMO_PASSWORD);
+			assertThat(refused.status()).isEqualTo(429);
+			assertThat(refused.body()).containsEntry("code", "TOO_MANY_ATTEMPTS");
+		}
+		assertThat(login(STUDENT, DemoData.DEMO_PASSWORD).status()).isEqualTo(200);
+	}
+
+	/** All at the same time, which must not get more of them through. */
+	@Test
+	void aHundredWrongPasswordsFromOneAddressAreRefusedForThatAddressOnly() {
+		List<Integer> answers = java.util.stream.IntStream.range(0, 105).parallel()
+				.mapToObj(i -> guess("192.0.2.1", i)).toList();
+		assertThat(answers).filteredOn(status -> status == 401).hasSize(100);
+		assertThat(answers).filteredOn(status -> status == 429).hasSize(5);
+		assertThat(guess("192.0.2.2", 105)).isEqualTo(401);
+	}
+
+	private int guess(String address, int number) {
+		return http.post().uri("/api/v1/auth/login").header("CF-Connecting-IP", address)
+				.body(Map.of("email", "guess" + number + "@uni-demo.pt", "password", "wrong"))
+				.<Integer>exchange((req, res) -> res.getStatusCode().value());
+	}
+
+	/** ADR-022. */
+	@Test
+	void aLoginLastsTwelveHoursOrThirtyDaysAndAModeratorsOneHour() {
+		assertThat(hours(STUDENT, false)).isEqualTo(12);
+		assertThat(hours(STUDENT, true)).isEqualTo(30 * 24);
+		assertThat(hours(MODERATOR, true)).isEqualTo(1);
+	}
+
+	private long hours(String email, boolean remember) {
+		Response res = call(HttpMethod.POST, "/api/v1/auth/login",
+				Map.of("email", email, "password", DemoData.DEMO_PASSWORD, "remember", remember), null);
+		java.time.Instant expires = java.time.Instant.parse((String) res.body().get("expiresAt"));
+		return Math.round(java.time.Duration.between(java.time.Instant.now(), expires).toMinutes() / 60.0);
+	}
+
 	// ---------- helpers ----------
 
 	record Response(int status, Map<String, Object> body) {

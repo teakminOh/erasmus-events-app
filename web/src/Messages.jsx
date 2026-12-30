@@ -12,7 +12,7 @@ const EVERY = 30_000;
  * The "Messages" screen (F28): every friend, whoever waits for an answer first, and the open chat (`openId`). It keeps
  * asking for new messages on the other screens too, for the number on the tab (`onUnread`: chats with new messages).
  */
-export default function Messages({ token, active, openId, version, onChat, onOpen, onExpire, onReport, onUnread, onFindPeople }) {
+export default function Messages({ token, userId, active, openId, version, onChat, onOpen, onExpire, onReport, onUnread, onFindPeople }) {
   const [chats, setChats] = useState(null);
   const [error, setError] = useState('');
   const [asked, setAsked] = useState(0);
@@ -59,7 +59,7 @@ export default function Messages({ token, active, openId, version, onChat, onOpe
           </span>
         </button></li>)}</ul>}
     </section>
-    {open ? <Chat key={open.id} token={token} chat={open} active={active} onExpire={onExpire} onReport={async data => {
+    {open ? <Chat key={open.id} token={token} userId={userId} chat={open} active={active} onExpire={onExpire} onReport={async data => {
       const result = await onReport(data);
       setReported(open.id);
       setAsked(previous => previous + 1);

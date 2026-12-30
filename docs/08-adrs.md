@@ -27,6 +27,7 @@ One section per decision, numbered in order (ADR-001, ADR-002, …). The archite
 | [ADR-019](#adr-019--gemini-as-the-ai-provider) | Gemini as the AI provider | Accepted |
 | [ADR-020](#adr-020--student-plans-share-the-events-table-with-a-separate-waitlist-and-api-gated-participants) | Student plans share the events table, with a separate waitlist and API-gated participants | Accepted |
 | [ADR-021](#adr-021--chat-between-friends-stored-in-postgresql-and-updated-by-polling) | Chat between friends stored in PostgreSQL and updated by polling | Accepted |
+| [ADR-022](#adr-022--longer-logins-password-reset-and-a-login-limit-in-memory) | Longer logins, password reset, and a login limit in memory | Accepted |
 
 ---
 
@@ -352,6 +353,7 @@ The **Core API** handles sign-up, email verification and login. A user can only 
 - The team must implement password storage, email verification and token expiry securely.
 - A student who loses access to their school email can't recover their account.
 - The assignment allows mocked authentication for the MVP, so the walking skeleton may start with a simple login and add email verification later.
+- How long a login lasts, password reset and the login limit are decided in ADR-022.
 
 ---
 
@@ -724,6 +726,42 @@ After the Sprint 2 review, the product had to focus on students who arrive knowi
 - Open pages cause steady requests. With many students online, server-sent events would be the next step. The API's data and rules would stay the same.
 - While somebody has the site open, the free container doesn't go to sleep.
 - The messages are not encrypted end to end. Moderators have no access to them, so they decide on what the reporter writes.
+
+---
+
+## ADR-022 – Longer logins, password reset, and a login limit in memory
+
+**Status:** Accepted
+
+**Context**
+
+A login lasted one hour and ended with the browser tab. That doesn't fit an app with a chat that students open several times a day. A student who forgot the password lost the account, and passwords could be guessed without a limit (T2, NFR6).
+
+**Decision**
+
+- A login lasts **12 hours** and is kept in the tab (`sessionStorage`). With **"Keep me signed in"**, which is off by default, it lasts **30 days** and is kept on the device (`localStorage`). Moderators always get **1 hour**, because they see ID cards and reports.
+- Each user has a **session version**, which is also in the JWT. The Core API reads the user on every request already (AC4), so it compares the two there. A password reset raises the version, which ends every login of the account.
+- **Password reset** works like email verification (ADR-010): a random token in an emailed link, stored only as a hash, used once, valid for 30 minutes. The answer is the same with or without an account. The email is sent after the answer, by the Core API and not through the outbox, because the outbox may not hold a token.
+- The **login limit** counts wrong passwords in the memory of the Core API: 10 per account and 100 per IP address in 15 minutes. The visitor's address comes from the header that Cloudflare, in front of Render, sets.
+
+**Alternatives considered**
+
+- **Refresh tokens in an HttpOnly cookie:** scripts can't read them. The website (Vercel) and the API (Render) are on different sites, and browsers increasingly block such cookies. It would need one domain for both.
+- **A list of sessions in the database:** could end one device only. It needs a write per login and a clean-up, for something no student has asked for.
+- **Counting in the database or in Redis:** survives restarts and works with several containers. There is one container (ADR-018), and each guess would cost a write.
+- **Locking the account until support unlocks it:** anybody could lock out anybody, and there is no support team.
+
+**Decision rationale**
+
+- It uses the check, the email sender and the token pattern that exist already, with one new column and one new table.
+
+**Consequences and trade-offs**
+
+- A script injected into the website could steal a login that is valid for up to 30 days, instead of 1 hour. React escapes all text, the website loads no third-party scripts, and a password reset ends a stolen login.
+- Signing out removes the token from the device but doesn't end it on the server. Only a password reset, a suspension or the expiry does.
+- Someone can keep an account from signing in by guessing wrong 10 times every 15 minutes. Students who are signed in stay signed in, and a password reset lifts the limit.
+- A restart of the container forgets the counts. A second container would need a shared count.
+- Behind a proxy other than Cloudflare the visitor's address is unknown. Then only the limit per account applies.
 
 ---
 

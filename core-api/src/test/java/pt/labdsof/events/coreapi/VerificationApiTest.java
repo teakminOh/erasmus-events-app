@@ -45,7 +45,7 @@ class VerificationApiTest {
 		String email = id + "@example.invalid";
 		db.sql("insert into core.users(id,name,school_email,password_hash,role,status) values(?,?,?,?,?,'ACTIVE')")
 				.param(id).param("Synthetic").param(email).param(encoder.encode("synthetic-password")).param(role).update();
-		return new Actor(id, auth.login(email, "synthetic-password").token());
+		return new Actor(id, auth.login(email, "synthetic-password", false, null).token());
 	}
 
 	private RestClient.RequestBodySpec call(Actor who, HttpMethod method, String path) {

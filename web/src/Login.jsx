@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { request } from './api.js';
 import Icon from './Icon.jsx';
 
-export default function Login({ onLogin, notice, onSignup, onResent }) {
+export default function Login({ onLogin, notice, onSignup, onResent, onForgot }) {
   const [error, setError] = useState('');
   const [unverified, setUnverified] = useState('');
   const [busy, setBusy] = useState(false);
@@ -14,8 +14,9 @@ export default function Login({ onLogin, notice, onSignup, onResent }) {
     setError('');
     setUnverified('');
     try {
-      const login = await request('/auth/login', { method: 'POST', data: { email, password: fields.get('password') } });
-      onLogin(login.token);
+      const remember = fields.has('remember');
+      const login = await request('/auth/login', { method: 'POST', data: { email, password: fields.get('password'), remember } });
+      onLogin(login.token, remember);
     } catch (err) {
       if (err.code === 'ACCOUNT_NOT_ACTIVE') setUnverified(email);
       else setError(err.message);
@@ -48,10 +49,13 @@ export default function Login({ onLogin, notice, onSignup, onResent }) {
     <form onSubmit={submit}>
       <label>University email<input name="email" type="email" autoComplete="username" required /></label>
       <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+      <label className="check"><input type="checkbox" name="remember" aria-describedby="remember-hint" />Keep me signed in</label>
+      <p id="remember-hint" className="hint">For 30 days. Don’t use it on a shared computer.</p>
       {message && <p role="alert">{message}</p>}
       {unverified && !error && <button type="button" onClick={resend} disabled={busy}>Send a new link</button>}
       <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
+    <p className="switch"><button type="button" className="text-button" onClick={onForgot}>Forgot your password?</button></p>
     <p className="switch">New here? <button type="button" className="text-button" onClick={onSignup}>Create an account</button></p>
   </section></main>;
 }

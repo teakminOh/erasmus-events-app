@@ -73,7 +73,8 @@ public class AccountService {
 		going.forEach(event -> events.unsubscribe(user, event));
 
 		for (String table : List.of("core.subscriptions", "core.waitlist", "core.hidden_events", "core.student_interests",
-				"core.student_profiles", "core.student_prompts", "core.email_verification_tokens")) {
+				"core.student_profiles", "core.student_prompts", "core.email_verification_tokens",
+				"core.password_reset_tokens")) {
 			db.sql("delete from " + table + " where user_id = ?").param(id).update();
 		}
 		db.sql("delete from core.friendships where ? in (requester_id, addressee_id)").param(id).update();

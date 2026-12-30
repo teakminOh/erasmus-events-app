@@ -1,8 +1,6 @@
 package pt.labdsof.events.coreapi.service;
 
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Locale;
@@ -71,7 +69,7 @@ public class RegistrationService {
 				values (?, ?, now() + interval '30 minutes')
 				on conflict (user_id) do update set token_hash = excluded.token_hash, expires_at = excluded.expires_at
 				where old.expires_at <= now() + interval '29 minutes'
-				""").params(id, digest(token)).update();
+				""").params(id, Digest.of(token)).update();
 		if (issued == 1) {
 			emailSender.sendVerification(address, token);
 		}
@@ -79,7 +77,7 @@ public class RegistrationService {
 
 	@Transactional
 	public void verify(String token) {
-		byte[] hash = digest(token);
+		byte[] hash = Digest.of(token);
 		// Acquire the user lock first, just as resend does. Recheck the token after obtaining the lock.
 		Optional<UUID> pending = jdbc.sql("""
 				select u.id from core.users u join core.email_verification_tokens t on t.user_id = u.id
@@ -92,13 +90,5 @@ public class RegistrationService {
 			throw ApiException.invalid("INVALID_VERIFICATION_TOKEN", "This link is invalid or expired. Request another.");
 		}
 		jdbc.sql("update core.users set status = 'ACTIVE' where id = ?").param(pending.get()).update();
-	}
-
-	private static byte[] digest(String token) {
-		try {
-			return MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
-		} catch (NoSuchAlgorithmException ex) {
-			throw new IllegalStateException("SHA-256 unavailable", ex);
-		}
 	}
 }

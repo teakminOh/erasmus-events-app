@@ -31,6 +31,7 @@ Prioritised using **MoSCoW**. *Must* features form the MVP (see [MVP definition]
 | F28 | **Chat between friends**: write to a friend in the app, share an event as a card, see whose turn it is to answer | Inês | **Must** |
 | F29 | **Prompts**: answer up to two short prompts, such as "Teach me…", so others have something to reply to | Inês | **Should** |
 | F30 | **My events and reminders**: one list of what the student goes to, waits for or posted, and an email the day before | Inês | **Must** |
+| F31 | **Getting back in**: stay signed in on your own device, and choose a new password by email | Inês | **Must** |
 | F9 | **Friends-based feed**: see which friends are going to which event | Inês | **Should** |
 | F11 | **Suggest a new category** | Inês, Rui | **Could** |
 | F12 | **Support** contact form | All | **Could** |
@@ -196,6 +197,14 @@ New messages are shown in the app only, not sent by email.
 - **Given** an event that moved to another day, **then** the student is reminded again for the new day.
 - **Given** 50 reminders in the last 24 hours, **then** the rest wait, soonest events first, so sign-up and change emails still fit in the provider's daily limit.
 
+### F31 – Getting back in
+
+- **Given** "Keep me signed in" is ticked, **when** the student comes back within 30 days, **then** they are still signed in. Without it, the login ends with the browser tab, and after 12 hours at the latest.
+- **Given** a student signed in this way in several tabs, **when** they sign out in one, **then** they are signed out in all of them.
+- **Given** a forgotten password, **when** the student asks for a link, **then** the page says the same whether or not there is an account, and a student with an account gets an email with a link that works once, for 30 minutes.
+- **Given** a new password, **when** it is saved, **then** every existing login of the account stops working, on all devices.
+- **Given** 10 wrong passwords for an account within 15 minutes, **then** signing in to it is refused until the 15 minutes are over, or the student chooses a new password by email.
+
 ### F9 – Friends going
 
 - **Given** a friend is going to an event, **then** its card and page say so with first names only (*"Jonas is going"*, *"Ana, Ben and 2 more friends are going"*), and "For you" shows it right after the events that match the student's interests.
@@ -242,5 +251,5 @@ The course has **three sprints** (see [team-process.md](team-process.md#methodol
 |---|---|---|---|
 | **0.1 – Walking skeleton** | Sprint 1 | Login, list seeded events from the database through the backend API, CI/CD to Vercel and the container host | Team |
 | **0.2 – Core events and plans** | Sprint 2 | F1, F2, F3, F4, F5, F6, F16, F17, F20–F25, AI1 | Team and a test group of Erasmus students |
-| **1.0 – MVP** | Sprint 3 | F7, F18, F19, a language for each plan and a language filter (moved from F23), F26 (an opt-in list of students who arrived around the same time), F8 (friends), F27 (invites), F28 (chat between friends), F29 (prompts), F30 (my events and reminders), F9 (friends going), plus AI2 if time allows | Pilot: one host university, one international student association and its incoming students |
+| **1.0 – MVP** | Sprint 3 | F7, F18, F19, a language for each plan and a language filter (moved from F23), F26 (an opt-in list of students who arrived around the same time), F8 (friends), F27 (invites), F28 (chat between friends), F29 (prompts), F30 (my events and reminders), F31 (getting back in), F9 (friends going), plus AI2 if time allows | Pilot: one host university, one international student association and its incoming students |
 | Later | After the course | F11, F12 and anything not finished above | – |

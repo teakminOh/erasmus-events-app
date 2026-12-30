@@ -55,7 +55,7 @@ class PeopleApiTest {
 					departure_date) values (?, ?, ?, ?, ?, 'ACTIVE', ?, ?, ?)
 				""").params(id, name, email, encoder.encode("synthetic-password"), role, university, arrival,
 						today.plusDays(60)).update();
-		return new Actor(id, auth.login(email, "synthetic-password").token());
+		return new Actor(id, auth.login(email, "synthetic-password", false, null).token());
 	}
 
 	private Actor listed(String name, LocalDate arrival, UUID... interests) {

@@ -6,6 +6,7 @@ import { dayLabel, startLabel, time } from './format.js';
 import Icon from './Icon.jsx';
 import { promptText } from './prompts.js';
 import ReportForm from './ReportForm.jsx';
+import { dropDraft, keepDraft, readDraft } from './session.js';
 import usePolling from './usePolling.js';
 
 const EVERY = 4000;
@@ -15,10 +16,10 @@ const EMPTY = { items: [], more: false };
  * One chat (F28). New messages arrive by asking every few seconds while it is on the screen (ADR-021). A message is
  * shown at once and keeps its id until the API has it, so sending it again never makes a second one.
  */
-export default function Chat({ token, chat, active, onExpire, onReport, onOpen, onClose, onChanged }) {
+export default function Chat({ token, userId, chat, active, onExpire: signOut, onReport, onOpen, onClose, onChanged }) {
   const [page, setPage] = useState(null);
   const [unsent, setUnsent] = useState([]); // { id, text, event, state: 'sending' | 'sent' | 'failed', reason }
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => readDraft(userId, chat.id));
   const [event, setEvent] = useState(null); // goes with the next message
   const [events, setEvents] = useState([]);
   const [picking, setPicking] = useState(false);
@@ -30,6 +31,12 @@ export default function Chat({ token, chat, active, onExpire, onReport, onOpen, 
   const read = useRef(null);
   const atEnd = useRef(true);
   const url = '/chats/' + encodeURIComponent(chat.id);
+  // What the student was writing is still there after they sign in again.
+  function onExpire(writing = text) {
+    if (writing.trim()) keepDraft(userId, chat.id, writing);
+    signOut();
+  }
+  useEffect(() => dropDraft(), []);
 
   usePolling(async isCurrent => {
     try {
@@ -82,7 +89,7 @@ export default function Chat({ token, chat, active, onExpire, onReport, onOpen, 
       setAsked(previous => previous + 1);
       onChanged();
     } catch (err) {
-      if (err.status === 401) return onExpire();
+      if (err.status === 401) return onExpire(message.text);
       // Without a status the API was never reached.
       settle({ state: 'failed', reason: err.status === 404 ? `You can’t write to ${chat.firstName} any more.`
         : err.status ? err.message : 'Check your connection.' });

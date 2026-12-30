@@ -44,7 +44,7 @@ class ForYouApiTest {
 				values (?, 'Synthetic student', ?, ?, 'STUDENT', 'ACTIVE', ?, ?)
 				""").params(id, email, encoder.encode("synthetic-password"), today.minusDays(10), today.plusDays(60))
 				.update();
-		return new Actor(id, auth.login(email, "synthetic-password").token());
+		return new Actor(id, auth.login(email, "synthetic-password", false, null).token());
 	}
 
 	private Actor friend(Actor of, String name) {

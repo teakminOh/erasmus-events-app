@@ -1,5 +1,7 @@
 package pt.labdsof.events.coreapi.web;
 
+import io.swagger.v3.oas.annotations.Parameter;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -31,12 +33,14 @@ class AuthController {
 		this.users = users;
 	}
 
-	record LoginRequest(@NotBlank @Email @Size(max = 254) String email, @NotBlank @Size(max = 128) String password) {
+	/** {@code remember} is optional, because an older website doesn't send it. */
+	record LoginRequest(@NotBlank @Email @Size(max = 254) String email, @NotBlank @Size(max = 128) String password,
+			Boolean remember) {
 	}
 
 	@PostMapping("/auth/login")
-	AuthService.Token login(@Valid @RequestBody LoginRequest request) {
-		return auth.login(request.email(), request.password());
+	AuthService.Token login(@Valid @RequestBody LoginRequest request, @Parameter(hidden = true) HttpServletRequest call) {
+		return auth.login(request.email(), request.password(), Boolean.TRUE.equals(request.remember()), ClientAddress.of(call));
 	}
 
 	@GetMapping("/me")

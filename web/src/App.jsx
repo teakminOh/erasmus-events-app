@@ -1,67 +1,86 @@
 import React, { useEffect, useState } from 'react';
 import CheckEmail from './CheckEmail.jsx';
+import ForgotPassword from './ForgotPassword.jsx';
 import { Logo } from './Icon.jsx';
 import Home from './Home.jsx';
 import Login from './Login.jsx';
+import ResetPassword from './ResetPassword.jsx';
+import { dropDraft, dropToken, keepToken, onOtherTab, readToken } from './session.js';
 import Signup from './Signup.jsx';
 import useScrollTop from './useScrollTop.js';
 import VerifyEmail from './VerifyEmail.jsx';
 
-// The emailed link is https://<site>/#verify-email=<token>; the fragment never reaches a server log.
-const PREFIX = '#verify-email=';
-function tokenFromHash() {
-  return location.hash.startsWith(PREFIX) ? decodeURIComponent(location.hash.slice(PREFIX.length)) : null;
+// The emailed links are https://<site>/#verify-email=<token> and /#reset-password=<token>; the fragment never
+// reaches a server log.
+function screenFromHash() {
+  const [, name, token] = location.hash.match(/^#(verify-email|reset-password)=(.+)$/) ?? [];
+  return name ? { name, token: decodeURIComponent(token) } : null;
 }
 
 export default function App() {
-  const [token, setToken] = useState(() => sessionStorage.getItem('events-token'));
+  const [token, setToken] = useState(readToken);
   const [notice, setNotice] = useState('');
-  // Signed-out screens: sign in, create account, check email, or confirm the emailed link.
-  const [screen, setScreen] = useState(() => tokenFromHash() ? { name: 'verify', token: tokenFromHash() } : { name: 'login' });
+  // Screens without a login: sign in, create account, check email, forgotten password, or one of the emailed links.
+  // An emailed link also opens if somebody is signed in.
+  const [screen, setScreen] = useState(() => screenFromHash() ?? { name: 'login' });
+  const signedIn = token && screen.name === 'login';
 
   useEffect(() => {
     function onHashChange() {
-      const verification = tokenFromHash();
-      if (verification) setScreen({ name: 'verify', token: verification });
+      const linked = screenFromHash();
+      if (linked) setScreen(linked);
     }
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
   useEffect(() => {
     // Remove the one-time token from the address bar and the browser history.
-    if (screen.name === 'verify') history.replaceState(null, '', location.pathname + location.search);
+    if (screen.token) history.replaceState(null, '', location.pathname + location.search);
   }, [screen]);
+  // Signing out in one tab signs out the others too.
+  useEffect(() => onOtherTab(() => setToken(readToken())), []);
 
   function logout(message = '') {
-    sessionStorage.removeItem('events-token');
+    dropToken();
     setToken(null);
     setNotice(message);
     setScreen({ name: 'login' });
   }
-  function signIn(message = '') {
-    setNotice(message);
+  function expire() {
+    // A late answer to the previous login must not end the one that replaced it.
+    const kept = readToken();
+    if (!kept || kept === token) logout('Your session expired. Sign in again.');
+  }
+  function signIn() {
+    setNotice('');
     setScreen({ name: 'login' });
   }
   const checkEmail = email => setScreen({ name: 'check-email', email });
-  useScrollTop(token ? 'home' : screen.name);
+  useScrollTop(signedIn ? 'home' : screen.name);
 
   let page;
-  if (token) {
-    page = <Home token={token} onExpire={() => logout('Your session expired. Sign in again.')}
-      onDeleted={() => logout('Your account and its personal data are deleted.')} />;
+  if (signedIn) {
+    page = <Home key={token} token={token} onExpire={expire}
+      onDeleted={() => { dropDraft(); logout('Your account and its personal data are deleted.'); }} />;
   } else if (screen.name === 'signup') {
-    page = <Signup onSent={checkEmail} onSignIn={() => signIn()} />;
+    page = <Signup onSent={checkEmail} onSignIn={signIn} />;
   } else if (screen.name === 'check-email') {
-    page = <CheckEmail email={screen.email} onSignIn={() => signIn()} />;
-  } else if (screen.name === 'verify') {
-    page = <VerifyEmail token={screen.token} onResent={checkEmail}
-      onVerified={() => signIn('Your email is confirmed. Sign in to continue.')} />;
+    page = <CheckEmail email={screen.email} onSignIn={signIn} />;
+  } else if (screen.name === 'verify-email') {
+    page = <VerifyEmail key={screen.token} token={screen.token} onResent={checkEmail}
+      onVerified={() => logout('Your email is confirmed. Sign in to continue.')} />;
+  } else if (screen.name === 'forgot-password') {
+    page = <ForgotPassword onSignIn={signIn} />;
+  } else if (screen.name === 'reset-password') {
+    page = <ResetPassword key={screen.token} token={screen.token} onAskAgain={() => setScreen({ name: 'forgot-password' })}
+      onChanged={() => logout('Your password is changed. Sign in with the new one.')} />;
   } else {
     page = <Login notice={notice} onSignup={() => { setNotice(''); setScreen({ name: 'signup' }); }} onResent={checkEmail}
-      onLogin={value => {sessionStorage.setItem('events-token', value); setToken(value); setNotice('');}} />;
+      onForgot={() => { setNotice(''); setScreen({ name: 'forgot-password' }); }}
+      onLogin={(value, remember) => { keepToken(value, remember); setToken(value); setNotice(''); }} />;
   }
   return <><header><span className="brand"><Logo />Erasmus Events</span>
-    {token && <button className="signout" onClick={() => logout()}>Sign out</button>}</header>
+    {signedIn && <button className="signout" onClick={() => { dropDraft(); logout(); }}>Sign out</button>}</header>
     {page}
   </>;
 }

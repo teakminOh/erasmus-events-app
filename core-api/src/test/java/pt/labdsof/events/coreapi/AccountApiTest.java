@@ -49,7 +49,7 @@ class AccountApiTest {
 				insert into core.users (id, name, school_email, password_hash, role, status, arrival_date, departure_date)
 				values (?, 'Synthetic student', ?, ?, 'STUDENT', 'ACTIVE', ?, ?)
 				""").params(id, email, encoder.encode(password), today.minusDays(10), today.plusDays(60)).update();
-		return new Actor(id, email, auth.login(email, password).token());
+		return new Actor(id, email, auth.login(email, password, false, null).token());
 	}
 
 	/** The CI database has the migrations but not the demo data, so the test makes its own category. */
@@ -145,7 +145,7 @@ class AccountApiTest {
 
 		// The old token is refused at once, the password no longer works, and deleting again does nothing.
 		assertThat(status(me, HttpMethod.GET, "/me")).isEqualTo(401);
-		assertThatThrownBy(() -> auth.login(me.email(), PASSWORD)).isNotNull();
+		assertThatThrownBy(() -> auth.login(me.email(), PASSWORD, false, null)).isNotNull();
 		accounts.delete(me.id());
 		assertThat(db.sql("select name from core.users where id = ?").param(me.id()).query(String.class).single())
 				.isEqualTo("Deleted user");
