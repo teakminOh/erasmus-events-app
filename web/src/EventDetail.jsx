@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
-import { date, friendsGoing, places, price, when } from './format.js';
+import { date, places, price, when } from './format.js';
 import { countryName } from './erasmus.js';
+import FriendsGoing from './FriendsGoing.jsx';
 import Icon from './Icon.jsx';
 import ReportForm from './ReportForm.jsx';
 import { accentStyle } from './theme.js';
 
 /**
  * One event with its going count and the join/leave button. Joining is only possible while it is open.
- * The event's own organiser can also edit or cancel it while it is published and hasn't ended (F3).
+ * The event's own organiser can also edit or cancel it while it is published and hasn't ended (F3). `share` is the way
+ * to send it to a friend.
  */
-export default function EventDetail({ event, busy, error, onBack, onToggle, onHide, canManage, onEdit, onCancelEvent,
-  onReport, backTo = 'All events' }) {
+export default function EventDetail({ token, event, busy, error, onBack, onToggle, onHide, canManage, onEdit, onCancelEvent,
+  onReport, backTo = 'All events', share = null }) {
   const [confirming, setConfirming] = useState(false);
   const plan = event.kind === 'PLAN';
   const noun = plan ? 'plan' : 'event';
@@ -44,7 +46,7 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
     </dl>
     <div className="join">
       <p className="count" aria-live="polite"><Icon name="people" size={22} />{places(event)}</p>
-      {!closed && friendsGoing(event) && <span className="pill friends"><Icon name="user" size={14} />{friendsGoing(event)}</span>}
+      {!closed && <FriendsGoing token={token} event={event} />}
       <div className="actions">
         {/* The host of a plan is always there; to call it off they cancel the plan. A host who joined it before
             this rule can still leave, to give the place back. */}
@@ -57,6 +59,7 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
           Not interested</button>}
       </div>
     </div>
+    {!closed && share}
     {waiting && <p className="banner" role="status">You’re number {event.waitlistPosition} on the waitlist. We’ll email
       you if a place opens up.</p>}
     {!waiting && !event.subscribed && full && !closed && event.waitlistCount > 0 &&

@@ -94,6 +94,14 @@ class PostgresEvents implements EventStore {
 			query.append(" and e.kind = :kind");
 			params.put("kind", filter.kind().name());
 		}
+		if (filter.friendsGoing()) {
+			// "For you" counts the friends the same way: the host of a plan is always there.
+			query.append(" and exists (select from (" + FriendSql.MY_FRIENDS + """
+					) friend where (e.kind = 'PLAN' and e.organiser_id = friend.id) or exists (select from core.subscriptions s
+						where s.event_id = e.id and s.user_id = friend.id))
+					""");
+			params.put("me", viewer);
+		}
 		if (after != null) {
 			query.append(" and (e.starts_at, e.id) > (:afterTime, :afterId)");
 			params.put("afterTime", Timestamp.from(after.startsAt()));

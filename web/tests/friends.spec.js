@@ -43,6 +43,10 @@ test('two students become friends, write to each other and go to an event togeth
   await luca.getByRole('navigation').getByRole('button', { name: /Discover/ }).click();
   // F9: the feed names her at once, without a reload, and so does the event's page.
   await expect(luca.locator('.events').getByRole('button', { name: /Portuguese Movie Night/ })).toContainText('Zofia is going');
+  await luca.getByRole('button', { name: 'Friends going' }).click();
+  await expect(luca.locator('.events .event-body > strong')).toHaveText(['Portuguese Movie Night']);
+  await expect(luca.locator('.events .faces img')).toHaveCount(1);
+  await luca.getByRole('button', { name: 'Friends going' }).click();
   await luca.getByRole('navigation').getByRole('button', { name: /People/ }).click();
   await expect(inbox).toHaveCount(0);
   await luca.getByRole('button', { name: 'Message Zofia' }).click();
@@ -65,6 +69,13 @@ test('two students become friends, write to each other and go to an event togeth
   await zofia.getByRole('combobox', { name: 'Share an event' }).selectOption({ label: await zofia.getByRole('option', { name: /Futsal/ }).textContent() });
   await zofia.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(lucaLog.getByRole('button', { name: 'See Futsal Tournament' })).toBeVisible({ timeout: 10_000 });
+
+  // Luca sends one from the event's own page.
+  await lucaLog.getByRole('button', { name: 'See Futsal Tournament' }).click();
+  await luca.getByRole('button', { name: 'Send to a friend' }).click();
+  await luca.getByRole('button', { name: 'Send to Zofia' }).click();
+  await luca.getByRole('button', { name: 'Open your chat with Zofia' }).click();
+  await expect(lucaLog.getByRole('button', { name: 'See Futsal Tournament' })).toHaveCount(2);
 
   await lucaLog.getByRole('button', { name: 'See Portuguese Movie Night' }).click();
   await expect(luca.getByRole('main').getByText('Zofia is going')).toBeVisible();

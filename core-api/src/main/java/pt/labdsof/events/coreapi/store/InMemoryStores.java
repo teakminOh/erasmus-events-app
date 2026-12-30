@@ -145,6 +145,9 @@ public final class InMemoryStores {
 
 		@Override
 		public List<EventView> feed(UUID viewer, FeedFilter filter, Instant now, Event after, int limit) {
+			if (filter.friendsGoing()) {
+				return List.of(); // friends exist only in PostgreSQL
+			}
 			return byId.values().stream().filter(event -> event.isActive(now)).filter(filter::matches)
 					.filter(event -> !hiddenEvents.contains(new Hidden(viewer, event.id())))
 					.filter(event -> after == null || ORDER.compare(event, after) > 0)

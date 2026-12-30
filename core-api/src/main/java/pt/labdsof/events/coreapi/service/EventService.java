@@ -24,6 +24,7 @@ import pt.labdsof.events.coreapi.domain.EventKind;
 import pt.labdsof.events.coreapi.domain.EventView;
 import pt.labdsof.events.coreapi.domain.Participant;
 import pt.labdsof.events.coreapi.domain.FeedFilter;
+import pt.labdsof.events.coreapi.domain.Friend;
 import pt.labdsof.events.coreapi.domain.EventStatus;
 import pt.labdsof.events.coreapi.domain.Place;
 import pt.labdsof.events.coreapi.domain.Role;
@@ -122,7 +123,7 @@ public class EventService {
 		List<EventView> shown = more ? rows.subList(0, limit) : rows;
 		// One lookup per organiser on the page, not per event, and one for all the friends going (F9).
 		Map<UUID, Optional<User>> hosts = new HashMap<>();
-		Map<UUID, List<String>> friends = subscriptions.friendsGoing(user.id(),
+		Map<UUID, List<Friend>> friends = subscriptions.friendsGoing(user.id(),
 				shown.stream().map(row -> row.event().id()).toList());
 		List<EventView> page = shown.stream()
 			.map(row -> withHost(row, hosts.computeIfAbsent(row.event().organiserId(), users::findById))

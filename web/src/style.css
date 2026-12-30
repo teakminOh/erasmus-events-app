@@ -158,6 +158,9 @@ button.danger:hover:not(:disabled) { background: #7a321f; }
 .filters > *, .more-filters > *, .filter-fields > label, .filter-search > label { min-width: 0; }
 .more-filters { display: grid; gap: 1rem; }
 .filters-toggle { display: none; }
+/* One tap each. They scroll sideways on a phone, so they never take more than one line. */
+.quick-filters { display: flex; gap: .5rem; overflow-x: auto; padding: 4px; margin: -4px; scrollbar-width: none; }
+.quick-filters button { flex: none; padding: .45rem 1rem; font-size: .92rem; }
 .filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .8rem; }
 .filter-fields label, .filter-search label { font-size: .85rem; }
 .filter-chips { display: flex; flex-wrap: wrap; align-items: end; gap: .8rem 1rem; }
@@ -198,6 +201,10 @@ button.danger:hover:not(:disabled) { background: #7a321f; }
 .pill { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .65rem; border-radius: 999px; font-size: .82rem; font-weight: 700; }
 .pill.yes { background: var(--brand-tint); color: var(--brand); }
 .pill.friends { background: var(--sun); color: var(--brand-dark); }
+/* The photos of the friends who are going overlap, before their names. */
+.faces { display: inline-flex; margin-left: -.35rem; }
+.faces .avatar { width: 1.7rem; height: 1.7rem; font-size: .75rem; box-shadow: 0 0 0 2px var(--sun); }
+.faces .avatar + .avatar { margin-left: -.45rem; }
 .pill.official { align-self: flex-start; justify-self: start; border: 1px solid currentColor; color: var(--brand); }
 .organiser-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .text-button.hide { justify-self: end; font-size: .85rem; color: var(--muted); text-decoration: none; }
@@ -333,6 +340,14 @@ a.button:hover { background: var(--brand-dark); }
 .person-actions { display: flex; gap: .4rem; margin-top: auto; padding-top: .5rem; }
 .person-actions button { padding: .45rem .95rem; font-size: .92rem; }
 .person .person-actions + .hide { margin-top: 0; }
+
+/* ---------- send an event to a friend ---------- */
+.send-to { display: grid; gap: .6rem; justify-items: start; margin: 1rem 0; }
+.send-to p { margin: 0; }
+.send-to ul { width: min(100%, 26rem); margin: 0; padding: .3rem 1rem; list-style: none; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }
+.send-to li { display: flex; align-items: center; gap: .8rem; padding: .6rem 0; }
+.send-to strong { flex: 1; }
+.send-to .avatar { width: 2.6rem; height: 2.6rem; font-size: 1rem; }
 
 /* ---------- prompts (F29): an answer to reply to ---------- */
 .prompt { display: block; width: 100%; padding: .6rem .8rem; border-radius: 12px; background: var(--brand-tint); color: var(--text);

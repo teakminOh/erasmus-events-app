@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { request } from './api.js';
@@ -44,6 +44,48 @@ describe('Feed filters (F5)', () => {
     expect(params.get('place')).toBe('union');
     expect(params.get('maxPrice')).toBe('0');
     expect(location.search).toBe('?category=c1&q=movie&place=union&free=1');
+  });
+
+  it('searches while typing, once after a pause, and keeps the cursor and a space being typed', async () => {
+    api({ items: [event('e1', 'Movie Night')], nextCursor: null });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+    await screen.findByRole('button', { name: /Movie Night/ });
+    const search = screen.getByRole('searchbox', { name: 'Search' });
+    await userEvent.type(search, 'movie ');
+    await waitFor(() => expect(eventCalls()).toEqual(['/events', '/events?q=movie']));
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue('movie ');
+    await userEvent.type(search, 'night');
+    await waitFor(() => expect(eventCalls().at(-1)).toBe('/events?q=movie+night'));
+    expect(search).toHaveValue('movie night');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('filters with one tap on a chip, together with what was just typed, and a second tap removes it', async () => {
+    api({ items: [], nextCursor: null });
+    render(<Feed token="jwt" user={{ id: 'me', role: 'STUDENT' }} onExpire={vi.fn()} />);
+    const chip = name => within(screen.getByRole('group', { name: 'Quick filters' })).getByRole('button', { name });
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), 'x');
+    await userEvent.click(chip('Friends going'));
+    await waitFor(() => expect(eventCalls()).toContain('/events?q=x&friendsGoing=true'));
+    expect(chip('Friends going')).toHaveAttribute('aria-pressed', 'true');
+    // Today and this weekend replace each other.
+    await userEvent.click(chip('Today'));
+    await userEvent.click(chip('This weekend'));
+    expect(chip('Today')).toHaveAttribute('aria-pressed', 'false');
+    expect(chip('This weekend')).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(chip('This weekend'));
+    await userEvent.click(chip('Friends going'));
+    expect(location.search).toBe('?q=x');
+  });
+
+  it('a search that ends on another tab doesn’t leave that tab', async () => {
+    api({ items: [], nextCursor: null });
+    render(<Feed token="jwt" user={{ id: 'me', role: 'STUDENT' }} onExpire={vi.fn()} />);
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), 'x');
+    await userEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: /People/ }));
+    await waitFor(() => expect(eventCalls()).toContain('/events?q=x'));
+    expect(new URLSearchParams(location.search).get('tab')).toBe('people');
   });
 
   it('offers only approved categories', async () => {

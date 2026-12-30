@@ -206,6 +206,11 @@ class FriendApiTest extends StudentsApiTest {
 		List<Map<String, Object>> feed = (List<Map<String, Object>>) call(viewer, HttpMethod.GET,
 				"/events?category=" + category, null).getBody().get("items");
 		assertThat(feed).singleElement().extracting("friendsGoing").isEqualTo(page.get("friendsGoing"));
+		// The same people, for their photos, and the same answer from the filter.
+		assertThat((List<Map<String, Object>>) page.get("friends")).extracting(friend -> friend.get("firstName"))
+				.isEqualTo(page.get("friendsGoing"));
+		assertThat((List<?>) call(viewer, HttpMethod.GET, "/events?friendsGoing=true&category=" + category, null).getBody()
+				.get("items")).hasSize(((List<?>) page.get("friends")).isEmpty() ? 0 : 1);
 		return (List<String>) page.get("friendsGoing");
 	}
 
@@ -253,6 +258,21 @@ class FriendApiTest extends StudentsApiTest {
 		assertThat(friendsGoing(ben, event)).containsExactly("Ana");
 		db.sql("update core.users set role = 'ORGANISER' where id = ?").param(ana.id()).update();
 		assertThat(friendsGoing(ben, event)).isEmpty();
+	}
+
+	@Test
+	void theFriendsFilterAlsoShowsPlansAFriendPosted() {
+		Actor ana = student("Ana", true);
+		Actor ben = student("Ben", true);
+		UUID plan = event(ana, "PUBLISHED");
+		db.sql("update core.events set kind = 'PLAN' where id = ?").param(plan).update();
+		String filter = "/events?friendsGoing=true&limit=100";
+		assertThat((List<?>) call(ben, HttpMethod.GET, filter, null).getBody().get("items")).isEmpty();
+		hi(ana, ben, "Hi", null);
+		answer(ben, ana, "accept");
+		assertThat((List<?>) call(ben, HttpMethod.GET, filter, null).getBody().get("items")).singleElement()
+				.extracting("id").isEqualTo(plan.toString());
+		assertThat((List<?>) call(ana, HttpMethod.GET, filter, null).getBody().get("items")).isEmpty();
 	}
 
 	@Test

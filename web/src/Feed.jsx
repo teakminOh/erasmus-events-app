@@ -5,11 +5,13 @@ import EventForm from './EventForm.jsx';
 import FilterBar from './FilterBar.jsx';
 import ForYou from './ForYou.jsx';
 import { fromSearch, hasFilters, NO_FILTERS, toApiQuery, toSearch } from './filters.js';
-import { day, friendsGoing, month, places, startLabel, withEnded } from './format.js';
+import { day, month, places, startLabel, withEnded } from './format.js';
+import FriendsGoing from './FriendsGoing.jsx';
 import { groupByCategory, groupByDay } from './groups.js';
 import Icon from './Icon.jsx';
 import MeetPeople from './MeetPeople.jsx';
 import Messages from './Messages.jsx';
+import SendToFriend from './SendToFriend.jsx';
 import Social from './Social.jsx';
 import SurpriseMe from './SurpriseMe.jsx';
 import Tabs, { chatFromUrl, pushTab, tabFromUrl } from './Tabs.jsx';
@@ -19,6 +21,16 @@ import useScrollTop from './useScrollTop.js';
 
 const KEEP_PLACE = ['discover', 'people', 'messages']; // screens that stay where the student left them
 const BACK_TO = { discover: 'All events', people: 'People', messages: 'Messages' };
+
+// The URL keeps the filters, so a reload or a shared link shows the same results. A search that ends after the student
+// went to another tab doesn't change the tab.
+function keepInUrl(filters) {
+  const params = new URLSearchParams(toSearch(filters));
+  const now = new URLSearchParams(location.search);
+  for (const name of ['tab', 'chat']) if (now.has(name)) params.set(name, now.get(name));
+  const search = params.toString();
+  history.replaceState(null, '', location.pathname + (search ? '?' + search : ''));
+}
 
 // Removes ?event=<id> from the address bar and keeps the filters.
 function removeEventFromUrl() {
@@ -127,9 +139,7 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
   }, [token, linkedEvent]);
 
   function applyFilters(nextFilters) {
-    // The URL keeps the filters, so a reload or a shared link shows the same results. They are only on Discover, the
-    // tab without a name in the URL.
-    history.replaceState(null, '', location.pathname + toSearch(nextFilters));
+    keepInUrl(nextFilters);
     showFilters(nextFilters);
   }
   function showFilters(nextFilters) {
@@ -166,7 +176,7 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
   // Grouping by category or by day changes only the page, not the request.
   function showBy(view) {
     const nextFilters = { ...filters, view };
-    history.replaceState(null, '', location.pathname + toSearch(nextFilters));
+    keepInUrl(nextFilters);
     setFilters(nextFilters);
   }
   function seeAllPlans() {
@@ -185,8 +195,13 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
     setFriendChanges(previous => previous + 1);
     const limit = 'limit=' + Math.min(100, Math.max(20, items.length));
     request('/events' + (query ? query + '&' : '?') + limit, { token }).then(result => {
-      const names = new Map(result.items.map(item => [item.id, item.friendsGoing]));
-      setItems(previous => previous.map(item => names.has(item.id) ? { ...item, friendsGoing: names.get(item.id) } : item));
+      if (filters.friends) { // other events now, not only other names
+        setItems(result.items);
+        setNext(result.nextCursor);
+        return;
+      }
+      const going = new Map(result.items.map(({ id, friendsGoing, friends }) => [id, { friendsGoing, friends }]));
+      setItems(previous => previous.map(item => ({ ...item, ...going.get(item.id) })));
     }, () => {}); // the names are right again at the next load
   }
   function toggle() {
@@ -267,9 +282,11 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
       onSubmit={saveEvent} onCancel={() => { setError(''); setForm(null); }} />;
   }
   else if (detail) {
-    page = <EventDetail event={detail} busy={busy} error={error} onToggle={toggle} onHide={() => hide(detail)}
+    page = <EventDetail token={token} event={detail} busy={busy} error={error} onToggle={toggle} onHide={() => hide(detail)}
       canManage={user?.id === detail.organiserId} onEdit={() => openForm('edit')} onCancelEvent={cancelEvent}
-      onReport={report} onBack={back} backTo={BACK_TO[tab]} />;
+      onReport={report} onBack={back} backTo={BACK_TO[tab]}
+      share={student && <SendToFriend key={detail.id} token={token} event={detail} onExpire={onExpire}
+        onChat={id => selectTab('messages', id)} />} />;
   }
   // The feed stays mounted under the form and the event, so going back returns to the same place in it.
   return <>
@@ -296,7 +313,7 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
     {/* AI1: picks outside the student's usual categories, computed in the background. */}
     {student && <SurpriseMe token={token} onExpire={onExpire}
       onOpen={id => run(async api => update(await api('/events/' + id)))} />}
-    <FilterBar key={toApiQuery(filters)} filters={filters} categories={categories} busy={busy}
+    <FilterBar filters={filters} categories={categories} student={student}
       hasStay={Boolean(user?.arrivalDate && user?.departureDate)}
       onApply={applyFilters} onClear={clearFilters} />
     <div className="view-switch" role="group" aria-label="Group the feed">
@@ -323,7 +340,7 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
               {item.subscribed && <span className="pill yes"><Icon name="check" size={14} />You’re going</span>}
               {item.myStatus === 'WAITLISTED' && <span className="pill">On the waitlist</span>}
               <span className="meta"><Icon name="people" size={16} />{places(item)}</span>
-              {friendsGoing(item) && <span className="pill friends"><Icon name="user" size={14} />{friendsGoing(item)}</span>}
+              <FriendsGoing token={token} event={item} />
             </span>
           </span>
         </button>

@@ -150,7 +150,7 @@ Outbox rows are small and **versioned**, for example `{ "v": 1, "type": "EVENT_C
 6. A user can subscribe to an event only once, and only while the event is **PUBLISHED** and has not ended. If the event has a **capacity** (1–50 places) and is full, the student is put on the **waitlist** instead (F21).
 7. A friendship is created as **PENDING** by the *requester* and becomes **ACCEPTED** only when the *addressee* accepts. There is one row per pair. A request can only be sent to someone the sender sees under rule 23, at most 20 a day; sending one to somebody who already asked accepts them. A **DECLINED** request stays, and still looks pending to its sender, so it can't be repeated. Ending a friendship sets **REMOVED**, with the person who ended it as the addressee: only they can ask again. Friendships are between students: they are not shown once either becomes an organiser. A report between two people hides their friendship, requests and invites.
 8. A report targets **either** an event **or** a user, never both. When it is decided, the reviewing moderator and the date are recorded.
-9. An event's **going count** is its number of subscriptions. The names of other subscribers are never shown, except the first names of the student's friends (F9) and, for the creator and the students going, the first names (and home countries, if given) of everyone going to that event (F22, F23). Students who turn on the list of rule 23 also see each other there.
+9. An event's **going count** is its number of subscriptions. The names of other subscribers are never shown, except the first names and photos of the student's friends (F9) and, for the creator and the students going, the first names (and home countries, if given) of everyone going to that event (F22, F23). Students who turn on the list of rule 23 also see each other there.
 10. A suggested **Category** is not visible in filters until a moderator approves it.
 11. Only **PUBLISHED** events that haven't ended can be recommended or mentioned by the assistant. Events with an **OPEN** report, and events that start after the student's **departureDate**, are excluded.
 12. Every "For you" event and every **Recommendation** has a human-readable **reason** that is shown to the student.
@@ -180,7 +180,7 @@ The Frontend talks only to the Core API's **Events REST API** (`/api/v1`, JSON o
 |---|---|---|---|
 | **Account** | `POST /auth/signup`, `POST /auth/verify-email`, `POST /auth/resend-verification`, `POST /auth/login` | Anyone | F1 |
 | | `GET /me`, `PATCH /me` (mobility dates, interests, personalisation, `discoverable`, `instagram`, `whatsapp`, `prompts`), `DELETE /me` (rule 18), `DELETE /me/history` (rule 17) | Student | F1, F18 |
-| **Events** | `GET /events` (filters: category, place, date, price), `GET /events/{id}` (with going count and friends going) | Student | F4, F5, F9, F17 |
+| **Events** | `GET /events` (filters: category, place, date, price, `kind`, `duringMyStay`, `friendsGoing`), `GET /events/{id}` (with going count and friends going) | Student | F4, F5, F9, F17 |
 | | `POST /events`, `PATCH /events/{id}`, `POST /events/{id}/cancel`, `POST /events/{id}/image-upload-url` | Organiser of the event | F3, F16 |
 | | `PUT /events/{id}/subscription`, `DELETE /events/{id}/subscription`, `PUT /events/{id}/hidden` | Student | F6, rule 14 |
 | **Feeds** | `GET /me/for-you` (up to 20 events, each with `reason`, `categoryName` and `going`), `GET /me/surprise-me` | Student | F19, AI1 |

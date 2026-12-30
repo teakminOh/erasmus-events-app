@@ -36,6 +36,7 @@ import pt.labdsof.events.coreapi.service.EventService;
 import pt.labdsof.events.coreapi.service.EventService.EventDetails;
 import pt.labdsof.events.coreapi.domain.EventView;
 import pt.labdsof.events.coreapi.domain.FeedFilter;
+import pt.labdsof.events.coreapi.domain.Friend;
 
 /** Events (F3, F4, F5, F17) and subscriptions (F6), as in the API outline of 07-technical-design.md. */
 @RestController
@@ -87,13 +88,14 @@ class EventController {
 
 	/**
 	 * {@code participants} and {@code chatLink} are only filled for the creator and students going (F22); for
-	 * everyone else, and in the feed, they are null. {@code friendsGoing} has first names only (F9).
+	 * everyone else, and in the feed, they are null. {@code friendsGoing} has first names only (F9), and
+	 * {@code friends} has the same people, with what their photo needs.
 	 */
 	record EventResponse(UUID id, String title, String description, Instant startsAt, Instant endsAt, Place place,
 			CategoryRef category, BigDecimal price, String ticketLink, String status, UUID organiserId,
 			int goingCount, boolean subscribed, Instant changedAt, String organisationName, String kind,
 			String hostName, Integer capacity, Integer placesLeft, int waitlistCount, Integer waitlistPosition,
-			String myStatus, List<Participant> participants, String chatLink, List<String> friendsGoing) {
+			String myStatus, List<Participant> participants, String chatLink, List<String> friendsGoing, List<Friend> friends) {
 
 		static EventResponse of(EventView view) {
 			Event e = view.event();
@@ -104,7 +106,8 @@ class EventController {
 					e.capacity() == null ? null : Math.max(0, e.capacity() - view.goingCount()), view.waitlistCount(),
 					view.waitlistPosition(),
 					view.subscribed() ? "GOING" : view.waitlistPosition() != null ? "WAITLISTED" : "NONE",
-					view.participants(), view.visibleChatLink(), view.friendsGoing());
+					view.participants(), view.visibleChatLink(),
+					view.friendsGoing().stream().map(Friend::firstName).toList(), view.friendsGoing());
 		}
 
 	}
@@ -132,9 +135,10 @@ class EventController {
 			@RequestParam(required = false) String place, @RequestParam(required = false) Instant from,
 			@RequestParam(required = false) Instant to, @RequestParam(required = false) BigDecimal maxPrice,
 			@RequestParam(required = false) UUID cursor, @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit,
-			@RequestParam(required = false) EventKind kind, @RequestParam(defaultValue = "false") boolean duringMyStay) {
-		EventService.Page page = events.feed(user, new FeedFilter(category, q, place, from, to, maxPrice, kind),
-				duringMyStay, cursor, limit);
+			@RequestParam(required = false) EventKind kind, @RequestParam(defaultValue = "false") boolean duringMyStay,
+			@RequestParam(defaultValue = "false") boolean friendsGoing) {
+		EventService.Page page = events.feed(user,
+				new FeedFilter(category, q, place, from, to, maxPrice, kind, friendsGoing), duringMyStay, cursor, limit);
 		return new EventPage(page.items().stream().map(EventResponse::of).toList(), page.nextCursor());
 	}
 

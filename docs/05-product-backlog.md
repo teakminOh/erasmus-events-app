@@ -75,6 +75,8 @@ Given / When / Then criteria for the *Must* features. Each story must also meet 
 
 - **Given** the feed, **when** the student selects one or more categories, a place, a date range or "free only", **then** only matching events are shown, and the filters can be combined.
 - **Given** a text search, **then** events whose title or description contains the text are shown.
+- **Given** a changed filter, **then** the events follow at once, and after a short pause while the student types. The cursor stays in the field.
+- **Given** the quick filters "Today", "This weekend", "Free", "Friends going" and "Student plans", **then** one tap turns a filter on and a second tap turns it off. They combine with the other filters.
 - **Given** no matching events, **then** an empty state with a "clear filters" action is shown.
 
 ### F6 – Subscribe / unsubscribe
@@ -170,6 +172,7 @@ New requests are shown in the app only, not sent by email.
 - **Given** an open chat, **then** a new message appears within about 4 seconds without reloading the page. A message that could not be sent stays on the screen and can be sent again; it is never saved twice.
 - **Given** an empty chat, or one that was quiet for three days, **then** up to three ideas for a message are offered, from simple rules (an answer of the friend, an interest in common, an event soon). They fill in the message but don't send it. The AI is not called.
 - **Given** a friend, **then** the student can share any upcoming event with them. It is a card that opens the event. Once the event is over, cancelled or reported, the card says so.
+- **Given** an event's page, **then** "Send to a friend" puts it in a friend's chat with one tap.
 - **Given** a message with a link, **then** the link is shown as plain text and can't be clicked, so it can't pretend to lead somewhere else.
 - **Given** a student removes a friend, **then** the chat disappears for them. The other person can still read and report it, so nobody can send abuse and then erase it, but can't write.
 - **Given** one of the two reports the other, **then** the chat closes for both. Moderators can't read chats: the reporter describes what happened.
@@ -187,6 +190,8 @@ New messages are shown in the app only, not sent by email.
 ### F9 – Friends going
 
 - **Given** a friend is going to an event, **then** its card and page say so with first names only (*"Jonas is going"*, *"Ana, Ben and 2 more friends are going"*), and "For you" shows it right after the events that match the student's interests.
+- **Given** friends going, **then** up to three of their photos (or initials) are next to their names.
+- **Given** the filter "Friends going", **then** only events that a friend goes to, and plans that a friend posted, are shown.
 - **Given** a request that is not accepted, a removed friend, or a report between the two, **then** neither sees where the other is going. A friend on the waitlist is not shown.
 - **Given** a student says hi, answers a request or opens "Your friends", **then** the page says that friends see which events the other is going to.
 - **Given** a request is accepted or a friend is removed, **then** the names change without reloading the page.

@@ -1,6 +1,7 @@
 import React, { useEffect, useEffectEvent, useState } from 'react';
 import { request } from './api.js';
-import { friendsGoing, places, startLabel } from './format.js';
+import { places, startLabel } from './format.js';
+import FriendsGoing from './FriendsGoing.jsx';
 import Icon from './Icon.jsx';
 import { QUICK_PLANS } from './quickPlans.js';
 
@@ -54,7 +55,7 @@ export default function MeetPeople({ token, user, onExpire, onOpen, onJoined, on
           <button type="button" className="link" onClick={() => onOpen(plan)}><strong>{plan.title}</strong></button>
           <span className="meta"><Icon name="calendar" size={16} />{startLabel(plan.startsAt)}</span>
           <span className="meta"><Icon name="user" size={16} />Plan by {plan.hostName} · {places(plan)}</span>
-          {friendsGoing(plan) && <span className="pill friends"><Icon name="user" size={14} />{friendsGoing(plan)}</span>}
+          <FriendsGoing token={token} event={plan} />
           <button type="button" disabled={busy !== ''} onClick={() => join(plan)}
             aria-label={'I’m in: ' + plan.title}><Icon name="check" />I’m in</button>
         </li>)}</ul>}
