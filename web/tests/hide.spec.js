@@ -28,7 +28,7 @@ test('a student hides an event, it stays hidden after a reload, and undo brings 
 
   // Leave the data as it was: show Futsal again through the API.
   const token = await page.evaluate(() => sessionStorage.getItem('events-token'));
-  const shown = await page.request.delete('http://localhost:8080/api/v1/events/00000000-0000-0000-0000-000000000402/hidden',
+  const shown = await page.request.delete((process.env.VITE_API_URL ?? 'http://localhost:8080') + '/api/v1/events/00000000-0000-0000-0000-000000000402/hidden',
     { headers: { Authorization: 'Bearer ' + token } });
   expect(shown.ok()).toBeTruthy();
 });

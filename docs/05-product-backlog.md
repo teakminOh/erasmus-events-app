@@ -137,6 +137,7 @@ Proposed in #47, to confirm with Tomas: a user can have one open report per even
 
 ### F26 – Around the same time as you
 
+- **Given** a signed-in student, **then** the site has two tabs: "Discover" (plans, "For you", "Surprise me" and all events) and "People" (requests, this list and friends). The browser's back button and a reload keep the tab. Organisers and moderators have only the events page.
 - **Given** a student who has not turned it on, **then** they see nobody, nobody sees them, and the section says exactly what others would see.
 - **Given** two active students of the same university who both turned it on and arrived within 7 days of each other, **then** each sees the other. With fewer than 6 people that week, the list covers 30 days around the arrival date.
 - **Given** people in the list, **then** those with the most interests in common come first, then those with a common language, then the closest arrival. Two or more interests in common show "Great match" with the reason (*"You both like Trips and Food"*). The AI is not called.
@@ -148,7 +149,7 @@ Proposed in #47, to confirm with Tomas: a user can have one open report per even
 ### F8 – Friends
 
 - **Given** a person in "Around the same time as you", **when** the student taps "Say hi", **then** a message is filled in from what they have in common, and can be changed before sending. The person leaves the list and is shown as waiting for an answer.
-- **Given** someone said hi, **when** the other student opens the site, **then** "Waiting for you" is the first section, with the message and "Accept", "Decline" and "Report".
+- **Given** someone said hi, **when** the other student opens the site, **then** the "People" tab shows how many wait for an answer, and "Waiting for you" is its first section, with the message and "Accept", "Decline" and "Report".
 - **Given** a request is declined, **then** the sender is not told, still sees it as waiting, and can't send another one. The student who declined still finds them in "Around the same time as you" and can say hi later.
 - **Given** a request is accepted, **then** both see each other under "Your friends", with links to the Instagram and WhatsApp each of them chose to add. Nobody else sees those.
 - **Given** a friend is removed, **then** both stop seeing the other's contact links at once, and the removed person can't ask again.

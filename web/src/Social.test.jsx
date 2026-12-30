@@ -16,7 +16,7 @@ const invite = { fromId: 'p2', firstName: 'Jonas', hasPhoto: false, event: { id:
 const NONE = { friends: [], requests: [], sent: [], invites: [] };
 let state;
 const show = (props = {}) => render(<Social token="jwt" user={{ id: 'me' }} onProfile={vi.fn()} onExpire={vi.fn()}
-  onReport={vi.fn()} onEditStay={vi.fn()} onOpen={vi.fn()} {...props}><p>Plans this week</p></Social>);
+  onReport={vi.fn()} onEditStay={vi.fn()} onOpen={vi.fn()} {...props} />);
 
 describe('Friends, requests and invites (F8, F27)', () => {
   beforeEach(() => {
@@ -135,10 +135,20 @@ describe('Friends, requests and invites (F8, F27)', () => {
     expect(screen.queryByRole('button', { name: 'Send invite' })).not.toBeInTheDocument();
   });
 
-  it('keeps the plans when the API doesn’t have friends', async () => {
+  it('shows no error when the API doesn’t have friends', async () => {
     request.mockRejectedValue(Object.assign(new Error(), { status: 404 }));
     show();
-    expect(await screen.findByText('Plans this week')).toBeInTheDocument();
+    await waitFor(() => expect(request).toHaveBeenCalled());
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('tells the tab how many requests and invites wait', async () => {
+    state = { ...NONE, requests: [emre], invites: [invite] };
+    const onWaiting = vi.fn();
+    show({ onWaiting });
+    await waitFor(() => expect(onWaiting).toHaveBeenLastCalledWith(2));
+    state = { ...NONE, invites: [invite] };
+    await userEvent.click(screen.getByRole('button', { name: 'Decline Emre' }));
+    await waitFor(() => expect(onWaiting).toHaveBeenLastCalledWith(1));
   });
 });

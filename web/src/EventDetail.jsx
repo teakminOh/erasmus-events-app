@@ -10,7 +10,7 @@ import { accentStyle } from './theme.js';
  * The event's own organiser can also edit or cancel it while it is published and hasn't ended (F3).
  */
 export default function EventDetail({ event, busy, error, onBack, onToggle, onHide, canManage, onEdit, onCancelEvent,
-  onReport }) {
+  onReport, backTo = 'All events' }) {
   const [confirming, setConfirming] = useState(false);
   const plan = event.kind === 'PLAN';
   const noun = plan ? 'plan' : 'event';
@@ -19,7 +19,7 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
   const closed = event.status !== 'PUBLISHED' || event.ended;
   const manageable = canManage && !closed;
   return <main style={accentStyle(event.category)}>
-    <button className="link" disabled={busy} onClick={onBack}>← All events</button>
+    <button className="link" disabled={busy} onClick={onBack}>← {backTo}</button>
     {event.status === 'CANCELLED'
       ? <p className="banner cancelled"><strong>This {noun} has been cancelled.</strong></p>
       : event.changedAt && <p className="banner"><span>

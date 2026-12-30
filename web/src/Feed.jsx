@@ -11,9 +11,12 @@ import Icon from './Icon.jsx';
 import MeetPeople from './MeetPeople.jsx';
 import Social from './Social.jsx';
 import SurpriseMe from './SurpriseMe.jsx';
+import Tabs, { pushTab, tabFromUrl } from './Tabs.jsx';
 import { fromQuickPlan } from './quickPlans.js';
 import { accentStyle } from './theme.js';
 import useScrollTop from './useScrollTop.js';
+
+const KEEP_PLACE = ['discover', 'people']; // screens that stay where the student left them
 
 // Removes ?event=<id> from the address bar and keeps the filters.
 function removeEventFromUrl() {
@@ -38,6 +41,10 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
   const [categories, setCategories] = useState([]);
   // Events changed while the feed was hidden, so "Meet people" drops plans the student has just joined.
   const [changed, setChanged] = useState({});
+  const student = user?.role === 'STUDENT';
+  const [chosenTab, setTab] = useState(tabFromUrl);
+  const tab = student ? chosenTab : 'discover'; // only students have the other screens
+  const [waiting, setWaiting] = useState(0); // requests and invites, for the number on "People"
   const [friendChanges, setFriendChanges] = useState(0); // lists that name friends load again after each one (F9)
   // A new event is not in the list yet, so the feed reloads when the student goes back to it.
   const stale = useRef(false);
@@ -45,7 +52,7 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
   const [linkedEvent] = useState(() => new URLSearchParams(location.search).get('event'));
   const active = useRef(null);
   const query = toApiQuery(filters);
-  useScrollTop(form ? 'form' : detail ? 'event ' + detail.id : 'feed', 'feed');
+  useScrollTop(form ? 'form' : detail ? 'event ' + detail.id : tab, KEEP_PLACE);
 
   async function run(action) {
     active.current?.abort();
@@ -115,14 +122,37 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
   }, [token, linkedEvent]);
 
   function applyFilters(nextFilters) {
-    // The URL keeps the filters, so a reload or a shared link shows the same results.
+    // The URL keeps the filters, so a reload or a shared link shows the same results. They are only on Discover, the
+    // tab without a name in the URL.
     history.replaceState(null, '', location.pathname + toSearch(nextFilters));
+    showFilters(nextFilters);
+  }
+  function showFilters(nextFilters) {
     // The same request again would not be sent, so it must not wait for it.
     if (toApiQuery(nextFilters) !== query) setBusy(true);
     setFailed(false);
     setError('');
     setFilters(nextFilters);
   }
+
+  function selectTab(next) {
+    if (next !== tab) pushTab(next);
+    setTab(next);
+    back();
+  }
+  // The browser's back and forward buttons. The address also has the filters of that moment.
+  const travelled = useEffectEvent(() => {
+    setTab(tabFromUrl());
+    setForm(null);
+    back();
+    const past = fromSearch(location.search);
+    if (toSearch(past) !== toSearch(filters)) showFilters(past);
+  });
+  useEffect(() => {
+    const listener = () => travelled();
+    addEventListener('popstate', listener);
+    return () => removeEventListener('popstate', listener);
+  }, []);
 
   // Clearing the filters keeps how the feed is grouped.
   const clearFilters = () => applyFilters({ ...NO_FILTERS, view: filters.view });
@@ -208,6 +238,7 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
   }
 
   function back() {
+    setError('');
     setDetail(null);
     if (stale.current) { stale.current = false; load(null); }
   }
@@ -231,10 +262,13 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
   else if (detail) {
     page = <EventDetail event={detail} busy={busy} error={error} onToggle={toggle} onHide={() => hide(detail)}
       canManage={user?.id === detail.organiserId} onEdit={() => openForm('edit')} onCancelEvent={cancelEvent}
-      onReport={report} onBack={back} />;
+      onReport={report} onBack={back} backTo={tab === 'people' ? 'People' : 'All events'} />;
   }
   // The feed stays mounted under the form and the event, so going back returns to the same place in it.
-  return <>{page}<main hidden={page !== null}><div className="title-row"><h1>Plans and events</h1>
+  return <>
+    {student && !form && <Tabs current={tab} counts={{ people: waiting }} onSelect={selectTab} />}
+    {page}
+    <main hidden={page !== null || tab !== 'discover'}><div className="title-row"><h1>Plans and events</h1>
     <div className="actions">
       {/* Students post plans (F20); verified organisers publish official events. */}
       {(user?.role === 'ORGANISER' || user?.role === 'STUDENT') && <button type="button" onClick={() => openForm('create')}>
@@ -243,19 +277,16 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
       {onEditStay && <button type="button" className="text-button" onClick={onEditStay}>Edit my stay</button>}
       {onBecomeOrganiser && <button type="button" className="text-button" onClick={onBecomeOrganiser}>Become an organiser</button>}
     </div></div>
-    {/* F8, F26: who said hi, people who arrived around the same time, and friends.
-        F25: a newcomer first sees plans to join this week and a quick way to ask others to meet. */}
-    {user?.role === 'STUDENT' && <Social token={token} user={user} onProfile={onProfile} onExpire={onExpire}
-      onReport={report} onEditStay={onEditStay} changed={changed} hiddenIds={hiddenIds} onFriends={refreshFriends}
-      onOpen={id => run(async api => update(await api('/events/' + id)))}><MeetPeople token={token} user={user} onExpire={onExpire}
+    {/* F25: a newcomer first sees plans to join this week and a quick way to ask others to meet. */}
+    {student && <MeetPeople token={token} user={user} onExpire={onExpire}
       onOpen={plan => run(async api => update(await api('/events/' + plan.id)))}
       onJoined={joined => { update(joined); }} onQuickPlan={quickPlan => openForm('create', quickPlan)}
-      onSeeAll={seeAllPlans} changed={changed} version={friendChanges} /></Social>}
+      onSeeAll={seeAllPlans} changed={changed} version={friendChanges} />}
     {/* F19: events ranked by the student's interests, each with a reason. No AI. */}
-    {user?.role === 'STUDENT' && <ForYou token={token} onExpire={onExpire} changed={changed} hiddenIds={hiddenIds}
+    {student && <ForYou token={token} onExpire={onExpire} changed={changed} hiddenIds={hiddenIds}
       version={friendChanges} onOpen={id => run(async api => update(await api('/events/' + id)))} />}
     {/* AI1: picks outside the student's usual categories, computed in the background. */}
-    {user?.role === 'STUDENT' && <SurpriseMe token={token} onExpire={onExpire}
+    {student && <SurpriseMe token={token} onExpire={onExpire}
       onOpen={id => run(async api => update(await api('/events/' + id)))} />}
     <FilterBar key={toApiQuery(filters)} filters={filters} categories={categories} busy={busy}
       hasStay={Boolean(user?.arrivalDate && user?.departureDate)}
@@ -305,5 +336,15 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
         <button type="button" className="text-button" onClick={() => setHidden(null)}>Dismiss</button>
       </div>}
     </div>
-  </main></>;
+  </main>
+    {/* F8, F26: who said hi, people who arrived around the same time, and friends. */}
+    {student && <main hidden={page !== null || tab !== 'people'}>
+      <div className="title-row"><h1>People</h1>
+        {onEditStay && <button type="button" className="text-button" onClick={onEditStay}>Edit my stay</button>}</div>
+      {error && <p role="alert">{error}</p>}
+      <Social token={token} user={user} onProfile={onProfile} onExpire={onExpire} onReport={report} onEditStay={onEditStay}
+        changed={changed} hiddenIds={hiddenIds} onFriends={refreshFriends} onWaiting={setWaiting}
+        onOpen={id => run(async api => update(await api('/events/' + id)))} />
+    </main>}
+  </>;
 }

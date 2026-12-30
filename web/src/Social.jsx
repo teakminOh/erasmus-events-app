@@ -13,12 +13,12 @@ const about = person => [person.homeCountry && countryName(person.homeCountry),
   person.languages.length > 0 && 'speaks ' + list.format(person.languages.map(languageName))].filter(Boolean).join(' · ');
 
 /**
- * Everything about other people on the first screen (F8, F26, F27): who said hi or invited you comes first, then
- * the people around you, the plans of this week (`children`) and your friends. It looks for news whenever the
- * student comes back to the page.
+ * The "People" screen (F8, F26, F27): who said hi or invited you comes first, then the people around you and your
+ * friends. It looks for news whenever the student comes back to the page, and tells `onWaiting` how much of it waits
+ * for an answer, for the number on the tab.
  */
 export default function Social({ token, user, onProfile, onExpire, onReport, onEditStay, onOpen, onFriends = () => {},
-  changed = {}, hiddenIds = [], children }) {
+  onWaiting = () => {}, changed = {}, hiddenIds = [] }) {
   const [data, setData] = useState(null);
   const [asked, setAsked] = useState(0);
   const [open, setOpen] = useState(null); // { kind: 'report' | 'invite' | 'remove', person }
@@ -76,6 +76,8 @@ export default function Social({ token, user, onProfile, onExpire, onReport, onE
     && changed[item.event.id]?.myStatus !== 'WAITLISTED' && !hiddenIds.includes(item.event.id));
   const inInbox = open && (open.from === 'inbox');
   const waiting = data ? data.requests.length + invites.length : 0;
+  const tellWaiting = useEffectEvent(count => onWaiting(count));
+  useEffect(() => { tellWaiting(waiting); }, [waiting]);
 
   return <>
     <p role="status">{status}</p>
@@ -122,7 +124,6 @@ export default function Social({ token, user, onProfile, onExpire, onReport, onE
     </section>}
 
     <People token={token} user={user} onProfile={onProfile} onExpire={onExpire} onReport={onReport} onSent={reload} />
-    {children}
 
     {data && (data.friends.length > 0 || data.sent.length > 0 || (report && !inInbox)) && <section className="meet" aria-labelledby="friends-title">
       <h2 id="friends-title">Your friends</h2>

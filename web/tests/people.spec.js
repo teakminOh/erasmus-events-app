@@ -19,6 +19,7 @@ async function setListed(page, listed) {
 
 test('the best match comes first, with a picture', async ({ page }) => {
   await signIn(page, 'demo.student@uni-demo.pt');
+  await page.getByRole('navigation').getByRole('button', { name: /People/ }).click();
   const people = page.getByRole('region', { name: 'Around the same time as you' });
   const first = people.getByRole('listitem').first();
   await expect(first).toContainText('Sofia');
@@ -36,6 +37,7 @@ test('a student sees others only after turning it on, and adds a photo', async (
   // His own account: other tests change the acceptance student's dates in parallel.
   await signIn(page, 'marek.demo@uni-demo.pt');
   await setListed(page, false);
+  await page.getByRole('navigation').getByRole('button', { name: /People/ }).click();
   const people = page.getByRole('region', { name: 'Around the same time as you' });
   await expect(people.getByText(/They see your first name, photo/)).toBeVisible();
   await expect(people.getByRole('listitem')).toHaveCount(0);
