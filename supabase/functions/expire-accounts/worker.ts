@@ -4,8 +4,8 @@ type Database = ReturnType<typeof postgres>;
 /** Asks the Core API to delete one account and returns the HTTP status. */
 export type Expire = (userId: string) => Promise<number>;
 
-/** The email provider's daily limit is shared with sign-up. The rest are reminded, and so deleted, a night later. */
-export const REMINDERS_PER_RUN = 50;
+/** The email provider's daily limit is shared with sign-up. The rest are reminded, and so deleted, later. */
+export const REMINDERS_PER_RUN = 25;
 
 export function emptyCounts() {
   return { reminded: 0, expired: 0, skipped: 0, failed: 0 };
@@ -13,7 +13,7 @@ export function emptyCounts() {
 
 /**
  * Rule 19: queues the reminder for students whose account expires within 7 days, then has the Core API delete the
- * accounts that are due (ADR-012). Running it twice does nothing more. What fails is tried again the next night.
+ * accounts that are due (ADR-012). Running it twice does nothing more. What fails is tried again on the next run.
  */
 export async function run(sql: Database, expire: Expire, counts = emptyCounts(), deadlineMs = 60_000) {
   // One statement, so a reminder is never recorded without its email being queued, or the other way round.

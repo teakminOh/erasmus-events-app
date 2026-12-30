@@ -162,7 +162,7 @@ Only the event's organiser can edit or cancel it. A cancelled event keeps its pa
 
 ![BPMN 10](diagrams/bpmn/10-expire-accounts.svg)
 
-A **timer start event** runs the `expire-accounts` Edge Function every night. First it queues a reminder email for students whose account expires in 7 days. Then it finds students whose departure date was more than 30 days ago and asks the Core API to expire each account. The Core API anonymises their name, email and mobility dates, deletes their personal data, queues the clean-up of their AI data, and cancels the events they organised, which notifies those events' subscribers (business rules 18 and 19 in [07-technical-design.md](07-technical-design.md#main-business-rules)).
+A **timer start event** runs the `expire-accounts` Edge Function every night. First it queues a reminder email for students whose account expires in 7 days, which `notify-subscribers` sends (BPMN 9). Then it finds students whose departure date was more than 30 days ago and asks the Core API to expire each account. The Core API anonymises their name, email and mobility dates, deletes their personal data, queues the clean-up of their AI data, and cancels the events they organised, which notifies those events' subscribers (business rules 18 and 19 in [07-technical-design.md](07-technical-design.md#main-business-rules)).
 
 #### BPMN 11 – Post a plan, join it, and move up from the waitlist
 

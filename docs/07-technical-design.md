@@ -61,7 +61,7 @@
 | `surprise-me` | Edge Function, **scheduled** | `supabase functions deploy surprise-me` | BPMN 6: creates embeddings for new or changed events and recomputes "Surprise me" picks for active students | pg_cron, every 3 hours |
 | `notify-subscribers` | Edge Function, **asynchronous** | `supabase functions deploy notify-subscribers` | BPMN 9: sends one email per `EVENT_CHANGED` / `EVENT_CANCELLED` / `WAITLIST_PROMOTED` / `ACCOUNT_EXPIRING` outbox row | pg_cron, every minute |
 | `ai-cleanup` | Edge Function, **asynchronous** | `supabase functions deploy ai-cleanup` | Deletes a user's recommendations and assistant conversations on `USER_DELETED` / `USER_HISTORY_CLEARED` outbox rows, and conversations older than 6 months (rule 17) | pg_cron, every minute |
-| `expire-accounts` | Edge Function, **scheduled** | `supabase functions deploy expire-accounts` | BPMN 10: queues the 7-day reminder in the outbox and asks the Core API to delete expired accounts (rule 19) | pg_cron, every night |
+| `expire-accounts` | Edge Function, **scheduled** | `supabase functions deploy expire-accounts` | BPMN 10: queues the 7-day reminder in the outbox and asks the Core API to delete expired accounts (rule 19) | pg_cron, every night (twice, 10 minutes apart) |
 
 **Why the boundary is between Core API and AI & Jobs:**
 

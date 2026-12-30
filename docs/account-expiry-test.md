@@ -38,16 +38,16 @@ Merging to `main` applies the migration. Deploy `notify-subscribers` again befor
    npx supabase functions deploy expire-accounts --project-ref <test-project-ref>
    ```
 
-5. **See who is affected first.** Everyone counted here is reminded on the first nights, at most 50 a night, and deleted a week later unless they change their departure date.
+5. **See who is affected first.** Everyone counted here is reminded on the first nights, at most 25 a run, and deleted a week later unless they change their departure date.
 
    ```sql
    select count(*) from core.v_account_expiry where expires_on <= current_date + 7;
    ```
 
-6. **Schedule** it every night at 03:00 UTC. Replace the project reference.
+6. **Schedule** it every night at 03:00 and 03:10 UTC. The first run wakes the Core API, which sleeps on the free test plan; the second deletes what the first could not. Running twice does nothing twice. Replace the project reference.
 
    ```sql
-   select cron.schedule('expire-accounts', '0 3 * * *', $$
+   select cron.schedule('expire-accounts', '0,10 3 * * *', $$
      select net.http_post(
        url := 'https://<test-project-ref>.supabase.co/functions/v1/expire-accounts',
        headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization',
@@ -62,11 +62,11 @@ Merging to `main` applies the migration. Deploy `notify-subscribers` again befor
 
 Use a test account of your own. Set its departure date to 25 days ago under **Edit my stay**, and run the `net.http_post(...)` statement once in the SQL editor.
 
-- **Logs.** The JSON line with `"event":"expire-accounts"` has `reminded`, `expired`, `skipped` (the student changed their dates meanwhile) and `failed` (tried again the next night). It has no personal data.
+- **Logs.** The JSON line with `"event":"expire-accounts"` has `reminded`, `expired`, `skipped` (the student changed their dates meanwhile) and `failed` (tried again on the next run). It has no personal data.
 - **Email.** One email arrives with the deletion date. A second run sends nothing.
 - **Extending.** Move the departure date to the future: the account is no longer due.
 
-The Core API on the free test plan sleeps, and its first answer can take over a minute. The function waits 75 seconds. If that isn't enough, `failed` counts the account and the next run deletes it.
+The Core API on the free test plan sleeps, and its first answer can take over a minute. The function waits 75 seconds. If that isn't enough, `failed` counts the account and the run 10 minutes later deletes it.
 
 ## Pause
 
