@@ -79,6 +79,17 @@ class ApiTest {
 	}
 
 	@Test
+	void withoutAConfiguredSecretEveryInternalCallIsRefused() {
+		String endpoint = "/internal/accounts/" + java.util.UUID.randomUUID() + "/expire";
+		assertThat(call(HttpMethod.POST, endpoint, null, null).status()).isEqualTo(401);
+		assertThat(call(HttpMethod.POST, endpoint, null, token(MODERATOR)).status()).isEqualTo(401);
+		for (String empty : List.of("Bearer ", "Bearer", "")) {
+			assertThat(http.post().uri(endpoint).header("Authorization", empty)
+					.<Integer>exchange((req, res) -> res.getStatusCode().value())).isEqualTo(401);
+		}
+	}
+
+	@Test
 	void loginReturnsATokenWithTheRole() {
 		Response res = login(ORGANISER, DemoData.DEMO_PASSWORD);
 

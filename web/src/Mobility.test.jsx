@@ -58,6 +58,12 @@ describe('Mobility', () => {
       data: expect.objectContaining({ personalisationEnabled: true }) }));
   });
 
+  it('says when the account is deleted, next to the date that decides it (F18)', () => {
+    api();
+    render(<Mobility token="jwt" profile={newStudent} onSaved={vi.fn()} onExpire={vi.fn()} />);
+    expect(screen.getByLabelText('Departure date')).toHaveAccessibleDescription(/deleted 30 days after this date/);
+  });
+
   it('offers only approved categories as interests', async () => {
     api();
     render(<Mobility token="jwt" profile={newStudent} onSaved={vi.fn()} onExpire={vi.fn()} />);

@@ -79,6 +79,7 @@ public class AccountService {
 		db.sql("delete from core.friendships where ? in (requester_id, addressee_id)").param(id).update();
 		db.sql("delete from core.event_invites where ? in (from_id, to_id)").param(id).update();
 		db.sql("delete from ai.recommendations where student_id = ?").param(id).update();
+		db.sql("delete from ai.expiry_reminders where user_id = ?").param(id).update();
 		// The password hash is replaced by a value no password matches.
 		db.sql("""
 				update core.users set status = 'DELETED', name = 'Deleted user',
@@ -86,6 +87,24 @@ public class AccountService {
 					organisation_name = null, arrival_date = null, departure_date = null, personalisation_enabled = false
 				where id = ?
 				""").param(id).update();
+	}
+
+	/**
+	 * Rule 19: deletes the account as in rule 18, only if it is due and its owner was reminded. This is checked here
+	 * again, with the row locked: the student may have changed their dates since the nightly job looked.
+	 */
+	@Transactional
+	public void expire(UUID id) {
+		String status = db.sql("select status from core.users where id = ? for update").param(id).query(String.class)
+				.optional().orElseThrow(() -> ApiException.notFound("User"));
+		if ("DELETED".equals(status)) {
+			return;
+		}
+		if (!db.sql("select exists(select from ai.v_expired_accounts where user_id = ?)").param(id).query(Boolean.class)
+				.single()) {
+			throw ApiException.conflict("NOT_EXPIRED", "This account has not expired");
+		}
+		delete(id);
 	}
 
 	/**

@@ -26,10 +26,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** #16: deleting an account (rule 18) and clearing history (rule 17), against the real schema. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+		properties = "app.internal.secret=" + AccountApiTest.INTERNAL_SECRET)
 @ActiveProfiles("postgres")
 @EnabledIfEnvironmentVariable(named = "RUN_POSTGRES_TESTS", matches = "true")
 class AccountApiTest {
+	static final String INTERNAL_SECRET = "test-internal-secret-of-32-bytes-or-more";
 	private static final String PASSWORD = "synthetic-password";
 	@Autowired JdbcClient db;
 	@Autowired PasswordEncoder encoder;
@@ -151,6 +153,38 @@ class AccountApiTest {
 		// The cancellation and the waitlist move-up queued emails to Ana and Ben. The notification worker test later
 		// drains every pending email in this shared database, so these must be skipped, not sent.
 		db.sql("update core.users set status = 'SUSPENDED' where id in (?, ?)").params(ana.id(), ben.id()).update();
+	}
+
+	private int expire(String bearer, UUID account) {
+		return RestClient.create("http://localhost:" + port).post().uri("/internal/accounts/{id}/expire", account)
+				.headers(h -> {
+					if (bearer != null) {
+						h.setBearerAuth(bearer);
+					}
+				}).exchange((req, res) -> res.getStatusCode().value());
+	}
+
+	/** F18 (AC6). Deleting an account that is due is tested with the function's worker, which writes the reminder. */
+	@Test
+	void theInternalCallTakesOnlyItsOwnSecretAndNeverDeletesAnAccountThatIsNotDue() {
+		Actor staying = student(PASSWORD);
+		Actor left = student(PASSWORD);
+		db.sql("update core.users set arrival_date = ?, departure_date = ? where id = ?")
+				.params(LocalDate.now().minusDays(200), LocalDate.now().minusDays(100), left.id()).update();
+
+		assertThat(expire(null, left.id())).isEqualTo(401);
+		assertThat(expire("wrong", left.id())).isEqualTo(401);
+		assertThat(expire(left.token(), left.id())).isEqualTo(401);
+		// The secret opens nothing else.
+		assertThat(status(new Actor(left.id(), left.email(), INTERNAL_SECRET), HttpMethod.GET, "/me")).isEqualTo(401);
+
+		assertThat(expire(INTERNAL_SECRET, staying.id())).isEqualTo(409);
+		assertThat(expire(INTERNAL_SECRET, left.id())).as("no reminder was sent yet").isEqualTo(409);
+		assertThat(expire(INTERNAL_SECRET, UUID.randomUUID())).isEqualTo(404);
+		assertThat(status(left, HttpMethod.GET, "/me")).isEqualTo(200);
+
+		accounts.delete(left.id());
+		assertThat(expire(INTERNAL_SECRET, left.id())).as("already deleted").isEqualTo(204);
 	}
 
 	@Test

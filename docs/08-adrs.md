@@ -393,7 +393,7 @@ Accounts are deleted 30 days after the departure date, with a reminder 7 days be
 
 **Decision**
 
-The `expire-accounts` Edge Function runs every night. It sends the reminders and, for each expired account, calls **`POST /internal/accounts/{id}/expire`** on the Core API with the internal-call secret. The endpoint is **idempotent**.
+The `expire-accounts` Edge Function runs every night. It queues the reminders in the outbox (ADR-006) and, for each expired account, calls **`POST /internal/accounts/{id}/expire`** on the Core API with the internal-call secret. The endpoint is **idempotent**.
 
 **Alternatives considered**
 
@@ -409,6 +409,8 @@ The `expire-accounts` Edge Function runs every night. It sends the reminders and
 **Consequences and trade-offs**
 
 - If the Core API is down, expiry waits until the next night. A delay of one day is acceptable.
+- `notify-subscribers` sends the reminder like every other email, so there is one place that sends, retries and avoids duplicates, and `expire-accounts` never sees an email address.
+- The Core API checks again, with the account locked, that it is due and that a reminder was queued at least 7 days before. Someone with the secret still can't delete an account early.
 - The internal endpoint must not be reachable with a user token.
 
 ---
@@ -546,7 +548,7 @@ The Core API is written in **Java** with **Spring Boot**, and packaged as a Dock
 
 **Context**
 
-Three components send email: the Core API (sign-up verification), `notify-subscribers` (event changed or cancelled, F16) and `expire-accounts` (7-day reminder). Notifications are sent from the outbox with the **outbox row id as idempotency key**, so a retry doesn't send the same email twice (ADR-006). The provider must work from Java (Core API) and TypeScript (Edge Functions) and have a free plan for the pilot.
+Three components send email: the Core API (sign-up verification), `notify-subscribers` (event changed or cancelled, F16) and `expire-accounts` (7-day reminder, sent by `notify-subscribers` from the outbox). Notifications are sent from the outbox with the **outbox row id as idempotency key**, so a retry doesn't send the same email twice (ADR-006). The provider must work from Java (Core API) and TypeScript (Edge Functions) and have a free plan for the pilot.
 
 **Decision**
 

@@ -86,7 +86,8 @@ jobs:
         run: |
           docker run -d --name core-api --network host \
             -e SPRING_PROFILES_ACTIVE=postgres,demo -e DB_JDBC_URL=jdbc:postgresql://localhost:5432/postgres \
-            -e DB_USERNAME=ci_app -e DB_PASSWORD=ci-app -e JWT_SECRET="ci-secret-ci-secret-ci-secret-1234" core-api:${{ github.sha }}
+            -e DB_USERNAME=ci_app -e DB_PASSWORD=ci-app -e JWT_SECRET="ci-secret-ci-secret-ci-secret-1234" \
+            -e INTERNAL_CALL_SECRET="ci-internal-ci-internal-ci-internal-1" core-api:${{ github.sha }}
           for i in $(seq 1 60); do curl -fs localhost:8080/actuator/health >/dev/null && break; sleep 2; done
           bash ../scripts/smoke.sh http://localhost:8080
       - uses: denoland/setup-deno@v2
@@ -99,6 +100,14 @@ jobs:
             -c "create user ci_notifier password 'ci-only' in role notify_subscribers"
           deno check index.ts
           deno test --allow-env --allow-net=127.0.0.1:5432 worker_test.ts
+      # Account expiry (F18): the nightly worker with only its own role, against the real internal endpoint.
+      - name: Verify the account expiry worker with PostgreSQL and the Core API
+        working-directory: supabase/functions/expire-accounts
+        run: |
+          psql postgresql://postgres:ci-only@localhost:5432/postgres -v ON_ERROR_STOP=1 \
+            -c "create user ci_expirer password 'ci-only' in role expire_accounts"
+          deno check index.ts
+          deno test --allow-env --allow-net=127.0.0.1:5432,localhost:8080 worker_test.ts
       # "Surprise me" picks (#52): rule 13 unit tests, then the worker against PostgreSQL with only its own role.
       - name: Verify the Surprise me worker with PostgreSQL
         working-directory: supabase/functions/surprise-me

@@ -106,6 +106,7 @@ Proposed in #47, to confirm with Tomas: a user can have one open report per even
 - **Given** a student whose account expires in 7 days (departure date + 30 days), **when** the nightly job runs, **then** a reminder email is sent saying when the account will be deleted.
 - **Given** a student whose departure date was more than 30 days ago, **when** the nightly job runs, **then** the account is anonymised and the student's personal data is deleted as in business rule 19 of [07-technical-design.md](07-technical-design.md#main-business-rules).
 - **Given** a student updates their departure date (e.g. extends the stay), **then** the expiry date moves with it.
+- **Given** a student who was not reminded in time, **then** the reminder is sent first and the account is deleted 7 days later at the earliest.
 
 ### F20 – Student plans
 

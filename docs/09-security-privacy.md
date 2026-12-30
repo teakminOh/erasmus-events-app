@@ -28,7 +28,7 @@ Each measure is marked as **Done** (in the walking skeleton, [10-walking-skeleto
 | T3 | **Spoofing:** fake organiser publishes fake or paid-scam events | A student pretends to represent an association | Moderator checks the ID card before the role becomes `ORGANISER` (rule 2, F2); reports and removal (F7) | Role check: Done. Verification: Planned (F2) |
 | T4 | **Tampering:** a user changes a token to raise their role | Editing the `role` claim | The JWT is signed (HS256) with a server-only secret of at least 32 bytes; signature and expiry are checked on every request | Done |
 | T5 | **Elevation of privilege:** calling an endpoint the role doesn't allow | A student calls `POST /events` or `/categories/{id}/approve` directly | Role and ownership checked in the Core API on every call, never only in the frontend (F2, F3 acceptance criteria); deny by default | Done |
-| T6 | **Elevation of privilege:** the internal endpoint is called from outside | `POST /internal/accounts/{id}/expire` with a user token | Separate internal-call secret; the endpoint rejects user tokens (ADR-012) | Planned (F18) |
+| T6 | **Elevation of privilege:** the internal endpoint is called from outside | `POST /internal/accounts/{id}/expire` with a user token | Separate internal-call secret of at least 32 bytes, compared in constant time; user tokens are refused, and so is every call when no secret is set. The API also checks that the account is due and its owner was reminded (ADR-012) | Done |
 | T7 | **Information disclosure:** an ID card image leaks | Guessing or sharing a file URL | Private `id-cards` bucket; only the reviewing moderator gets a short-lived signed URL; image deleted after the decision (rule 3, ADR-011) | Planned (F2) |
 | T8 | **Information disclosure:** who goes to which event | Listing the subscribers of an event to find a person | The API returns only the going count; first names only of the student's own accepted friends, who are told so when they become friends; a report, or ending the friendship, hides them at once (rules 7, 9, F9, F17) | Done |
 | T16 | **Information disclosure:** someone uses the list of people (F26) to look up or collect students | A demo login, or a student of another university, lists real people | Opt-in and mutual, same university only, at most 20 people, first names only, an arrival range instead of dates; the API answers `404` for a photo the viewer may not see, the same as for no photo; demo accounts only see each other (rule 23) | Done |
@@ -140,7 +140,7 @@ Apart from the optional home country (F23), profile photo (F26), Instagram name 
 3. **AC3 – Ownership.** Organisers change only their own events. Users read and change only their own profile, subscriptions and conversations. *Done for events.*
 4. **AC4 – Account status.** Only `ACTIVE` accounts can log in. A **suspended or deleted** account, or a **role change**, must take effect on the next request, not only when the token expires. *Done.* Login checks the status. On every request, a filter after the JWT check reads the user and returns `401 ACCOUNT_NOT_ACTIVE` when the account is no longer `ACTIVE` or its role changed (F7, #47), so the web client signs them out. Cost: one lookup by primary key per request.
 5. **AC5 – No enumeration.** Login and sign-up give the same answer whether or not an email is registered. Other users' data is never returned by id unless the role allows it (`404`, not `403`, for data the user may not know exists). *Login: Done.*
-6. **AC6 – Service-to-service.** The internal-call secret is separate from user tokens, different per environment, and accepted only on `/internal/*` and by the `assistant` function. User tokens are refused there (ADR-012). *Planned.*
+6. **AC6 – Service-to-service.** The internal-call secret is separate from user tokens, different per environment, and accepted only on `/internal/*` and by the `assistant` function. User tokens are refused there (ADR-012). *Done* for `/internal/*`; the `assistant` function is planned.
 7. **AC7 – Database.** One PostgreSQL role per component and per Edge Function, with only the grants in the [data ownership table](07-technical-design.md#responsibilities-and-data-ownership) (ADR-005). The Core API never connects as the database owner. *Planned.*
 8. **AC8 – Files.** Signed URLs only after a permission check, short-lived (minutes). The `id-cards` bucket is private (ADR-011). *Planned.*
 9. **AC9 – Browser.** CORS allows only the app's own frontend origins. No cookies, so no CSRF; the token is sent in the `Authorization` header. *Done.*
@@ -169,7 +169,7 @@ The periods are set by NFR8 in [07-technical-design.md](07-technical-design.md#n
 
 | Data | Kept for | Then |
 |---|---|---|
-| **Account** (name, school email, mobility dates, interests, home country, languages) | Until **30 days after the departure date** (reminder 7 days before) | Nightly `expire-accounts` anonymises it: name, email and dates replaced; subscriptions, friendships, recommendations and conversations deleted; events they organised cancelled (rules 18, 19) |
+| **Account** (name, school email, mobility dates, interests, home country, languages) | Until **30 days after the departure date** (reminder at least 7 days before; students only, an organiser deletes their account themselves) | Nightly `expire-accounts` anonymises it: name, email and dates replaced; subscriptions, friendships, recommendations and conversations deleted; events they organised cancelled (rules 18, 19) |
 | **Account deleted by the user** | Removed right away | `DELETE /me` (rule 18); `ai-cleanup` once the assistant exists |
 | **ID card image** | Until the moderator decides | Deleted by the Core API (rule 3) |
 | **Assistant conversations** | **6 months**, or until the student clears the history | Deleted by `ai-cleanup` (rule 17) |
@@ -206,7 +206,7 @@ The walking skeleton is only the Core API, with data in memory ([10-walking-skel
 | Database roles and grants per component | AC7 |
 | Remove the demo accounts and their shared password from the production environment | – |
 | Organiser verification with the private ID card bucket and signed URLs | T7, AC8, F2 |
-| Assistant limit of 5 questions per day and the internal-call secret (Sprint 3) | T6, T13, AC6, NFR7 |
+| Assistant limit of 5 questions per day (Sprint 3) | T13, NFR7 |
 | Data processing agreements, Supabase in an EU region, and the privacy notice (before the pilot) | [Sensitive data](#sensitive-data) |
 | Dependency and secret scanning in CI (for example GitHub Dependabot and secret scanning) | NFR6, NFR12 |
 | **Report a plan or a user**: done in Sprint 3 (F7, #47). Any signed-in user reports an event, a plan or a person; a moderator dismisses it, removes the event or suspends the account. The shared demo moderator can't see or decide reports, as for ID cards; the review needs a personal moderator account | T4, F7, F20 |

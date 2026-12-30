@@ -3,12 +3,15 @@ import postgres from "npm:postgres@3.4.5";
 import { drain } from "./worker.ts";
 
 // These credentials belong only to the disposable CI service and its seeded fixtures.
+const host = "127.0.0.1:" + (Deno.env.get("TEST_DB_PORT") ?? "5432");
 Deno.test("event changes commit with their jobs; deliveries retry, deduplicate and stop", async () => {
-  const db = postgres("postgres://postgres:ci-only@127.0.0.1:5432/postgres", { max: 1 });
-  const notifier = postgres("postgres://ci_notifier:ci-only@127.0.0.1:5432/postgres", { max: 2 });
+  const db = postgres(`postgres://postgres:ci-only@${host}/postgres`, { max: 1 });
+  const notifier = postgres(`postgres://ci_notifier:ci-only@${host}/postgres`, { max: 2 });
   const student = "00000000-0000-0000-0000-000000000104";
   const event = crypto.randomUUID();
   try {
+    // The API tests share this database and may leave emails behind. This test counts only its own.
+    await db`update core.outbox set status = 'SKIPPED' where status = 'PENDING'`;
     await db`
       insert into core.events (id, organiser_id, category_id, place_name, title, starts_at, ends_at, price, status)
       select ${event}, organiser_id, category_id, 'Fixture venue', 'Notification fixture', starts_at, ends_at, price, status
@@ -74,8 +77,8 @@ Deno.test("event changes commit with their jobs; deliveries retry, deduplicate a
 });
 
 Deno.test("a student who moves up from a waitlist is emailed, and a cancellation also tells the waitlist", async () => {
-  const db = postgres("postgres://postgres:ci-only@127.0.0.1:5432/postgres", { max: 1 });
-  const notifier = postgres("postgres://ci_notifier:ci-only@127.0.0.1:5432/postgres", { max: 1 });
+  const db = postgres(`postgres://postgres:ci-only@${host}/postgres`, { max: 1 });
+  const notifier = postgres(`postgres://ci_notifier:ci-only@${host}/postgres`, { max: 1 });
   const student = "00000000-0000-0000-0000-000000000104";
   const event = crypto.randomUUID();
   try {
@@ -99,6 +102,25 @@ Deno.test("a student who moves up from a waitlist is emailed, and a cancellation
     await db`update core.events set status = 'CANCELLED' where id = ${event}`;
     const [job] = await db`select recipient_id from core.outbox where type = 'EVENT_CANCELLED' and payload->>'eventId' = ${event}`;
     assert.equal(job.recipient_id, student);
+  } finally {
+    await Promise.all([db.end(), notifier.end()]);
+  }
+});
+
+Deno.test("the expiry reminder says when the account is deleted and how to keep it", async () => {
+  const db = postgres(`postgres://postgres:ci-only@${host}/postgres`, { max: 1 });
+  const notifier = postgres(`postgres://ci_notifier:ci-only@${host}/postgres`, { max: 1 });
+  try {
+    await db`update core.outbox set status = 'SKIPPED' where status = 'PENDING'`;
+    await db`insert into core.outbox (type, recipient_id, payload) values ('ACCOUNT_EXPIRING',
+      '00000000-0000-0000-0000-000000000104', ${db.json({ v: 1, deleteAfter: "2027-01-05" })})`;
+    const sent: { subject: string; text: string }[] = [];
+    await drain(notifier, (_id, _email, subject, text) => { sent.push({ subject, text }); return Promise.resolve(); }, 25,
+      undefined, "https://events.example");
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].subject, "Erasmus Events: your account will be deleted soon");
+    assert.match(sent[0].text, /deleted after 5 January 2027\./);
+    assert.match(sent[0].text, /change your departure date\.\nhttps:\/\/events\.example$/);
   } finally {
     await Promise.all([db.end(), notifier.end()]);
   }

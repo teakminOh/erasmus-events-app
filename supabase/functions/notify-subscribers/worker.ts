@@ -8,8 +8,11 @@ type Job = {
   type: string;
   attempts: number;
   email: string | null;
-  payload: { v: number; eventId?: string; title: string; startsAt?: string; endsAt?: string; place?: string };
+  payload: { v: number; eventId?: string; title?: string; deleteAfter?: string; startsAt?: string; endsAt?: string; place?: string };
 };
+
+const longDate = (day: string) => new Date(day).toLocaleDateString("en-GB",
+  { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 // Subject and first line for each kind of job the Core API queues.
 function message(job: Job): [string, string] {
@@ -20,6 +23,10 @@ function message(job: Job): [string, string] {
       return ["Erasmus Events: event updated", `${job.payload.title} changed.`];
     case "WAITLIST_PROMOTED": // F21: a place opened up and the student moved up from the waitlist
       return ["Erasmus Events: a place opened up", `A place opened up: you're now going to ${job.payload.title}.`];
+    case "ACCOUNT_EXPIRING": // F18: 7 days before the account is deleted (rule 19)
+      return ["Erasmus Events: your account will be deleted soon",
+        `Your stay has ended, so your account and personal data will be deleted after ${longDate(job.payload.deleteAfter!)}.\n`
+        + 'Are you staying longer? Sign in before then, open "Edit my stay" and change your departure date.'];
     default:
       throw new Error("Unsupported job type");
   }
@@ -69,6 +76,7 @@ export async function drain(sql: Database, deliver: Delivery, limit = 25, counts
         if (job.payload.startsAt) lines.push(`New time: ${job.payload.startsAt} to ${job.payload.endsAt}`);
         if (job.payload.place) lines.push(`New place: ${job.payload.place}`);
         if (site && job.payload.eventId) lines.push(`Details: ${site}/?event=${encodeURIComponent(job.payload.eventId)}`);
+        if (site && job.type === "ACCOUNT_EXPIRING") lines.push(site);
         await deliver(job.id, job.email, subject, lines.join("\n"));
         status = "SENT";
       } catch {

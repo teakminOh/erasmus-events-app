@@ -2,6 +2,7 @@ package pt.labdsof.events.coreapi.config;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.List;
 
 import javax.crypto.SecretKey;
@@ -12,9 +13,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -38,10 +42,35 @@ import pt.labdsof.events.coreapi.store.UserStore;
 
 /**
  * Authentication and roles in the Core API (ADR-010): the Core API issues an HS256 JWT at login and
- * checks it, and the role in it, on every call except {@code /auth} and the health check.
+ * checks it, and the role in it, on every call except {@code /auth}, the health check and {@code /internal}.
  */
 @Configuration
 public class SecurityConfig {
+
+	/**
+	 * {@code /internal} is only for our own functions (ADR-012): it takes the internal-call secret and never a user's
+	 * token. Without a configured secret it refuses every call.
+	 */
+	@Bean
+	@Order(1)
+	SecurityFilterChain internalFilterChain(HttpSecurity http, @Value("${app.internal.secret}") String secret)
+			throws Exception {
+		if (!secret.isEmpty() && secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+			throw new IllegalStateException("INTERNAL_CALL_SECRET must be at least 32 bytes");
+		}
+		byte[] expected = ("Bearer " + secret).getBytes(StandardCharsets.UTF_8);
+		http.securityMatcher("/internal/**")
+			.csrf(csrf -> csrf.disable())
+			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+			.authorizeHttpRequests(auth -> auth.anyRequest().access((user, call) -> {
+				String sent = call.getRequest().getHeader(HttpHeaders.AUTHORIZATION);
+				return new AuthorizationDecision(!secret.isEmpty() && sent != null
+						&& MessageDigest.isEqual(expected, sent.getBytes(StandardCharsets.UTF_8)));
+			}))
+			.exceptionHandling(e -> e
+				.authenticationEntryPoint(jsonError(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Internal calls only")));
+		return http.build();
+	}
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, UserStore users,

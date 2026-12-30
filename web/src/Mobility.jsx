@@ -60,6 +60,7 @@ export default function Mobility({ token, profile, onSaved, onCancel, onExpire, 
   }
 
   const describedBy = dateError ? 'date-error' : undefined;
+  const departureDescribedBy = dateError ? 'expiry-hint date-error' : 'expiry-hint';
   return <main className="login"><section>
     <h1>{firstTime ? 'When are you here?' : 'Your stay'}</h1>
     <p>Your dates and interests help us show events that fit your stay.</p>
@@ -70,8 +71,10 @@ export default function Mobility({ token, profile, onSaved, onCancel, onExpire, 
       </label>
       <label>Departure date
         <input name="departureDate" type="date" required defaultValue={profile.departureDate ?? ''}
-          aria-invalid={dateError ? 'true' : undefined} aria-describedby={describedBy} />
+          aria-invalid={dateError ? 'true' : undefined} aria-describedby={departureDescribedBy} />
       </label>
+      <p id="expiry-hint" className="hint">Your account is deleted 30 days after this date. We email you at least a week
+        before. Staying longer? Change the date here.</p>
       {dateError && <p id="date-error" role="alert">{dateError}</p>}
       <fieldset className="interests">
         <legend>Interests (optional)</legend>

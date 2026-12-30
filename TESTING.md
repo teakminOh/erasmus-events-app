@@ -13,7 +13,7 @@ The biggest risks are the business rules, the subscription data in PostgreSQL an
 | Contract | OpenAPI check in CI | The API's documented shape: auth scheme, public routes, error responses |
 | End-to-end | [`web/tests/student.spec.js`](web/tests/student.spec.js) (2) | In a browser against the API on PostgreSQL: sign in, join an event (count + 1), reload, leave; expired session goes back to sign-in |
 | Smoke | [`scripts/smoke.sh`](scripts/smoke.sh) (8 checks) | The built container and every deployment actually work |
-| Resilience | [`verify-restart.sh`](scripts/verify-restart.sh), `PostgresHealthApiTest`, notification [`worker_test.ts`](supabase/functions/notify-subscribers/worker_test.ts) | Data survives an API restart; a lost database takes the API out of traffic; a failing email provider is retried without sending twice |
+| Resilience | [`verify-restart.sh`](scripts/verify-restart.sh), `PostgresHealthApiTest`, notification [`worker_test.ts`](supabase/functions/notify-subscribers/worker_test.ts) | Data survives an API restart; a lost database takes the API out of traffic; a failing email provider is retried without sending twice; account expiry ([`worker_test.ts`](supabase/functions/expire-accounts/worker_test.ts)) reminds once, waits 7 days and carries on when a call fails |
 | Security | Auth tests above; Checkstyle, SpotBugs, ESLint, CodeQL, `npm audit`, Dependabot | `401`/`403` and roles; common code vulnerabilities and known-vulnerable dependencies |
 
 ## Evidence

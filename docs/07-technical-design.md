@@ -59,9 +59,9 @@
 | **Core API** | Docker container (Render) | GitHub Actions → Render | Everything the user waits for that needs no AI: auth, roles, events, subscriptions, friends, reports, verification, "For you", signed URLs | Frontend (REST) |
 | `assistant` | Edge Function, **synchronous** | `supabase functions deploy assistant` | AI2 chatbot: takes the question and the active events, calls the AI, stores the conversation, returns the answer and event ids | Core API |
 | `surprise-me` | Edge Function, **scheduled** | `supabase functions deploy surprise-me` | BPMN 6: creates embeddings for new or changed events and recomputes "Surprise me" picks for active students | pg_cron, every 3 hours |
-| `notify-subscribers` | Edge Function, **asynchronous** | `supabase functions deploy notify-subscribers` | BPMN 9: sends one email per `EVENT_CHANGED` / `EVENT_CANCELLED` outbox row | pg_cron, every minute |
+| `notify-subscribers` | Edge Function, **asynchronous** | `supabase functions deploy notify-subscribers` | BPMN 9: sends one email per `EVENT_CHANGED` / `EVENT_CANCELLED` / `WAITLIST_PROMOTED` / `ACCOUNT_EXPIRING` outbox row | pg_cron, every minute |
 | `ai-cleanup` | Edge Function, **asynchronous** | `supabase functions deploy ai-cleanup` | Deletes a user's recommendations and assistant conversations on `USER_DELETED` / `USER_HISTORY_CLEARED` outbox rows, and conversations older than 6 months (rule 17) | pg_cron, every minute |
-| `expire-accounts` | Edge Function, **scheduled** | `supabase functions deploy expire-accounts` | BPMN 10: sends the 7-day reminder and asks the Core API to delete expired accounts (rule 19) | pg_cron, every night |
+| `expire-accounts` | Edge Function, **scheduled** | `supabase functions deploy expire-accounts` | BPMN 10: queues the 7-day reminder in the outbox and asks the Core API to delete expired accounts (rule 19) | pg_cron, every night |
 
 **Why the boundary is between Core API and AI & Jobs:**
 
@@ -81,13 +81,15 @@ Each schema has **one owner** that writes it. The other component can only read 
 | `core.*`: users, universities, categories, events, subscriptions, friendships, reports, verification requests, hidden events | **Core API** (`core_api` role) | None directly |
 | `core.v_active_events` (view): published, not ended, no open report | Core API | `assistant`, `surprise-me`: `SELECT` |
 | `core.v_student_profile` (view): anonymised profile (user id, interests, subscribed categories, hidden events, departure date, personalisation flag). No name or email. | Core API | `surprise-me`: `SELECT` |
-| `core.outbox` (contract table) | Core API inserts rows | Functions: `SELECT`, and `UPDATE` only on `status`, `attempts`, `processed_at` |
+| `core.outbox` (contract table) | Core API inserts rows; `expire-accounts` inserts only `ACCOUNT_EXPIRING` rows | Functions: `SELECT`, and `UPDATE` only on `status`, `attempts`, `processed_at` |
 | `ai.event_embeddings` | `surprise-me` | – |
 | `ai.recommendations` | `surprise-me` | Core API: `SELECT` (to serve "Surprise me") |
 | `ai.assistant_conversations`, `ai.assistant_messages` | `assistant`; `ai-cleanup` deletes | Core API: `SELECT` (to show history) |
-| `ai.expiry_reminders` (who was reminded, when) | `expire-accounts` | – |
+| `core.v_account_expiry` (view): user id, departure date and expiry date of students. No name or email. | Core API | `expire-accounts`: `SELECT` |
+| `ai.expiry_reminders` (who was reminded, for which departure date, and the date the email gave) | `expire-accounts` | Core API: `SELECT`, and `DELETE` with the account |
+| `ai.v_expired_accounts` (view): accounts that are due and were reminded | `expire-accounts` | Core API: `SELECT` (checked again before deleting) |
 
-`notify-subscribers` and `expire-accounts` also read email addresses through a narrow view, `core.v_email_recipient(user_id, email, name)`, only when they send an email. Outbox rows never store them.
+`notify-subscribers` also reads email addresses through a narrow view, `core.v_email_recipient(user_id, email)`, only for people with a pending email. Outbox rows never store them.
 
 ### Synchronous and asynchronous communication
 
@@ -158,7 +160,7 @@ Outbox rows are small and **versioned**, for example `{ "v": 1, "type": "EVENT_C
 16. An **ASSISTANT** message can only reference events that exist. Every event it mentions is linked through *references*.
 17. Assistant conversations are deleted after **6 months**, or right away when the student clears their history.
 18. When a user deletes their account, its status becomes **DELETED**, the name, school email and mobility dates are replaced with anonymous values, and their subscriptions, friendships, invites, recommendations and assistant conversations are deleted. Events they organised are cancelled.
-19. **30 days after the departureDate**, the account is deleted as in rule 18 by a nightly job, and a reminder email is sent 7 days before. If the student changes their departure date, the expiry date moves with it.
+19. **30 days after the departureDate**, the account is deleted as in rule 18 by a nightly job, and a reminder email is sent 7 days before. If the student changes their departure date, the expiry date moves with it. Nobody is deleted before a reminder was queued at least 7 days earlier: a student reminded late (a missed night, or a date in the past) still gets 7 full days. The rule covers **students**, who can change their dates; organisers and moderators have no stay to change, and the shared demo accounts are never deleted.
 20. When a place is freed (a student going leaves, or the creator raises the capacity), the first student on the **waitlist** becomes going **in the same transaction**, and a `WAITLIST_PROMOTED` outbox row is added. The capacity can't be lowered below the number going (`409 CAPACITY_BELOW_GOING`). Joins and leaves lock the event row, so two students can't take the last place.
 21. An event's optional **chat link** must be a `https://chat.whatsapp.com/…` or `https://t.me/…` invite, and is returned only to the creator and the students going.
 22. **Home country** (ISO 3166 code) and up to 6 **languages** (ISO 639 codes) are optional profile fields, stored apart from `core.users` in `core.student_profiles`, and are not part of the anonymised AI views.
@@ -224,7 +226,7 @@ The system uses two external systems. Both are called only from the backend, thr
 | External system | Used by | What is sent | If it fails |
 |---|---|---|---|
 | **AI provider (LLM)** | `assistant` (chat answers), `surprise-me` (embeddings and picks) | Anonymous user id, the student's question or anonymised profile, and active events only. Never name or email. | Assistant: fallback message after 10 s. "Surprise me": last stored picks or the rule-based fallback. |
-| **Email service** | Core API (verification email), `notify-subscribers` (event changed or cancelled), `expire-accounts` (7-day reminder) | Recipient email and name, and the event or account details for that email. | Verification: the student can ask for a new link. Notifications and reminders: retried from the outbox, then marked `FAILED`. |
+| **Email service** | Core API (verification email), `notify-subscribers` (event changed or cancelled, a place opened up, and the 7-day reminder queued by `expire-accounts`) | Recipient email, and the event or account details for that email. | Verification: the student can ask for a new link. Notifications and reminders: retried from the outbox, then marked `FAILED`. |
 
 - **Swappable providers:** each provider is called through one small module in the code, so it can be changed without touching the rest of the system.
 - **Cost control:** the assistant is rate-limited per user, and "Surprise me" runs in the background every 3 hours instead of on each request.
