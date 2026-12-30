@@ -20,7 +20,7 @@ public record MobilityUpdate(LocalDate arrivalDate, LocalDate departureDate, Lis
 	public static final int MAX_LANGUAGES = 6;
 	private static final Pattern INSTAGRAM = Pattern.compile("[A-Za-z0-9._]{1,30}");
 	private static final Pattern INSTAGRAM_PREFIX = Pattern.compile(
-			"^(https?://)?(www\\.)?instagram\\.com/|^@|[/?].*$", Pattern.CASE_INSENSITIVE);
+			"^(https?://)?(www\\.)?instagram\\.com/|^@|[/?].*", Pattern.CASE_INSENSITIVE);
 	private static final Pattern WHATSAPP = Pattern.compile("\\+[1-9][0-9]{6,14}");
 	// "+44 (0)7700…": the 0 is only dialled inside the country, so it is dropped with its brackets.
 	private static final Pattern WHATSAPP_FILLER = Pattern.compile("\\(0\\)|[\\s().-]");
@@ -74,8 +74,9 @@ public record MobilityUpdate(LocalDate arrivalDate, LocalDate departureDate, Lis
 		if (value.isBlank()) {
 			return null;
 		}
-		String cleaned = drop.matcher(value.strip()).replaceAll("");
-		if (value.length() > 200 || !valid.matcher(cleaned).matches()) {
+		// The length first, so a very long value is refused before the patterns read it.
+		String cleaned = value.length() > 200 ? "" : drop.matcher(value.strip()).replaceAll("");
+		if (!valid.matcher(cleaned).matches()) {
 			throw ApiException.invalid("INVALID_CONTACT", message);
 		}
 		return cleaned;

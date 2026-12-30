@@ -11,6 +11,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,7 +43,17 @@ class FriendApiTest {
 	@Autowired PlatformTransactionManager transactions;
 	@LocalServerPort int port;
 
+	/** Each test has its own: the list of people stops at 20, and the other tests' students would fill it. */
+	private UUID university;
+
 	private record Actor(UUID id, String token) { }
+
+	@BeforeEach
+	void university() {
+		university = UUID.randomUUID();
+		db.sql("insert into core.universities (id, name, email_domain) values (?, 'Synthetic university', ?)")
+				.params(university, university + ".invalid").update();
+	}
 
 	private Actor student(String name, boolean discoverable) {
 		UUID id = UUID.randomUUID();
@@ -50,9 +61,8 @@ class FriendApiTest {
 		LocalDate today = LocalDate.now();
 		db.sql("""
 				insert into core.users (id, name, school_email, password_hash, role, status, university_id, arrival_date,
-					departure_date) values (?, ?, ?, ?, 'STUDENT', 'ACTIVE',
-					(select id from core.universities where email_domain = 'isep.ipp.pt'), ?, ?)
-				""").params(id, name, email, encoder.encode("synthetic-password"), today, today.plusDays(60)).update();
+					departure_date) values (?, ?, ?, ?, 'STUDENT', 'ACTIVE', ?, ?, ?)
+				""").params(id, name, email, encoder.encode("synthetic-password"), university, today, today.plusDays(60)).update();
 		db.sql("insert into core.student_profiles (user_id, discoverable) values (?, ?)").params(id, discoverable).update();
 		return new Actor(id, auth.login(email, "synthetic-password").token());
 	}
