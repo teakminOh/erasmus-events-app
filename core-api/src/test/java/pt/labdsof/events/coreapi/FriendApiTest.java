@@ -248,6 +248,9 @@ class FriendApiTest {
 				.query(Integer.class).single()).isZero();
 		assertThat(db.sql("select count(*) from core.event_invites where ? in (from_id, to_id)").param(ana.id())
 				.query(Integer.class).single()).isZero();
+		// Her plan was cancelled, which queued an email to Ben. The notification worker test later drains every pending
+		// email in this shared database, so this one must be skipped (as in AccountApiTest).
+		db.sql("update core.users set status = 'SUSPENDED' where id = ?").param(ben.id()).update();
 	}
 
 	@Test
