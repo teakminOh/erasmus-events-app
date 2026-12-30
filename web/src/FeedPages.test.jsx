@@ -108,6 +108,33 @@ describe('Pages over the feed: events and forms', () => {
     expect(await title('Plans and events')).toBeInTheDocument();
   });
 
+  it('returns to an event from an emailed link after its edit form, and closes it without leaving the site', async () => {
+    history.replaceState(null, '', '/?event=e1');
+    show({ id: 'o1', role: 'ORGANISER' });
+    for (const button of ['Save changes', 'Back']) {
+      await userEvent.click(await screen.findByRole('button', { name: 'Edit event' }));
+      await title('Edit event');
+      await userEvent.click(screen.getByRole('button', { name: button }));
+      await waitFor(() => expect(history.state).toEqual({ event: 'e1', linked: true }));
+      expect(await title('Welcome Party')).toBeInTheDocument();
+    }
+    const back = vi.spyOn(history, 'back');
+    await userEvent.click(screen.getByRole('button', { name: '← All events' }));
+    expect(await title('Plans and events')).toBeInTheDocument();
+    expect(back).not.toHaveBeenCalled();
+    expect(history.state).toBeNull();
+    back.mockRestore();
+  });
+
+  it('promises no place on the waitlist of a cancelled event', async () => {
+    Object.assign(events[0], { status: 'CANCELLED', myStatus: 'WAITLISTED', waitlistPosition: 1, capacity: 1, placesLeft: 0 });
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: /Welcome Party.*Cancelled/ }));
+    await title('Welcome Party');
+    expect(screen.queryByText(/on the waitlist/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Leave the waitlist' })).toBeEnabled();
+  });
+
   it('tells on every screen that an event was hidden, with "Undo"', async () => {
     show();
     await userEvent.click(tab('My events'));

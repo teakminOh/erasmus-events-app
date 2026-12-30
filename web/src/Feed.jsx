@@ -137,7 +137,11 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
     if (err?.status === 401) return onExpire();
     // The link has done its job: remove it, so a reload or "All events" shows the feed.
     removeEventFromUrl();
-    if (result) setDetail(withEnded(result));
+    if (result) {
+      setDetail(withEnded(result));
+      // Back from its edit form returns to the event. There is no screen of ours before it, hence `linked`.
+      history.replaceState({ event: result.id, linked: true }, '', location.href);
+    }
     else setError(err.status === 404 ? 'This event is no longer available.' : err.message);
   });
   useEffect(() => {
@@ -306,10 +310,13 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
     setDetail(null);
     if (stale.current) { stale.current = false; load(null); }
   }
-  // Closing a page with its own button also takes its step out of the history. An event from a link has no step.
+  // Closing a page with its own button also takes its step out of the history. An event from a link was the first page
+  // here, so going back would leave the site: its step becomes the one of the screen instead.
   function closeEvent() {
+    const step = history.state;
     back();
-    if (history.state?.event && !history.state.form) history.back();
+    if (step?.linked) history.replaceState(null, '', location.href);
+    else if (step?.event && !step.form) history.back();
   }
   function closeForm() {
     setError('');

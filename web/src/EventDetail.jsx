@@ -60,7 +60,7 @@ export default function EventDetail({ token, event, busy, error, onBack, onToggl
       </div>
     </div>
     {!closed && share}
-    {waiting && <p className="banner" role="status">You’re number {event.waitlistPosition} on the waitlist. We’ll email
+    {waiting && !closed && <p className="banner" role="status">You’re number {event.waitlistPosition} on the waitlist. We’ll email
       you if a place opens up.</p>}
     {!waiting && !event.subscribed && full && !closed && event.waitlistCount > 0 &&
       <p className="hint">{event.waitlistCount} already waiting.</p>}
