@@ -8,11 +8,16 @@ type Job = {
   type: string;
   attempts: number;
   email: string | null;
-  payload: { v: number; eventId?: string; title?: string; deleteAfter?: string; startsAt?: string; endsAt?: string; place?: string };
+  payload: { v: number; eventId?: string; title?: string; deleteAfter?: string; startsAt?: string; endsAt?: string; place?: string;
+    at?: string; where?: string };
 };
 
 const longDate = (day: string) => new Date(day).toLocaleDateString("en-GB",
   { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+// The pilot city's time, which is the time on the event's page.
+const dayAndTime = (at: string) => new Date(at).toLocaleString("en-GB",
+  { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Lisbon" });
 
 // Subject and first line for each kind of job the Core API queues.
 function message(job: Job): [string, string] {
@@ -23,6 +28,10 @@ function message(job: Job): [string, string] {
       return ["Erasmus Events: event updated", `${job.payload.title} changed.`];
     case "WAITLIST_PROMOTED": // F21: a place opened up and the student moved up from the waitlist
       return ["Erasmus Events: a place opened up", `A place opened up: you're now going to ${job.payload.title}.`];
+    case "EVENT_REMINDER": // F30: the day before
+      return ["Erasmus Events: your event is coming up",
+        `Reminder: ${job.payload.title} starts on ${dayAndTime(job.payload.at!)}, ${job.payload.where}.\n`
+        + 'Can\'t come any more? Open it and choose "Not going anymore", so someone else can take your place.'];
     case "ACCOUNT_EXPIRING": // F18: 7 days before the account is deleted (rule 19)
       return ["Erasmus Events: your account will be deleted soon",
         `Your stay has ended, so your account and personal data will be deleted after ${longDate(job.payload.deleteAfter!)}.\n`
@@ -30,6 +39,12 @@ function message(job: Job): [string, string] {
     default:
       throw new Error("Unsupported job type");
   }
+}
+
+/** F30: queues an email for everyone whose event is about a day away. The database decides who, once for each event day. */
+export async function remind(sql: Database): Promise<number> {
+  const [{ queued }] = await sql`select core.queue_event_reminders() as queued`;
+  return queued;
 }
 
 export function emptyCounts() {

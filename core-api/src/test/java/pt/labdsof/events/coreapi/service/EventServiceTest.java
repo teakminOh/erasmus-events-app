@@ -288,6 +288,26 @@ class EventServiceTest {
 	}
 
 	@Test
+	void myEventsAreWhatTheStudentGoesToWaitsForOrPosted() {
+		UUID mine = planWithPlaces(1);
+		UUID joined = service.create(organiser, details("Welcome Party", inDays(4), "0")).event().id();
+		service.create(organiser, details("Not mine", inDays(4), "0"));
+		CurrentUser ana = anotherStudent();
+		CurrentUser ben = anotherStudent();
+		service.subscribe(ana, mine);
+		service.subscribe(ben, mine);
+		service.subscribe(ben, joined);
+		// Hiding it only takes it out of the feed.
+		service.setHidden(ben, joined, true);
+
+		FeedFilter filter = new FeedFilter(null, null, null, null, null, null, null, false, true);
+		assertThat(titles(service.feed(student, filter, null, 20))).containsExactly("Algarve this weekend");
+		assertThat(titles(service.feed(ana, filter, null, 20))).containsExactly("Algarve this weekend");
+		assertThat(titles(service.feed(ben, filter, null, 20))).containsExactly("Algarve this weekend", "Welcome Party");
+		assertThat(titles(service.feed(ben, FeedFilter.NONE, null, 20))).doesNotContain("Welcome Party");
+	}
+
+	@Test
 	void theFeedShowsOnlyPlansOrOnlyOfficialEvents() {
 		service.create(student, details("Algarve this weekend", inDays(3), "0"));
 		service.create(organiser, details("Welcome Party", inDays(4), "0"));

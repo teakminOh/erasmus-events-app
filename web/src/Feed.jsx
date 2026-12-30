@@ -1,16 +1,17 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { request } from './api.js';
-import EventDetail, { Host } from './EventDetail.jsx';
+import EventCard from './EventCard.jsx';
+import EventDetail from './EventDetail.jsx';
 import EventForm from './EventForm.jsx';
 import FilterBar from './FilterBar.jsx';
 import ForYou from './ForYou.jsx';
 import { fromSearch, hasFilters, NO_FILTERS, toApiQuery, toSearch } from './filters.js';
-import { day, month, places, startLabel, withEnded } from './format.js';
-import FriendsGoing from './FriendsGoing.jsx';
+import { withEnded } from './format.js';
 import { groupByCategory, groupByDay } from './groups.js';
 import Icon from './Icon.jsx';
 import MeetPeople from './MeetPeople.jsx';
 import Messages from './Messages.jsx';
+import MyEvents from './MyEvents.jsx';
 import SendToFriend from './SendToFriend.jsx';
 import Social from './Social.jsx';
 import SurpriseMe from './SurpriseMe.jsx';
@@ -19,8 +20,8 @@ import { fromQuickPlan } from './quickPlans.js';
 import { accentStyle } from './theme.js';
 import useScrollTop from './useScrollTop.js';
 
-const KEEP_PLACE = ['discover', 'people', 'messages']; // screens that stay where the student left them
-const BACK_TO = { discover: 'All events', people: 'People', messages: 'Messages' };
+const KEEP_PLACE = ['discover', 'mine', 'people', 'messages']; // screens that stay where the student left them
+const BACK_TO = { discover: 'All events', mine: 'My events', people: 'People', messages: 'Messages' };
 
 // The URL keeps the filters, so a reload or a shared link shows the same results. A search that ends after the student
 // went to another tab doesn't change the tab.
@@ -332,23 +333,8 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
       className="category-section" aria-labelledby={'category-' + section.id} style={byDay ? undefined : accentStyle(section)}>
       <h2 id={'category-' + section.id}>{section.name}</h2>
       <ul className="events">{section.items.map(item => <li key={item.id} style={accentStyle(item.category)}>
-        <button className="event" disabled={busy} onClick={() => run(async api => update(await api('/events/' + item.id)))}>
-          <span className="date-badge" aria-hidden="true">
-            <span>{month.format(new Date(item.startsAt))}</span><strong>{day.format(new Date(item.startsAt))}</strong>
-          </span>
-          <span className="event-body">
-            <strong id={'title-' + item.id}>{item.title}</strong>
-            <Host event={item} compact />
-            <span className="meta"><Icon name="calendar" size={16} />{startLabel(item.startsAt)}</span>
-            <span className="meta"><Icon name="pin" size={16} />{item.place.name}</span>
-            <span className="going">
-              {item.subscribed && <span className="pill yes"><Icon name="check" size={14} />You’re going</span>}
-              {item.myStatus === 'WAITLISTED' && <span className="pill">On the waitlist</span>}
-              <span className="meta"><Icon name="people" size={16} />{places(item)}</span>
-              <FriendsGoing token={token} event={item} />
-            </span>
-          </span>
-        </button>
+        <EventCard token={token} event={item} disabled={busy}
+          onOpen={() => run(async api => update(await api('/events/' + item.id)))} />
         <button type="button" className="text-button hide" disabled={busy} onClick={() => hide(item)}
           aria-describedby={'title-' + item.id}>Not interested</button>
       </li>)}</ul>
@@ -367,6 +353,13 @@ export default function Feed({ token, user, onProfile, onExpire, onEditStay, onB
       </div>}
     </div>
   </main>
+    {/* F30: what the student goes to, waits for or posted. */}
+    {student && <main hidden={page !== null || tab !== 'mine'}>
+      <div className="title-row"><h1>My events</h1></div>
+      {error && <p role="alert">{error}</p>}
+      <MyEvents token={token} userId={user.id} active={page === null && tab === 'mine'} disabled={busy} onExpire={onExpire}
+        onOpen={id => run(async api => update(await api('/events/' + id)))} onFind={() => selectTab('discover')} />
+    </main>}
     {/* F8, F26: who said hi, people who arrived around the same time, and friends. */}
     {student && <main hidden={page !== null || tab !== 'people'}>
       <div className="title-row"><h1>People</h1>

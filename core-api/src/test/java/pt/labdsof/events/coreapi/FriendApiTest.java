@@ -15,6 +15,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 /** F8 and F27 (rules 7 and 24): requests, friends, contact links and invites. */
 class FriendApiTest extends StudentsApiTest {
@@ -212,6 +213,32 @@ class FriendApiTest extends StudentsApiTest {
 		assertThat((List<?>) call(viewer, HttpMethod.GET, "/events?friendsGoing=true&category=" + category, null).getBody()
 				.get("items")).hasSize(((List<?>) page.get("friends")).isEmpty() ? 0 : 1);
 		return (List<String>) page.get("friendsGoing");
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void myEventsAreTheOnesJoinedWaitedForOrPosted() {
+		Actor ana = student("Ana", true);
+		Actor ben = student("Ben", true);
+		UUID joined = event(ben, "PUBLISHED");
+		UUID full = event(ben, "PUBLISHED");
+		UUID own = event(ana, "PUBLISHED");
+		event(ben, "PUBLISHED");
+		UUID cancelled = event(ben, "PUBLISHED");
+		db.sql("update core.events set capacity = 1 where id = ?").param(full).update();
+		status(student("First", false), HttpMethod.PUT, "/events/" + full + "/subscription", null);
+		for (UUID event : List.of(joined, full, cancelled)) {
+			assertThat(status(ana, HttpMethod.PUT, "/events/" + event + "/subscription", null)).isEqualTo(200);
+		}
+		// Straight in the database, so no email is queued for the notification worker test.
+		db.sql("update core.events set status = 'REMOVED' where id = ?").param(cancelled).update();
+		// Hiding it only takes it out of the feed.
+		status(ana, HttpMethod.PUT, "/events/" + joined + "/hidden", null);
+
+		assertThat((List<Map<String, Object>>) call(ana, HttpMethod.GET, "/events?mine=true&limit=100", null).getBody()
+				.get("items")).extracting(item -> item.get("id"), item -> item.get("myStatus"))
+				.containsExactlyInAnyOrder(tuple(joined.toString(), "GOING"), tuple(full.toString(), "WAITLISTED"),
+						tuple(own.toString(), "NONE"));
 	}
 
 	@Test

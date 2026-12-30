@@ -136,9 +136,10 @@ class EventController {
 			@RequestParam(required = false) Instant to, @RequestParam(required = false) BigDecimal maxPrice,
 			@RequestParam(required = false) UUID cursor, @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit,
 			@RequestParam(required = false) EventKind kind, @RequestParam(defaultValue = "false") boolean duringMyStay,
-			@RequestParam(defaultValue = "false") boolean friendsGoing) {
+			@RequestParam(defaultValue = "false") boolean friendsGoing,
+			@RequestParam(defaultValue = "false") boolean mine) {
 		EventService.Page page = events.feed(user,
-				new FeedFilter(category, q, place, from, to, maxPrice, kind, friendsGoing), duringMyStay, cursor, limit);
+				new FeedFilter(category, q, place, from, to, maxPrice, kind, friendsGoing, mine), duringMyStay, cursor, limit);
 		return new EventPage(page.items().stream().map(EventResponse::of).toList(), page.nextCursor());
 	}
 

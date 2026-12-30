@@ -2,6 +2,7 @@ import React from 'react';
 import Icon from './Icon.jsx';
 
 const TABS = [{ id: 'discover', label: 'Discover', icon: 'search' },
+  { id: 'mine', label: 'My events', icon: 'calendar' },
   { id: 'people', label: 'People', icon: 'people', counts: 'waiting for you' },
   { id: 'messages', label: 'Messages', icon: 'chat', counts: 'with new messages' }];
 

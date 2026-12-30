@@ -63,8 +63,17 @@ class PostgresEvents implements EventStore {
 						and (o.joined_at, o.user_id) <= (me.joined_at, me.user_id)) as waitlist_position
 				from core.events e join core.categories c on c.id = e.category_id
 				where e.status = 'PUBLISHED' and e.ends_at > :now
-				and not exists (select from core.hidden_events h where h.event_id = e.id and h.user_id = :viewer)
 				""");
+		if (filter.mine()) {
+			// Hiding an event keeps it out of the feed. It doesn't take back that the student is going.
+			query.append("""
+					 and (e.organiser_id = :viewer
+						or exists (select from core.subscriptions s where s.event_id = e.id and s.user_id = :viewer)
+						or exists (select from core.waitlist w where w.event_id = e.id and w.user_id = :viewer))
+					""");
+		} else {
+			query.append(" and not exists (select from core.hidden_events h where h.event_id = e.id and h.user_id = :viewer)");
+		}
 		Map<String, Object> params = new HashMap<>(Map.of("viewer", viewer, "now", Timestamp.from(now), "limit", limit));
 		if (!filter.categories().isEmpty()) {
 			query.append(" and e.category_id in (:categories)");

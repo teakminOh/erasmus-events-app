@@ -59,7 +59,7 @@
 | **Core API** | Docker container (Render) | GitHub Actions → Render | Everything the user waits for that needs no AI: auth, roles, events, subscriptions, friends, reports, verification, "For you", signed URLs | Frontend (REST) |
 | `assistant` | Edge Function, **synchronous** | `supabase functions deploy assistant` | AI2 chatbot: takes the question and the active events, calls the AI, stores the conversation, returns the answer and event ids | Core API |
 | `surprise-me` | Edge Function, **scheduled** | `supabase functions deploy surprise-me` | BPMN 6: creates embeddings for new or changed events and recomputes "Surprise me" picks for active students | pg_cron, every 3 hours |
-| `notify-subscribers` | Edge Function, **asynchronous** | `supabase functions deploy notify-subscribers` | BPMN 9: sends one email per `EVENT_CHANGED` / `EVENT_CANCELLED` / `WAITLIST_PROMOTED` / `ACCOUNT_EXPIRING` outbox row | pg_cron, every minute |
+| `notify-subscribers` | Edge Function, **asynchronous** | `supabase functions deploy notify-subscribers` | BPMN 9: sends one email per `EVENT_CHANGED` / `EVENT_CANCELLED` / `WAITLIST_PROMOTED` / `ACCOUNT_EXPIRING` / `EVENT_REMINDER` outbox row, and first queues the event reminders that are due (rule 28) | pg_cron, every minute |
 | `ai-cleanup` | Edge Function, **asynchronous** | `supabase functions deploy ai-cleanup` | Deletes a user's recommendations and assistant conversations on `USER_DELETED` / `USER_HISTORY_CLEARED` outbox rows, and conversations older than 6 months (rule 17) | pg_cron, every minute |
 | `expire-accounts` | Edge Function, **scheduled** | `supabase functions deploy expire-accounts` | BPMN 10: queues the 7-day reminder in the outbox and asks the Core API to delete expired accounts (rule 19) | pg_cron, every night (twice, 10 minutes apart) |
 
@@ -81,7 +81,7 @@ Each schema has **one owner** that writes it. The other component can only read 
 | `core.*`: users, universities, categories, events, subscriptions, friendships, messages, reports, verification requests, hidden events | **Core API** (`core_api` role) | None directly |
 | `core.v_active_events` (view): published, not ended, no open report | Core API | `assistant`, `surprise-me`: `SELECT` |
 | `core.v_student_profile` (view): anonymised profile (user id, interests, subscribed categories, hidden events, departure date, personalisation flag). No name or email. | Core API | `surprise-me`: `SELECT` |
-| `core.outbox` (contract table) | Core API inserts rows; `expire-accounts` inserts only `ACCOUNT_EXPIRING` rows | Functions: `SELECT`, and `UPDATE` only on `status`, `attempts`, `processed_at` |
+| `core.outbox` (contract table) | Core API inserts rows; `expire-accounts` inserts only `ACCOUNT_EXPIRING` rows; `core.queue_event_reminders()` inserts `EVENT_REMINDER` rows when `notify-subscribers` calls it | Functions: `SELECT`, and `UPDATE` only on `status`, `attempts`, `processed_at` |
 | `ai.event_embeddings` | `surprise-me` | – |
 | `ai.recommendations` | `surprise-me` | Core API: `SELECT` (to serve "Surprise me") |
 | `ai.assistant_conversations`, `ai.assistant_messages` | `assistant`; `ai-cleanup` deletes | Core API: `SELECT` (to show history) |
@@ -169,6 +169,7 @@ Outbox rows are small and **versioned**, for example `{ "v": 1, "type": "EVENT_C
 25. An **event invite** (F27) can be sent together with a request, for an upcoming event that is active and is the sender's own or one they are going to. It does not reserve a place. Friends can share any upcoming active event in their chat.
 26. A **message** (F28) is between two students who are friends (rule 7) when it is sent. It has a text of up to 1000 characters, an event, or both. A student sends at most 30 a minute. The website makes its id, so a repeated request saves it once, and an id of another message is refused (`409 MESSAGE_ID_TAKEN`). When a request is accepted, its text and invite become the first message. When a friendship ends, the chat is hidden from the one who ended it (**hidden_from**) and read-only for the other; what both ended is deleted. A report between the two hides it from both. The API never returns when a message was read.
 27. A **prompt answer** (F29) belongs to one of six fixed prompts and has up to 120 characters. A student has at most two, for different prompts. They are returned to the student, to the people who see them in "Around the same time as you" (rule 23), to accepted friends, and to a moderator while there is an open report about the student. A request can name the prompt it replies to; the API copies the answer from the profile (**quote**), so nobody can put words in someone's mouth. A request needs a message or an invite (`400 EMPTY_MESSAGE`).
+28. An **event reminder** (F30) is emailed once for each student and day of the event, between 24 hours and 1 hour before the start, to students going who joined at least 24 hours before it. At most 50 are queued in 24 hours, soonest events first. The demo accounts get none.
 
 ---
 
@@ -180,7 +181,7 @@ The Frontend talks only to the Core API's **Events REST API** (`/api/v1`, JSON o
 |---|---|---|---|
 | **Account** | `POST /auth/signup`, `POST /auth/verify-email`, `POST /auth/resend-verification`, `POST /auth/login` | Anyone | F1 |
 | | `GET /me`, `PATCH /me` (mobility dates, interests, personalisation, `discoverable`, `instagram`, `whatsapp`, `prompts`), `DELETE /me` (rule 18), `DELETE /me/history` (rule 17) | Student | F1, F18 |
-| **Events** | `GET /events` (filters: category, place, date, price, `kind`, `duringMyStay`, `friendsGoing`), `GET /events/{id}` (with going count and friends going) | Student | F4, F5, F9, F17 |
+| **Events** | `GET /events` (filters: category, place, date, price, `kind`, `duringMyStay`, `friendsGoing`, `mine`), `GET /events/{id}` (with going count and friends going) | Student | F4, F5, F9, F17, F30 |
 | | `POST /events`, `PATCH /events/{id}`, `POST /events/{id}/cancel`, `POST /events/{id}/image-upload-url` | Organiser of the event | F3, F16 |
 | | `PUT /events/{id}/subscription`, `DELETE /events/{id}/subscription`, `PUT /events/{id}/hidden` | Student | F6, rule 14 |
 | **Feeds** | `GET /me/for-you` (up to 20 events, each with `reason`, `categoryName` and `going`), `GET /me/surprise-me` | Student | F19, AI1 |
@@ -213,6 +214,8 @@ An event can have many subscribers, and sending one email each would make the or
 1. **Request (synchronous).** The organiser changes the time or place, or cancels the event. The **Core API** saves the event and, **in the same database transaction**, adds one `EVENT_CHANGED` or `EVENT_CANCELLED` row per subscriber to `core.outbox` (status `PENDING`). A cancellation also adds a row for each student on the waitlist. When a waitlisted student is moved up (rule 20), the Core API adds a `WAITLIST_PROMOTED` row in the same transaction ("A place opened up: you're now going to …"). It then answers the organiser straight away. The same happens when an organiser's account is deleted or expires, because their events are cancelled (rule 18).
 2. **Background job (asynchronous).** Every minute, **pg_cron** calls the `notify-subscribers` Edge Function (through pg_net). The function takes a batch of `PENDING` rows, reads each recipient's email through `core.v_email_recipient`, sends the email through the email service and marks the row `SENT`.
 
+**Reminders (F30)** use the same job. Before it sends, `notify-subscribers` calls `core.queue_event_reminders()`, which marks the subscription as reminded and adds the `EVENT_REMINDER` row in one statement. The function runs with its owner's rights, so the job still can't read who goes where, and it needs no schedule of its own. If queueing fails, the other emails are still sent.
+
 - **Nothing lost:** the event change and its outbox rows are saved in one transaction, so a change is never saved without its notifications.
 - **No duplicates:** each email is sent with the outbox row id as its idempotency key, so a retry after a crash doesn't send it twice. Runs that overlap don't take the same rows (`FOR UPDATE SKIP LOCKED`).
 - **Retries:** if sending fails, `attempts` goes up and the row is retried on the next run. After 3 failed attempts it is marked `FAILED` and logged.
@@ -229,7 +232,7 @@ The system uses two external systems. Both are called only from the backend, thr
 | External system | Used by | What is sent | If it fails |
 |---|---|---|---|
 | **AI provider (LLM)** | `assistant` (chat answers), `surprise-me` (embeddings and picks) | Anonymous user id, the student's question or anonymised profile, and active events only. Never name or email. | Assistant: fallback message after 10 s. "Surprise me": last stored picks or the rule-based fallback. |
-| **Email service** | Core API (verification email), `notify-subscribers` (event changed or cancelled, a place opened up, and the 7-day reminder queued by `expire-accounts`) | Recipient email, and the event or account details for that email. | Verification: the student can ask for a new link. Notifications and reminders: retried from the outbox, then marked `FAILED`. |
+| **Email service** | Core API (verification email), `notify-subscribers` (event changed or cancelled, a place opened up, the reminder the day before an event, and the 7-day reminder queued by `expire-accounts`) | Recipient email, and the event or account details for that email. | Verification: the student can ask for a new link. Notifications and reminders: retried from the outbox, then marked `FAILED`. |
 
 - **Swappable providers:** each provider is called through one small module in the code, so it can be changed without touching the rest of the system.
 - **Cost control:** the assistant is rate-limited per user, and "Surprise me" runs in the background every 3 hours instead of on each request.
