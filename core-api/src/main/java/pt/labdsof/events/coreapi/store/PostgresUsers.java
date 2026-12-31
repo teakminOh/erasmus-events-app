@@ -1,12 +1,17 @@
 package pt.labdsof.events.coreapi.store;
 
+import java.util.Collection;
 import java.util.UUID;
 import java.util.Optional;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import pt.labdsof.events.coreapi.common.ApiException;
 import pt.labdsof.events.coreapi.domain.MobilityUpdate;
+import pt.labdsof.events.coreapi.domain.Participant;
+import pt.labdsof.events.coreapi.domain.Person;
 import pt.labdsof.events.coreapi.domain.Prompt;
 import pt.labdsof.events.coreapi.domain.StudentProfile;
 import pt.labdsof.events.coreapi.domain.User;
@@ -27,6 +32,24 @@ class PostgresUsers implements UserStore {
 	@Override
 	public Optional<User> findById(UUID id) {
 		return jdbc.sql("select * from core.users where id = ?").param(id).query(User.class).optional();
+	}
+
+	@Override
+	public Map<UUID, User> findByIds(Collection<UUID> ids) {
+		if (ids.isEmpty()) {
+			return Map.of();
+		}
+		return jdbc.sql("select * from core.users where id = any(?)").param(ids.toArray(UUID[]::new)).query(User.class)
+				.list().stream().collect(Collectors.toMap(User::id, user -> user));
+	}
+
+	@Override
+	public List<Participant> participants(Collection<UUID> ids) {
+		return jdbc.sql("""
+				select u.name, p.home_country from core.users u left join core.student_profiles p on p.user_id = u.id
+				where u.id = any(?)
+				""").param(ids.toArray(UUID[]::new)).query((rs, row) -> new Participant(Person.firstName(rs.getString("name")),
+						rs.getString("home_country"))).list();
 	}
 
 	@Override

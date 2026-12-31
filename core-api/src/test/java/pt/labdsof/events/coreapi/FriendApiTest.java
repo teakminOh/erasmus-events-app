@@ -1,5 +1,6 @@
 package pt.labdsof.events.coreapi;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -346,5 +347,31 @@ class FriendApiTest extends StudentsApiTest {
 		assertThat(request.get(10, TimeUnit.SECONDS)).isEqualTo(404);
 		assertThat(db.sql("select count(*) from core.friendships where addressee_id = ?").param(ben.id())
 				.query(Integer.class).single()).isZero();
+	}
+
+	/** F22, F4: read with one query for everyone, so also the people without a country, and every host on the page. */
+	@Test
+	void peopleGoingAndTheHostsOfTheFeedAreAllShown() {
+		Actor host = student("Hana Host", false);
+		Actor other = student("Oli Other", false);
+		Actor ana = student("Ana Going", false);
+		Actor ben = student("Ben Going", false);
+		UUID hike = event(host, "PUBLISHED");
+		UUID dinner = event(other, "PUBLISHED");
+		db.sql("update core.student_profiles set home_country = 'DE' where user_id = ?").param(ana.id()).update();
+		for (Actor going : List.of(ben, ana)) {
+			assertThat(status(going, HttpMethod.PUT, "/events/" + hike + "/subscription", null)).isEqualTo(200);
+		}
+		Map<String, Object> expected = new HashMap<>();
+		expected.put("firstName", "Ben");
+		expected.put("homeCountry", null);
+		assertThat(call(ana, HttpMethod.GET, "/events/" + hike, null).getBody().get("participants"))
+				.isEqualTo(List.of(Map.of("firstName", "Ana", "homeCountry", "DE"), expected));
+		assertThat(call(other, HttpMethod.GET, "/events/" + hike, null).getBody().get("participants")).isNull();
+		@SuppressWarnings("unchecked")
+		List<Map<String, Object>> feed = (List<Map<String, Object>>) call(ana, HttpMethod.GET, "/events?limit=100", null)
+				.getBody().get("items");
+		assertThat(feed.stream().filter(item -> List.of(hike.toString(), dinner.toString()).contains(item.get("id")))
+				.map(item -> item.get("hostName"))).containsExactlyInAnyOrder("Hana", "Oli");
 	}
 }

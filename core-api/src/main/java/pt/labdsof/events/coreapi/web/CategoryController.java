@@ -41,8 +41,8 @@ class CategoryController {
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
-	Category suggest(@Valid @RequestBody SuggestRequest request) {
-		return categories.suggest(request.name());
+	Category suggest(CurrentUser user, @Valid @RequestBody SuggestRequest request) {
+		return categories.suggest(user, request.name());
 	}
 
 	@PostMapping("/{id}/approve")

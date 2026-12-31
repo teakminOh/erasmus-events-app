@@ -54,9 +54,13 @@ class ApiDocumentation {
 				switch (path) {
 					case "/api/v1/auth/signup" -> {
 						error(item.getPost(), "400", "INVALID_INPUT or UNSUPPORTED_EMAIL_DOMAIN.");
+						error(item.getPost(), "429", "TOO_MANY_ATTEMPTS: wait before signing up.");
 						error(item.getPost(), "503", "EMAIL_UNAVAILABLE: retry later.");
 					}
-					case "/api/v1/auth/resend-verification" -> error(item.getPost(), "503", "EMAIL_UNAVAILABLE: retry later.");
+					case "/api/v1/auth/resend-verification" -> {
+						error(item.getPost(), "429", "TOO_MANY_ATTEMPTS: wait before asking for another link.");
+						error(item.getPost(), "503", "EMAIL_UNAVAILABLE: retry later.");
+					}
 					case "/api/v1/auth/verify-email" -> error(item.getPost(), "400", "INVALID_VERIFICATION_TOKEN or INVALID_INPUT.");
 					case "/api/v1/auth/login" -> {
 						error(item.getPost(), "401", "INVALID_CREDENTIALS.");
@@ -72,11 +76,18 @@ class ApiDocumentation {
 					case "/api/v1/events" -> {
 						error(item.getGet(), "400", "INVALID_CURSOR or INVALID_INPUT.");
 						error(item.getPost(), "400", "INVALID_EVENT or INVALID_INPUT.");
+						error(item.getPost(), "429", "TOO_MANY_ATTEMPTS: too many events today.");
 					}
 					case "/api/v1/events/{id}/subscription" -> error(item.getPut(), "409", "ALREADY_SUBSCRIBED or EVENT_NOT_OPEN.");
-					case "/api/v1/events/{id}" -> error(item.getPatch(), "409", "EVENT_NOT_EDITABLE.");
+					case "/api/v1/events/{id}" -> {
+						error(item.getPatch(), "409", "EVENT_NOT_EDITABLE.");
+						error(item.getPatch(), "429", "TOO_MANY_ATTEMPTS: its time or place changed too often today.");
+					}
 					case "/api/v1/events/{id}/cancel" -> error(item.getPost(), "409", "EVENT_NOT_EDITABLE.");
-					case "/api/v1/categories" -> error(item.getPost(), "409", "CATEGORY_EXISTS.");
+					case "/api/v1/categories" -> {
+						error(item.getPost(), "409", "CATEGORY_EXISTS.");
+						error(item.getPost(), "429", "TOO_MANY_ATTEMPTS: too many suggestions today.");
+					}
 					default -> { }
 				}
 			});

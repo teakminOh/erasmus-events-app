@@ -25,9 +25,9 @@ test('a student sends an organiser request with a photo of their ID card', async
     ? [{ id: 'r1', status: 'PENDING', submittedAt: new Date().toISOString(), organisationName: 'ESN Porto' }] : []));
   await page.route('**/api/v1/verification-requests', route => {
     if (route.request().method() === 'POST') submitted = true;
-    return json(route, 201, { id: 'r1', uploadUrl: 'https://storage.example/upload/r1?token=t' });
+    return json(route, 201, { id: 'r1', uploadUrl: 'https://test.supabase.co/upload/r1?token=t' });
   });
-  await page.route('https://storage.example/**', route => {
+  await page.route('https://test.supabase.co/**', route => {
     if (route.request().method() === 'PUT') uploaded = true;
     return route.fulfill({ status: route.request().method() === 'OPTIONS' ? 204 : 200, headers: cors, body: '{}' });
   });
@@ -47,12 +47,12 @@ test('a moderator views the ID card, rejects without a reason is refused, then a
   await page.route('**/api/v1/verification-requests', route => json(route, 200, [
     { id: 'r1', status: 'PENDING', submittedAt: new Date().toISOString(), organisationName: 'ESN Porto' }]));
   await page.route('**/api/v1/verification-requests/r1/id-card-url', route =>
-    json(route, 200, { url: 'https://storage.example/card/r1.png' }));
+    json(route, 200, { url: 'https://test.supabase.co/card/r1.png' }));
   await page.route('**/api/v1/verification-requests/r1/decision', route => {
     if (route.request().method() === 'POST') decisions.push(route.request().postDataJSON());
     return json(route, 204);
   });
-  await page.route('https://storage.example/card/**', route =>
+  await page.route('https://test.supabase.co/card/**', route =>
     route.fulfill({ status: 200, contentType: 'image/png', body: png }));
 
   await signIn(page, 'demo.moderator@uni-demo.pt');

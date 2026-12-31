@@ -3,15 +3,18 @@ package pt.labdsof.events.coreapi;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 
+import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -88,16 +91,59 @@ class RegistrationApiTest {
 	void rejectsUnsupportedDomainAndAcknowledgesUnknownResend() {
 		assertThat(signup("student@isep.ipp.pt.example.org").body).containsEntry("code", "UNSUPPORTED_EMAIL_DOMAIN");
 		assertThat(post("/resend-verification", Map.of("email", address)).status).isEqualTo(202);
-		verifyNoInteractions(sender);
+		verify(sender, never()).sendVerification(anyString(), anyString());
 	}
 
 	@Test
-	void deliveryFailureLeavesSignupRetryable() {
+	void aFailedConfirmationEmailLooksTheSameAndCanBeSentAgainAtOnce() throws InterruptedException {
 		doThrow(new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "EMAIL_UNAVAILABLE", "Try again"))
 				.doNothing().when(sender).sendVerification(eq(address), anyString());
-		assertThat(signup(address).status).isEqualTo(503);
-		assertThat(signup(address).status).isEqualTo(202);
+		Response failed = signup(address);
+		captureToken(1);
+		// The failed link is deleted, so the student doesn't have to wait a minute.
+		for (int i = 0; i < 50 && confirmTokens() > 0; i++) {
+			Thread.sleep(100);
+		}
+		assertThat(confirmTokens()).isZero();
+		assertThat(signup(address)).isEqualTo(failed).extracting(Response::status).isEqualTo(202);
+		assertThat(post("/resend-verification", Map.of("email", address)).status).isEqualTo(202);
 		assertThat(post("/verify-email", Map.of("token", captureToken(2))).status).isEqualTo(200);
+	}
+
+	@Test
+	void aSlowEmailProviderDoesNotHoldUpSignupOrTheRestOfTheApp() {
+		CountDownLatch answered = new CountDownLatch(1);
+		doAnswer(call -> answered.await(20, TimeUnit.SECONDS)).when(sender).sendVerification(anyString(), anyString());
+		try {
+			long start = System.nanoTime();
+			// More than there are database connections.
+			for (int i = 0; i < 6; i++) {
+				assertThat(signup(UUID.randomUUID() + "@isep.ipp.pt").status).isEqualTo(202);
+			}
+			assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(10));
+		} finally {
+			answered.countDown();
+		}
+	}
+
+	@Test
+	void nobodyCanBeFloodedWithConfirmationLinks() {
+		for (int i = 0; i < 5; i++) {
+			assertThat(post("/resend-verification", Map.of("email", address)).status).isEqualTo(202);
+		}
+		assertThat(post("/resend-verification", Map.of("email", address)).body).containsEntry("code", "TOO_MANY_ATTEMPTS");
+	}
+
+	@Test
+	void aTextTheDatabaseCannotStoreIsRefused() {
+		assertThat(post("/signup", Map.of("name", "a\0b", "email", address, "password", PASSWORD)).body)
+				.containsEntry("code", "INVALID_INPUT");
+	}
+
+	private int confirmTokens() {
+		return jdbc.sql("""
+				select count(*) from core.email_verification_tokens t join core.users u on u.id = t.user_id where u.school_email = ?
+				""").param(address).query(Integer.class).single();
 	}
 
 	@Test
@@ -254,7 +300,7 @@ class RegistrationApiTest {
 
 	private String captureToken(int calls) {
 		ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
-		verify(sender, times(calls)).sendVerification(eq(address), captor.capture());
+		verify(sender, timeout(5000).times(calls)).sendVerification(eq(address), captor.capture());
 		return captor.getValue();
 	}
 
