@@ -47,6 +47,14 @@ class AttemptLimiterTest {
 	}
 
 	@Test
+	void aLongWaitIsGivenInHours() {
+		limiter.take("ana", 1, Duration.ofDays(1));
+		now = now.plus(Duration.ofMinutes(30));
+		assertThatThrownBy(() -> limiter.take("ana", 1, Duration.ofDays(1)))
+				.hasMessage("Too many attempts. Try again in 24 hours.");
+	}
+
+	@Test
 	void anAttemptCanBeTakenBackAndAKeyForgotten() {
 		limiter.take("ana", 1, WINDOW);
 		limiter.giveBack("ana");

@@ -38,10 +38,17 @@ public class AttemptLimiter {
 		Attempts taken = byKey.compute(key, (k, old) -> old == null || !old.until().isAfter(now)
 				? new Attempts(1, now.plus(window)) : new Attempts(Math.min(old.count(), max) + 1, old.until()));
 		if (taken.count() > max) {
-			long minutes = Duration.between(now, taken.until()).plusSeconds(59).toMinutes();
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_ATTEMPTS",
-					"Too many attempts. Try again in " + minutes + (minutes == 1 ? " minute." : " minutes."));
+					"Too many attempts. Try again in " + inWords(Duration.between(now, taken.until())) + ".");
 		}
+	}
+
+	private static String inWords(Duration left) {
+		long minutes = left.plusSeconds(59).toMinutes();
+		if (minutes > 120) {
+			return (minutes + 59) / 60 + " hours";
+		}
+		return minutes == 1 ? "1 minute" : minutes + " minutes";
 	}
 
 	/** Takes back one attempt that turned out to be fine. */
