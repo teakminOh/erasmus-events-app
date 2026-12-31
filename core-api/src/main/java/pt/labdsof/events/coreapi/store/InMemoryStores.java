@@ -19,6 +19,7 @@ import org.springframework.context.annotation.Profile;
 
 import pt.labdsof.events.coreapi.domain.Category;
 import pt.labdsof.events.coreapi.domain.Event;
+import pt.labdsof.events.coreapi.domain.EventStatus;
 import pt.labdsof.events.coreapi.domain.EventView;
 import pt.labdsof.events.coreapi.domain.FeedFilter;
 import pt.labdsof.events.coreapi.domain.User;
@@ -40,9 +41,7 @@ public final class InMemoryStores {
 	public static class Users implements UserStore {
 
 		private final Map<UUID, User> byId = new ConcurrentHashMap<>();
-		private final Map<UUID, List<UUID>> interests = new ConcurrentHashMap<>();
-		private final Map<UUID, String> homeCountries = new ConcurrentHashMap<>();
-		private final Map<UUID, List<String>> languages = new ConcurrentHashMap<>();
+		private final Map<UUID, StudentProfile> profiles = new ConcurrentHashMap<>();
 		private final CategoryStore categories;
 
 		public Users(CategoryStore categories) {
@@ -67,8 +66,12 @@ public final class InMemoryStores {
 		@Override
 		public synchronized StudentProfile profile(UUID id) {
 			User user = findById(id).orElseThrow(() -> ApiException.notFound("User"));
-			return StudentProfile.of(user, interests.getOrDefault(id, List.of()), homeCountries.get(id),
-					languages.getOrDefault(id, List.of()));
+			StudentProfile saved = profiles.get(id);
+			return saved == null ? StudentProfile.of(user, List.of(), null, List.of(), false, false, null, null,
+							List.of())
+					: StudentProfile.of(user, saved.interests(), saved.homeCountry(), saved.languages(),
+							saved.personalisationEnabled(), saved.discoverable(), saved.instagram(), saved.whatsapp(),
+							saved.prompts());
 		}
 
 		@Override
@@ -84,13 +87,7 @@ public final class InMemoryStores {
 			}
 			save(new User(id, user.name(), user.schoolEmail(), user.passwordHash(), user.role(),
 					user.organisationName(), user.status(), next.arrivalDate(), next.departureDate()));
-			interests.put(id, next.interests());
-			if (next.homeCountry() == null) {
-				homeCountries.remove(id);
-			} else {
-				homeCountries.put(id, next.homeCountry());
-			}
-			languages.put(id, next.languages());
+			profiles.put(id, next);
 			return next;
 		}
 
@@ -149,14 +146,26 @@ public final class InMemoryStores {
 
 		@Override
 		public List<EventView> feed(UUID viewer, FeedFilter filter, Instant now, Event after, int limit) {
-			return byId.values().stream().filter(event -> event.isActive(now)).filter(filter::matches)
-					.filter(event -> !hiddenEvents.contains(new Hidden(viewer, event.id())))
+			if (filter.friendsGoing()) {
+				return List.of(); // friends exist only in PostgreSQL
+			}
+			return byId.values().stream().filter(filter::matches)
+					.filter(event -> filter.mine() ? isMine(event, viewer, now)
+							: event.isActive(now) && (event.isOrganisedBy(viewer)
+									|| !hiddenEvents.contains(new Hidden(viewer, event.id()))))
 					.filter(event -> after == null || ORDER.compare(event, after) > 0)
 					.sorted(ORDER).limit(limit).map(event -> new EventView(event,
 							categories.findById(event.categoryId()).map(Category::name).orElse(null),
 							subscriptions.countByEvent(event.id()), subscriptions.exists(event.id(), viewer),
 							subscriptions.waitlistCount(event.id()), subscriptions.waitlistPosition(event.id(), viewer)))
 					.toList();
+		}
+
+		/** Also when it was cancelled, until it would have ended. */
+		private boolean isMine(Event event, UUID viewer, Instant now) {
+			return event.status() != EventStatus.REMOVED && !event.hasEnded(now)
+					&& (event.isOrganisedBy(viewer) || subscriptions.exists(event.id(), viewer)
+							|| subscriptions.waitlistPosition(event.id(), viewer) != null);
 		}
 
 		@Override

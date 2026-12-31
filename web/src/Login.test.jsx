@@ -24,8 +24,20 @@ describe('Login', () => {
     await signIn('  demo.student@uni-demo.pt ');
 
     expect(request).toHaveBeenCalledWith('/auth/login', { method: 'POST',
-      data: { email: 'demo.student@uni-demo.pt', password: 'skeleton-demo' } });
-    expect(onLogin).toHaveBeenCalledWith('jwt');
+      data: { email: 'demo.student@uni-demo.pt', password: 'skeleton-demo', remember: false } });
+    expect(onLogin).toHaveBeenCalledWith('jwt', false);
+  });
+
+  it('keeps the student signed in when they ask for it', async () => {
+    request.mockResolvedValue({ token: 'jwt' });
+    const onLogin = vi.fn();
+    render(<Login onLogin={onLogin} notice="" />);
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Keep me signed in' }));
+    await signIn();
+
+    expect(request.mock.lastCall[1].data.remember).toBe(true);
+    expect(onLogin).toHaveBeenCalledWith('jwt', true);
   });
 
   it('shows the API message when sign-in fails', async () => {
@@ -53,6 +65,15 @@ describe('Login', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Send a new link' }));
     expect(request).toHaveBeenLastCalledWith('/auth/resend-verification', { method: 'POST', data: { email: 'ana@isep.ipp.pt' } });
     expect(onResent).toHaveBeenCalledWith('ana@isep.ipp.pt');
+  });
+
+  it('tells a suspended student so, without offering a new link', async () => {
+    request.mockRejectedValueOnce(Object.assign(new Error('A moderator suspended this account, so you can’t sign in.'),
+      { status: 403, code: 'ACCOUNT_SUSPENDED' }));
+    render(<Login onLogin={vi.fn()} notice="" />);
+    await signIn();
+    expect(await screen.findByRole('alert')).toHaveTextContent('A moderator suspended this account');
+    expect(screen.queryByRole('button', { name: 'Send a new link' })).not.toBeInTheDocument();
   });
 
   it('links to account creation', async () => {

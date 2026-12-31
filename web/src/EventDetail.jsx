@@ -1,14 +1,18 @@
 import React, { useState } from 'react';
 import { date, places, price, when } from './format.js';
 import { countryName } from './erasmus.js';
+import FriendsGoing from './FriendsGoing.jsx';
 import Icon from './Icon.jsx';
+import ReportForm from './ReportForm.jsx';
 import { accentStyle } from './theme.js';
 
 /**
  * One event with its going count and the join/leave button. Joining is only possible while it is open.
- * The event's own organiser can also edit or cancel it while it is published and hasn't ended (F3).
+ * The event's own organiser can also edit or cancel it while it is published and hasn't ended (F3). `share` is the way
+ * to send it to a friend.
  */
-export default function EventDetail({ event, busy, error, onBack, onToggle, onHide, canManage, onEdit, onCancelEvent }) {
+export default function EventDetail({ token, event, busy, error, onBack, onToggle, onHide, canManage, onEdit, onCancelEvent,
+  onReport, backTo = 'All events', share = null }) {
   const [confirming, setConfirming] = useState(false);
   const plan = event.kind === 'PLAN';
   const noun = plan ? 'plan' : 'event';
@@ -17,7 +21,7 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
   const closed = event.status !== 'PUBLISHED' || event.ended;
   const manageable = canManage && !closed;
   return <main style={accentStyle(event.category)}>
-    <button className="link" disabled={busy} onClick={onBack}>← All events</button>
+    <button className="link" disabled={busy} onClick={onBack}>← {backTo}</button>
     {event.status === 'CANCELLED'
       ? <p className="banner cancelled"><strong>This {noun} has been cancelled.</strong></p>
       : event.changedAt && <p className="banner"><span>
@@ -27,7 +31,7 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
       <span className="category">{event.category.name}</span>
       <h1>{event.title}</h1>
       <Host event={event} />
-      {event.description && <p>{event.description}</p>}
+      {event.description && <p className="description">{event.description}</p>}
     </div>
     <dl className="facts">
       <div><dt><Icon name="calendar" />When</dt>
@@ -42,6 +46,7 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
     </dl>
     <div className="join">
       <p className="count" aria-live="polite"><Icon name="people" size={22} />{places(event)}</p>
+      {!closed && <FriendsGoing token={token} event={event} />}
       <div className="actions">
         {/* The host of a plan is always there; to call it off they cancel the plan. A host who joined it before
             this rule can still leave, to give the place back. */}
@@ -54,7 +59,8 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
           Not interested</button>}
       </div>
     </div>
-    {waiting && <p className="banner" role="status">You’re number {event.waitlistPosition} on the waitlist. We’ll email
+    {!closed && share}
+    {waiting && !closed && <p className="banner" role="status">You’re number {event.waitlistPosition} on the waitlist. We’ll email
       you if a place opens up.</p>}
     {!waiting && !event.subscribed && full && !closed && event.waitlistCount > 0 &&
       <p className="hint">{event.waitlistCount} already waiting.</p>}
@@ -86,6 +92,7 @@ export default function EventDetail({ event, busy, error, onBack, onToggle, onHi
           <button type="button" className="text-button" disabled={busy} onClick={() => setConfirming(true)}>Cancel {noun}</button>
         </div>}
     </section>}
+    {onReport && !canManage && <ReportForm key={'report ' + event.id} event={event} onSend={onReport} />}
   </main>;
 }
 

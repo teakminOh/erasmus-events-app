@@ -4,12 +4,13 @@ import { recompute } from "./worker.ts";
 
 // Runs in CI against the disposable PostgreSQL with the demo data (3 events, one per category). The worker uses
 // ci_surprise, a login with only the surprise_me role. Everything it stores is removed again at the end.
-Deno.test("stores rule-based picks per student, respects hidden events and replaces old picks", async () => {
+Deno.test("stores rule-based picks per student, respects hidden and reported events and replaces old picks", async () => {
   const db = postgres("postgres://postgres:ci-only@127.0.0.1:5432/postgres", { max: 1 });
   const worker = postgres("postgres://ci_surprise:ci-only@127.0.0.1:5432/postgres", { max: 1 });
   const student = "00000000-0000-0000-0000-000000000104"; // acceptance student: no interests or history
   const culture = "00000000-0000-0000-0000-000000000403";
   const started = new Date();
+  const report = crypto.randomUUID();
   const picksOf = () => db`select event_id::text, reason, fallback from ai.recommendations
     where student_id = ${student} order by created_at, event_id`;
   try {
@@ -35,7 +36,17 @@ Deno.test("stores rule-based picks per student, respects hidden events and repla
     const after = await picksOf();
     assert.equal(after.length, Math.min(5, await eligible()));
     assert.ok(!after.some((p) => p.event_id === culture));
+
+    // F7 (#47, rule 11): an event with an open report is never picked, for any student.
+    const reported = after[0].event_id;
+    await db`insert into core.reports (id, reporter_id, event_id, reason)
+      values (${report}, '00000000-0000-0000-0000-000000000101', ${reported}, 'FAKE')`;
+    await recompute(worker);
+    const withReport = await picksOf();
+    assert.equal(withReport.length, Math.min(5, await eligible()));
+    assert.ok(!withReport.some((p) => p.event_id === reported));
   } finally {
+    await db`delete from core.reports where id = ${report}`;
     await db`delete from core.hidden_events where user_id = ${student} and event_id = ${culture}`;
     await db`delete from ai.recommendations where created_at >= ${started}`;
     await worker.end();

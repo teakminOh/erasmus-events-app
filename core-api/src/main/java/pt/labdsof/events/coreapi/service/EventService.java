@@ -24,6 +24,7 @@ import pt.labdsof.events.coreapi.domain.EventKind;
 import pt.labdsof.events.coreapi.domain.EventView;
 import pt.labdsof.events.coreapi.domain.Participant;
 import pt.labdsof.events.coreapi.domain.FeedFilter;
+import pt.labdsof.events.coreapi.domain.Friend;
 import pt.labdsof.events.coreapi.domain.EventStatus;
 import pt.labdsof.events.coreapi.domain.Place;
 import pt.labdsof.events.coreapi.domain.Role;
@@ -119,10 +120,14 @@ public class EventService {
 		// Ask for one extra row to know whether there is a next page.
 		List<EventView> rows = events.feed(user.id(), filter, clock.instant(), after, limit + 1);
 		boolean more = rows.size() > limit;
-		// One lookup per organiser on the page, not per event.
+		List<EventView> shown = more ? rows.subList(0, limit) : rows;
+		// One lookup per organiser on the page, not per event, and one for all the friends going (F9).
 		Map<UUID, Optional<User>> hosts = new HashMap<>();
-		List<EventView> page = (more ? rows.subList(0, limit) : rows).stream()
-			.map(row -> withHost(row, hosts.computeIfAbsent(row.event().organiserId(), users::findById)))
+		Map<UUID, List<Friend>> friends = subscriptions.friendsGoing(user.id(),
+				shown.stream().map(row -> row.event().id()).toList());
+		List<EventView> page = shown.stream()
+			.map(row -> withHost(row, hosts.computeIfAbsent(row.event().organiserId(), users::findById))
+				.withFriendsGoing(friends.getOrDefault(row.event().id(), List.of())))
 			.toList();
 		return new Page(page, more ? page.get(page.size() - 1).event().id() : null);
 	}
@@ -341,7 +346,9 @@ public class EventService {
 		boolean going = subscriptions.exists(event.id(), user.id());
 		EventView view = withHost(new EventView(event, categoryName, subscriptions.countByEvent(event.id()), going,
 				subscriptions.waitlistCount(event.id()), subscriptions.waitlistPosition(event.id(), user.id())),
-				users.findById(event.organiserId()));
+				users.findById(event.organiserId()))
+				.withFriendsGoing(subscriptions.friendsGoing(user.id(), List.of(event.id()))
+						.getOrDefault(event.id(), List.of()));
 		// F22: the creator and those going see each other's first names and the group chat link.
 		if (!going && !event.isOrganisedBy(user.id())) {
 			return view;

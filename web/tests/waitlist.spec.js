@@ -10,7 +10,7 @@ async function signIn(page, email) {
 }
 
 async function openPlan(page, title) {
-  await page.getByRole('button', { name: new RegExp(title) }).click();
+  await page.locator('ul.events').getByRole('button', { name: new RegExp(title) }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 }
 
@@ -24,7 +24,7 @@ test('a full plan has a waitlist, and a freed place goes to the next student', a
   await host.getByRole('button', { name: 'New event' }).click();
   await host.getByLabel('Title').fill(title);
   await host.getByLabel('Starts').fill('2099-07-03T08:00');
-  await host.getByLabel('Ends').fill('2099-07-05T20:00');
+  await host.getByLabel('Ends', { exact: true }).fill('2099-07-05T20:00');
   await host.getByRole('textbox', { name: 'Place', exact: true }).fill('Lagos');
   await host.getByLabel('Category').selectOption({ label: 'Culture' });
   await host.getByLabel('Places (optional)').fill('1');

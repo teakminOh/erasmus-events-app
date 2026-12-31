@@ -26,6 +26,8 @@ One section per decision, numbered in order (ADR-001, ADR-002, …). The archite
 | [ADR-018](#adr-018--render-as-the-container-host) | Render as the container host | Accepted |
 | [ADR-019](#adr-019--gemini-as-the-ai-provider) | Gemini as the AI provider | Accepted |
 | [ADR-020](#adr-020--student-plans-share-the-events-table-with-a-separate-waitlist-and-api-gated-participants) | Student plans share the events table, with a separate waitlist and API-gated participants | Accepted |
+| [ADR-021](#adr-021--chat-between-friends-stored-in-postgresql-and-updated-by-polling) | Chat between friends stored in PostgreSQL and updated by polling | Accepted |
+| [ADR-022](#adr-022--longer-logins-password-reset-and-a-login-limit-in-memory) | Longer logins, password reset, and a login limit in memory | Accepted |
 
 ---
 
@@ -351,6 +353,7 @@ The **Core API** handles sign-up, email verification and login. A user can only 
 - The team must implement password storage, email verification and token expiry securely.
 - A student who loses access to their school email can't recover their account.
 - The assignment allows mocked authentication for the MVP, so the walking skeleton may start with a simple login and add email verification later.
+- How long a login lasts, password reset and the login limit are decided in ADR-022.
 
 ---
 
@@ -393,7 +396,7 @@ Accounts are deleted 30 days after the departure date, with a reminder 7 days be
 
 **Decision**
 
-The `expire-accounts` Edge Function runs every night. It sends the reminders and, for each expired account, calls **`POST /internal/accounts/{id}/expire`** on the Core API with the internal-call secret. The endpoint is **idempotent**.
+The `expire-accounts` Edge Function runs every night. It queues the reminders in the outbox (ADR-006) and, for each expired account, calls **`POST /internal/accounts/{id}/expire`** on the Core API with the internal-call secret. The endpoint is **idempotent**.
 
 **Alternatives considered**
 
@@ -409,6 +412,8 @@ The `expire-accounts` Edge Function runs every night. It sends the reminders and
 **Consequences and trade-offs**
 
 - If the Core API is down, expiry waits until the next night. A delay of one day is acceptable.
+- `notify-subscribers` sends the reminder like every other email, so there is one place that sends, retries and avoids duplicates, and `expire-accounts` never sees an email address.
+- The Core API checks again, with the account locked, that it is due and that a reminder was queued at least 7 days before. Someone with the secret still can't delete an account early.
 - The internal endpoint must not be reachable with a user token.
 
 ---
@@ -546,7 +551,7 @@ The Core API is written in **Java** with **Spring Boot**, and packaged as a Dock
 
 **Context**
 
-Three components send email: the Core API (sign-up verification), `notify-subscribers` (event changed or cancelled, F16) and `expire-accounts` (7-day reminder). Notifications are sent from the outbox with the **outbox row id as idempotency key**, so a retry doesn't send the same email twice (ADR-006). The provider must work from Java (Core API) and TypeScript (Edge Functions) and have a free plan for the pilot.
+Three components send email: the Core API (sign-up verification), `notify-subscribers` (event changed or cancelled, F16) and `expire-accounts` (7-day reminder, sent by `notify-subscribers` from the outbox). Notifications are sent from the outbox with the **outbox row id as idempotency key**, so a retry doesn't send the same email twice (ADR-006). The provider must work from Java (Core API) and TypeScript (Edge Functions) and have a free plan for the pilot.
 
 **Decision**
 
@@ -682,6 +687,81 @@ After the Sprint 2 review, the product had to focus on students who arrive knowi
 - Verified organisers are no longer the only people who can publish, so reporting plans and users (F7) matters more. It is planned for Sprint 3. Until then, only verified university accounts can post.
 - The chat link only allows WhatsApp and Telegram, so students using other apps can't add theirs.
 - The notifier's row-level security policies and `core.v_email_recipient` had to be updated for the new email type.
+
+---
+
+## ADR-021 – Chat between friends stored in PostgreSQL and updated by polling
+
+**Status:** Accepted. It changes the decision in ADR-020 to have no chat inside the app, for friends only. The group chat of an event stays an external link (F13).
+
+**Context**
+
+- Friends (F8) could only continue on Instagram or WhatsApp. Someone who added neither could not be answered at all.
+- The Core API runs as one container on Render's free plan, which sleeps when nobody uses it. The website is static, on Vercel.
+- The browser talks only to the Core API. It has no access to the database.
+- Messages between students are private and can be abusive, so who can read and write them has to be checked in one place.
+
+**Decision**
+
+- Messages are rows in `core.messages`, written and read only through the Core API, with the same friendship check as the rest of the app (rule 26).
+- The website asks for new messages every 4 seconds while a chat is on the screen, and every 30 seconds for the number on the "Messages" tab. It stops while the page is hidden.
+- The browser makes the message id. Sending again after a lost connection saves the message once.
+- There are no emails about messages and no read receipts.
+
+**Alternatives considered**
+
+- **WebSocket or server-sent events:** messages arrive at once, but every open page holds a connection, a restart or a sleeping container drops them all, and reconnecting needs the same "what did I miss" request as polling.
+- **Supabase Realtime:** the browser would read the database directly, so the friendship and report rules would need a second version as row-level security policies, and the website would need a second login.
+- **An external chat service:** private messages of students would go to another company, with another account and price.
+- **Only WhatsApp and Instagram, as before:** students would have to share a phone number or an account before they know each other.
+
+**Decision rationale**
+
+- Polling uses the API, login, roles and tests that exist already. A delay of a few seconds is fine for arranging to meet.
+- One request reads at most 50 rows through an index, which is small at the size of the pilot.
+
+**Consequences and trade-offs**
+
+- A message can take up to 4 seconds to appear, and the number on the tab up to 30 seconds.
+- Open pages cause steady requests. With many students online, server-sent events would be the next step. The API's data and rules would stay the same.
+- While somebody has the site open, the free container doesn't go to sleep.
+- The messages are not encrypted end to end. Moderators have no access to them, so they decide on what the reporter writes.
+
+---
+
+## ADR-022 – Longer logins, password reset, and a login limit in memory
+
+**Status:** Accepted
+
+**Context**
+
+A login lasted one hour and ended with the browser tab. That doesn't fit an app with a chat that students open several times a day. A student who forgot the password lost the account, and passwords could be guessed without a limit (T2, NFR6).
+
+**Decision**
+
+- A login lasts **12 hours** and is kept in the tab (`sessionStorage`). With **"Keep me signed in"**, which is off by default, it lasts **30 days** and is kept on the device (`localStorage`). Moderators always get **1 hour**, because they see ID cards and reports.
+- Each user has a **session version**, which is also in the JWT. The Core API reads the user on every request already (AC4), so it compares the two there. A password reset raises the version, which ends every login of the account.
+- **Password reset** works like email verification (ADR-010): a random token in an emailed link, stored only as a hash, used once, valid for 30 minutes. The answer is the same with or without an account. The email is sent after the answer, by the Core API and not through the outbox, because the outbox may not hold a token.
+- The **login limit** counts wrong passwords in the memory of the Core API: 10 per account and 100 per IP address in 15 minutes. The visitor's address comes from the header that Cloudflare, in front of Render, sets.
+
+**Alternatives considered**
+
+- **Refresh tokens in an HttpOnly cookie:** scripts can't read them. The website (Vercel) and the API (Render) are on different sites, and browsers increasingly block such cookies. It would need one domain for both.
+- **A list of sessions in the database:** could end one device only. It needs a write per login and a clean-up, for something no student has asked for.
+- **Counting in the database or in Redis:** survives restarts and works with several containers. There is one container (ADR-018), and each guess would cost a write.
+- **Locking the account until support unlocks it:** anybody could lock out anybody, and there is no support team.
+
+**Decision rationale**
+
+- It uses the check, the email sender and the token pattern that exist already, with one new column and one new table.
+
+**Consequences and trade-offs**
+
+- A script injected into the website could steal a login that is valid for up to 30 days, instead of 1 hour. React escapes all text, the website loads no third-party scripts, and a password reset ends a stolen login.
+- Signing out removes the token from the device but doesn't end it on the server. Only a password reset, a suspension or the expiry does.
+- Someone can keep an account from signing in by guessing wrong 10 times every 15 minutes. Students who are signed in stay signed in, and a password reset lifts the limit.
+- A restart of the container forgets the counts. A second container would need a shared count.
+- Behind a proxy other than Cloudflare the visitor's address is unknown. Then only the limit per account applies.
 
 ---
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { request } from './api.js';
@@ -16,6 +16,8 @@ const categories = [{ id: 'c1', name: 'Culture', approved: true }, { id: 'c2', n
 // Returns the given page for each GET /events call, by order.
 function api(...pages) {
   request.mockImplementation(async path => {
+    if (path === '/chats') return { items: [] };
+    if (path === '/friends') return { friends: [], requests: [], sent: [], invites: [] };
     if (path === '/categories') return categories;
     return pages.length > 1 ? pages.shift() : pages[0];
   });
@@ -42,6 +44,84 @@ describe('Feed filters (F5)', () => {
     expect(params.get('place')).toBe('union');
     expect(params.get('maxPrice')).toBe('0');
     expect(location.search).toBe('?category=c1&q=movie&place=union&free=1');
+  });
+
+  it('searches while typing, once after a pause, and keeps the cursor and a space being typed', async () => {
+    api({ items: [event('e1', 'Movie Night')], nextCursor: null });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+    await screen.findByRole('button', { name: /Movie Night/ });
+    const search = screen.getByRole('searchbox', { name: 'Search' });
+    await userEvent.type(search, 'movie ');
+    await waitFor(() => expect(eventCalls()).toEqual(['/events', '/events?q=movie']));
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue('movie ');
+    await userEvent.type(search, 'night');
+    await waitFor(() => expect(eventCalls().at(-1)).toBe('/events?q=movie+night'));
+    expect(search).toHaveValue('movie night');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('filters with one tap on a chip, together with what was just typed, and a second tap removes it', async () => {
+    api({ items: [], nextCursor: null });
+    render(<Feed token="jwt" user={{ id: 'me', role: 'STUDENT' }} onExpire={vi.fn()} />);
+    const chip = name => within(screen.getByRole('group', { name: 'Quick filters' })).getByRole('button', { name });
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), 'x');
+    await userEvent.click(chip('Friends going'));
+    await waitFor(() => expect(eventCalls()).toContain('/events?q=x&friendsGoing=true'));
+    expect(chip('Friends going')).toHaveAttribute('aria-pressed', 'true');
+    // Today and this weekend replace each other.
+    await userEvent.click(chip('Today'));
+    await userEvent.click(chip('This weekend'));
+    expect(chip('Today')).toHaveAttribute('aria-pressed', 'false');
+    expect(chip('This weekend')).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(chip('This weekend'));
+    await userEvent.click(chip('Friends going'));
+    expect(location.search).toBe('?q=x');
+  });
+
+  it('drops a page of the old filters that arrives after the new ones', async () => {
+    let answerOldPage;
+    request.mockImplementation(path => {
+      if (path === '/categories') return Promise.resolve([]);
+      if (path.includes('cursor=')) return new Promise(resolve => { answerOldPage = resolve; });
+      return Promise.resolve(path.includes('maxPrice') ? { items: [event('e3', 'Free Quiz')], nextCursor: null }
+        : { items: [event('e1', 'Movie Night')], nextCursor: 'e1' });
+    });
+    render(<Feed token="jwt" onExpire={vi.fn()} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Load more events' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Free' }));
+    await screen.findByRole('button', { name: /^Free Quiz/ });
+    await act(async () => answerOldPage({ items: [event('e2', 'Old Concert')], nextCursor: 'e2' }));
+    expect(screen.queryByText('Old Concert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Load more events' })).not.toBeInTheDocument();
+  });
+
+  it('shows the results of a search although an event was opened before they arrived', async () => {
+    let answerSearch;
+    request.mockImplementation(path => {
+      if (path === '/categories') return Promise.resolve([]);
+      if (path === '/friends') return Promise.resolve({ friends: [], requests: [], sent: [] });
+      if (path === '/me/for-you') return Promise.resolve({ items: [{ eventId: 'e1', title: 'Picked Night', reason: 'Coming up soon', startsAt: '2099-12-10T20:00:00Z' }] });
+      if (path === '/events/e1') return Promise.resolve(event('e1', 'Picked Night'));
+      if (path.includes('maxPrice')) return new Promise(resolve => { answerSearch = resolve; });
+      return Promise.resolve({ items: [], nextCursor: null });
+    });
+    render(<Feed token="jwt" user={{ id: 'me', role: 'STUDENT' }} onExpire={vi.fn()} />);
+    const pick = await screen.findByRole('button', { name: 'Picked Night' });
+    await userEvent.click(screen.getByRole('button', { name: 'Free' }));
+    await userEvent.click(pick);
+    await userEvent.click(await screen.findByRole('button', { name: '← All events' }));
+    await act(async () => answerSearch({ items: [event('e3', 'Free Quiz')], nextCursor: null }));
+    expect(screen.getByRole('button', { name: /^Free Quiz/ })).toBeInTheDocument();
+  });
+
+  it('a search that ends on another tab doesn’t leave that tab', async () => {
+    api({ items: [], nextCursor: null });
+    render(<Feed token="jwt" user={{ id: 'me', role: 'STUDENT' }} onExpire={vi.fn()} />);
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), 'x');
+    await userEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: /People/ }));
+    await waitFor(() => expect(eventCalls()).toContain('/events?q=x'));
+    expect(new URLSearchParams(location.search).get('tab')).toBe('people');
   });
 
   it('offers only approved categories', async () => {

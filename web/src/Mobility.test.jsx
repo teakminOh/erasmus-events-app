@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { request } from './api.js';
 import Mobility from './Mobility.jsx';
 
-vi.mock('./api.js', () => ({ request: vi.fn() }));
+vi.mock('./api.js', () => ({ request: vi.fn(), requestPhoto: vi.fn(async () => { throw new Error('no photo'); }) }));
 
 const parties = { id: 'c1', name: 'Parties', approved: true };
 const sports = { id: 'c2', name: 'Sports', approved: true };
@@ -39,8 +39,64 @@ describe('Mobility', () => {
 
     expect(request).toHaveBeenCalledWith('/me', { method: 'PATCH', token: 'jwt',
       data: { arrivalDate: '2027-02-01', departureDate: '2027-07-15', interests: ['c2'],
-        homeCountry: '', languages: [] } });
+        homeCountry: '', languages: [], personalisationEnabled: false, discoverable: false,
+        instagram: '', whatsapp: '', prompts: [] } });
     expect(onSaved).toHaveBeenCalledOnce();
+  });
+
+  it('refuses a new departure date in the past, but saves a stay that has just ended', async () => {
+    api();
+    const { unmount } = render(<Mobility token="jwt" profile={newStudent} onSaved={vi.fn()} onExpire={vi.fn()} />);
+    setDates('2020-02-01', '2020-07-15');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('This departure date is in the past.');
+    expect(request).not.toHaveBeenCalledWith('/me', expect.anything());
+    unmount();
+
+    const ended = { ...newStudent, arrivalDate: '2020-02-01', departureDate: '2020-07-15' };
+    const onSaved = vi.fn();
+    render(<Mobility token="jwt" profile={ended} onSaved={onSaved} onCancel={vi.fn()} onExpire={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSaved).toHaveBeenCalledOnce();
+  });
+
+  it('saves up to two answers for the profile, each for a different sentence (F29)', async () => {
+    api();
+    const profile = { ...newStudent, arrivalDate: '2027-02-01', departureDate: '2027-07-15',
+      prompts: [{ prompt: 'TEACH_ME', answer: 'to surf' }] };
+    render(<Mobility token="jwt" profile={profile} onSaved={vi.fn()} onCancel={vi.fn()} onExpire={vi.fn()} />);
+    expect(screen.getByLabelText('Your answer 1')).toHaveValue('to surf');
+    await userEvent.type(screen.getByLabelText('Your answer 2'), 'tortilla');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose what your answer is about.');
+    await userEvent.selectOptions(screen.getByLabelText('Sentence 2'), 'TEACH_ME');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose two different ones.');
+    expect(request).not.toHaveBeenCalledWith('/me', expect.anything());
+    await userEvent.selectOptions(screen.getByLabelText('Sentence 2'), 'FOOD');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(request).toHaveBeenCalledWith('/me', expect.objectContaining({ data: expect.objectContaining({
+      prompts: [{ prompt: 'TEACH_ME', answer: 'to surf' }, { prompt: 'FOOD', answer: 'tortilla' }] }) }));
+  });
+
+  it('keeps personalisation off until the student turns it on (rule 15)', async () => {
+    api();
+    const profile = { ...newStudent, arrivalDate: '2027-02-01', departureDate: '2027-07-15' };
+    render(<Mobility token="jwt" profile={profile} onSaved={vi.fn()} onCancel={vi.fn()} onExpire={vi.fn()} />);
+
+    const toggle = screen.getByRole('checkbox', { name: 'Use the events I join to improve “For you”' });
+    expect(toggle).not.toBeChecked();
+    await userEvent.click(toggle);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(request).toHaveBeenCalledWith('/me', expect.objectContaining({
+      data: expect.objectContaining({ personalisationEnabled: true }) }));
+  });
+
+  it('says when the account is deleted, next to the date that decides it (F18)', () => {
+    api();
+    render(<Mobility token="jwt" profile={newStudent} onSaved={vi.fn()} onExpire={vi.fn()} />);
+    expect(screen.getByLabelText('Departure date')).toHaveAccessibleDescription(/deleted 30 days after this date/);
   });
 
   it('offers only approved categories as interests', async () => {
@@ -77,6 +133,20 @@ describe('Mobility', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Enter a stay of up to 12 months.');
     expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('offers to clear the history or delete the account only when editing a saved stay (#16)', async () => {
+    api();
+    const { unmount } = render(<Mobility token="jwt" profile={newStudent} onSaved={vi.fn()} onExpire={vi.fn()}
+      onDeleted={vi.fn()} />);
+    expect(screen.queryByRole('heading', { name: 'Your data' })).not.toBeInTheDocument();
+    unmount();
+
+    const profile = { ...newStudent, arrivalDate: '2027-02-01', departureDate: '2027-07-15' };
+    render(<Mobility token="jwt" profile={profile} onSaved={vi.fn()} onCancel={vi.fn()} onExpire={vi.fn()}
+      onDeleted={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: 'Your data' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete my account…' })).toBeInTheDocument();
   });
 
   it('starts from the saved stay when editing', async () => {

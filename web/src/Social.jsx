@@ -1,0 +1,149 @@
+import React, { useEffect, useEffectEvent, useState } from 'react';
+import { request } from './api.js';
+import Avatar from './Avatar.jsx';
+import { countryName, languageName } from './erasmus.js';
+import { startLabel } from './format.js';
+import Icon from './Icon.jsx';
+import People from './People.jsx';
+import { promptText } from './prompts.js';
+import ReportForm from './ReportForm.jsx';
+
+const list = new Intl.ListFormat('en');
+const friendIds = data => data.friends.map(friend => friend.id).sort().join();
+const about = person => [person.homeCountry && countryName(person.homeCountry),
+  person.languages.length > 0 && 'speaks ' + list.format(person.languages.map(languageName))].filter(Boolean).join(' · ');
+
+/**
+ * The "People" screen (F8, F26, F27): who said hi comes first, then the people around you and your friends. It looks for
+ * news whenever the student comes back to the page or to this screen (`active`), and tells `onWaiting` how much of it
+ * waits for an answer, for the number on the tab.
+ */
+export default function Social({ token, user, active = true, onProfile, onExpire, onReport, onOpen, onMessage, onFriends = () => {},
+  onWaiting = () => {}, hiddenIds = [] }) {
+  const [data, setData] = useState(null);
+  const [asked, setAsked] = useState(0);
+  const [open, setOpen] = useState(null); // { kind: 'report' | 'remove', person }
+  const [news, setNews] = useState(null); // { text, person, friends: whether they are friends now, data: from before }
+  const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const loaded = useEffectEvent((result, err) => {
+    if (result) {
+      setData(result);
+      setLoadError('');
+      // Also when the other person accepted or removed them meanwhile.
+      if (data && friendIds(data) !== friendIds(result)) onFriends();
+    }
+    else if (err.status === 401) onExpire();
+    // Only the hosted API (PostgreSQL) has the endpoint; without it there is nothing to show.
+    else if (err.status !== 404) setLoadError('Your friends aren’t available right now. Try again later.');
+  });
+  useEffect(() => {
+    let current = true;
+    request('/friends', { token }).then(result => { if (current) loaded(result); },
+      err => { if (current) loaded(null, err); });
+    return () => { current = false; };
+  }, [token, asked, active]);
+  const reload = () => setAsked(previous => previous + 1);
+  useEffect(() => {
+    addEventListener('focus', reload);
+    return () => removeEventListener('focus', reload);
+  }, []);
+
+  async function act(path, options, text, person, friends = false) {
+    setNews(null);
+    setBusy(true);
+    setError('');
+    try {
+      await request(path, { ...options, token });
+      setNews({ text, person, friends, data });
+      setOpen(null);
+    } catch (err) {
+      if (err.status === 401) return onExpire();
+      setError(err.message);
+    } finally { setBusy(false); }
+    // Also after an error: the other person may have changed something meanwhile.
+    reload();
+  }
+
+  const report = open?.kind === 'report' && <ReportForm key={open.person.id} person={open.person}
+    onClose={() => setOpen(null)} onSend={async body => {
+      const result = await onReport(body);
+      reload();
+      return result;
+    }} />;
+  // Gone once a newer list no longer says the same, such as after a report or when the other person ended it.
+  const current = news && (data === news.data || data.friends.some(friend => friend.id === news.person.id) === news.friends)
+    ? news : null;
+  const inInbox = open && (open.from === 'inbox');
+  const waiting = data ? data.requests.length : 0;
+  const tellWaiting = useEffectEvent(count => onWaiting(count));
+  useEffect(() => { tellWaiting(waiting); }, [waiting]);
+
+  return <>
+    <p role="status">{current?.text}</p>
+    {current?.friends && <button type="button" className="new-friend" onClick={() => onMessage(current.person.id)}>
+      <Icon name="chat" />Write to {current.person.firstName}</button>}
+    {(error || loadError) && <p role="alert">{error || loadError}</p>}
+    {(waiting > 0 || inInbox) && <section className="meet inbox" aria-labelledby="inbox-title">
+      <h2 id="inbox-title">Waiting for you</h2>
+      <ul className="contacts">
+        {data.requests.map(person => <li key={person.id} className="contact">
+          <Avatar token={token} id={person.id} name={person.firstName} hasPhoto={person.hasPhoto} />
+          <div className="contact-text">
+            <strong>{person.firstName} says hi</strong>
+            {about(person) && <span className="speaks">{about(person)}</span>}
+            {person.quote && <blockquote className="quote">{promptText(person.quote)}</blockquote>}
+            {person.message && <p>“{person.message}”</p>}
+            {person.event && !hiddenIds.includes(person.event.id) && <button type="button" className="link" onClick={() => onOpen(person.event.id)}>
+              Invites you to {person.event.title} · {startLabel(person.event.startsAt)}</button>}
+          </div>
+          <div className="actions">
+            <button type="button" disabled={busy} aria-label={'Accept ' + person.firstName}
+              onClick={() => act('/friends/requests/' + person.id + '/accept', { method: 'POST' },
+                `You and ${person.firstName} are friends now.`, person, true)}>Accept</button>
+            <button type="button" className="secondary" disabled={busy} aria-label={'Decline ' + person.firstName}
+              onClick={() => act('/friends/requests/' + person.id + '/decline', { method: 'POST' },
+                `Declined. ${person.firstName} isn’t told.`, person)}>Decline</button>
+            <button type="button" className="text-button" aria-label={'Report ' + person.firstName}
+              onClick={() => setOpen({ kind: 'report', from: 'inbox', person })}>Report</button>
+          </div>
+        </li>)}
+      </ul>
+      {data.requests.length > 0 && <p className="waiting">Friends can write to each other and see which events the other is going to.</p>}
+      {inInbox && report}
+    </section>}
+
+    <People token={token} user={user} contacts={data} onProfile={onProfile} onExpire={onExpire} onReport={onReport} onSent={reload} />
+
+    {data && (data.friends.length > 0 || data.sent.length > 0 || (report && !inInbox)) && <section className="meet" aria-labelledby="friends-title">
+      <h2 id="friends-title">Your friends</h2>
+      {data.friends.length > 0 && <p className="waiting">You see which events they’re going to, and they see yours.</p>}
+      <ul className="contacts">{data.friends.map(person => <li key={person.id} className="contact">
+        <Avatar token={token} id={person.id} name={person.firstName} hasPhoto={person.hasPhoto} />
+        <div className="contact-text">
+          <strong>{person.firstName}</strong>
+          {about(person) && <span className="speaks">{about(person)}</span>}
+        </div>
+        <div className="actions">
+          <button type="button" aria-label={'Message ' + person.firstName} onClick={() => onMessage(person.id)}>
+            <Icon name="chat" />Message</button>
+          <button type="button" className="text-button" aria-label={'Remove ' + person.firstName}
+            onClick={() => setOpen({ kind: 'remove', person })}>Remove</button>
+          <button type="button" className="text-button" aria-label={'Report ' + person.firstName}
+            onClick={() => setOpen({ kind: 'report', person })}>Report</button>
+        </div>
+      </li>)}</ul>
+      {data.sent.length > 0 && <p className="waiting">Waiting for an answer: {list.format(data.sent.map(person => person.firstName))}</p>}
+      {open && !inInbox && report}
+      {open?.kind === 'remove' && <div className="manage"><p>Remove {open.person.firstName}? You both stop seeing each other’s
+        Instagram, WhatsApp and events. Your chat disappears for you. {open.person.firstName} can still read it, but not write.</p>
+        <div className="actions">
+          <button type="button" className="danger" disabled={busy} onClick={() => act('/friends/' + open.person.id,
+            { method: 'DELETE' }, `${open.person.firstName} is no longer in your friends.`, open.person)}>Yes, remove</button>
+          <button type="button" className="text-button" onClick={() => setOpen(null)}>Keep</button>
+        </div></div>}
+    </section>}
+  </>;
+}

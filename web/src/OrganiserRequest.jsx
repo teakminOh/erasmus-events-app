@@ -1,5 +1,5 @@
 import React, { useEffect, useEffectEvent, useState } from 'react';
-import { request } from './api.js';
+import { reach, request } from './api.js';
 import { date } from './format.js';
 
 const MAX_BYTES = 5 * 1024 * 1024; // the id-cards bucket accepts JPEG or PNG up to 5 MB
@@ -10,7 +10,7 @@ async function uploadCard(url, file) {
   const body = new FormData();
   body.append('cacheControl', '3600');
   body.append('', file);
-  const response = await fetch(url, { method: 'PUT', body, headers: { 'x-upsert': 'true' } });
+  const response = await reach(url, { method: 'PUT', body, headers: { 'x-upsert': 'true' } });
   if (!response.ok) throw new Error('The photo could not be uploaded. Try again.');
 }
 
@@ -58,7 +58,10 @@ export default function OrganiserRequest({ token, onBack, onExpire }) {
 
   const latest = requests?.[0];
   let status = null;
-  if (latest?.status === 'PENDING') {
+  const photoMissing = latest?.status === 'PENDING' && latest.hasPhoto === false; // its upload failed
+  if (photoMissing) {
+    status = <p className="banner">The photo of your ID card hasn’t reached us, so your request can’t be reviewed yet. Send it again.</p>;
+  } else if (latest?.status === 'PENDING') {
     status = <p className="banner">Your request from {date.format(new Date(latest.submittedAt))} is being reviewed by a moderator.</p>;
   } else if (latest?.status === 'APPROVED') {
     status = <p className="banner"><strong>You’re a verified organiser.</strong> Sign out and sign in again to start publishing events.</p>;
@@ -67,7 +70,7 @@ export default function OrganiserRequest({ token, onBack, onExpire }) {
   }
   // Until a moderator opens it, a pending request can get a new photo, for example after a failed upload.
   const canResend = latest?.status === 'PENDING' && !latest.reviewerId;
-  const canApply = requests && (!latest || latest.status === 'REJECTED' || (canResend && resending));
+  const canApply = requests && (!latest || latest.status === 'REJECTED' || (canResend && (resending || photoMissing)));
 
   return <main className="login"><section>
     <button className="link" onClick={onBack}>← All events</button>
@@ -75,7 +78,7 @@ export default function OrganiserRequest({ token, onBack, onExpire }) {
     <p>Verified organisers can publish events. A moderator checks your ID card first, so students know who is behind each event.</p>
     {!requests && !error && <p role="status">Loading…</p>}
     {status}
-    {canResend && !resending && <button type="button" className="text-button" onClick={() => setResending(true)}>
+    {canResend && !resending && !photoMissing && <button type="button" className="text-button" onClick={() => setResending(true)}>
       Send a different photo</button>}
     {canApply && <form onSubmit={submit}>
       <label>Association or programme (optional)

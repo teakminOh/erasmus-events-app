@@ -30,6 +30,13 @@ describe('EventDetail', () => {
     expect(screen.getByText('Verified organiser')).toBeInTheDocument();
   });
 
+  it('names the friends who are going, while it can still be joined (F9)', () => {
+    show({ friendsGoing: ['Ana', 'Ben'] });
+    expect(screen.getByText('Ana and Ben are going')).toBeInTheDocument();
+    show({ friendsGoing: ['Cleo'], status: 'CANCELLED' });
+    expect(screen.queryByText('Cleo is going')).not.toBeInTheDocument();
+  });
+
   it('shows the places left, and a full plan offers the waitlist (F21)', async () => {
     show({ capacity: 4, placesLeft: 1, goingCount: 3 });
     expect(screen.getByText('3/4 going · 1 left')).toBeInTheDocument();

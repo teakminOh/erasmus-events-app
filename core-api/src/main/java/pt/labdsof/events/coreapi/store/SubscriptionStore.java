@@ -1,7 +1,12 @@
 package pt.labdsof.events.coreapi.store;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+
+import pt.labdsof.events.coreapi.domain.Friend;
 
 /**
  * Who is going to an event (F6) and who waits for a place (F21). The service calls these while it holds the event's
@@ -20,7 +25,15 @@ public interface SubscriptionStore {
 	int countByEvent(UUID eventId);
 
 	/** Who is going (F22). */
-	java.util.List<UUID> participants(UUID eventId);
+	List<UUID> participants(UUID eventId);
+
+	/**
+	 * F9: the viewer's friends who are going, for each of these events that has any. Friends exist
+	 * only in PostgreSQL.
+	 */
+	default Map<UUID, List<Friend>> friendsGoing(UUID viewer, Collection<UUID> events) {
+		return Map.of();
+	}
 
 	/** Adds the user to the end of the waitlist; returns false if they were already on it. */
 	boolean addToWaitlist(UUID eventId, UUID userId);

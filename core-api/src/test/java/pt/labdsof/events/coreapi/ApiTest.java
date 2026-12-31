@@ -9,6 +9,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -18,6 +19,10 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.web.client.RestClient;
 
 import pt.labdsof.events.coreapi.config.DemoData;
+import pt.labdsof.events.coreapi.domain.AccountStatus;
+import pt.labdsof.events.coreapi.domain.Role;
+import pt.labdsof.events.coreapi.domain.User;
+import pt.labdsof.events.coreapi.store.UserStore;
 
 /**
  * Walking-skeleton test: the whole application on a random port, called over HTTP like the frontend would,
@@ -36,6 +41,9 @@ class ApiTest {
 	int port;
 
 	RestClient http;
+
+	@Autowired
+	UserStore users;
 
 	@BeforeEach
 	void setUp() {
@@ -68,6 +76,17 @@ class ApiTest {
 		assertThat(call(HttpMethod.GET, endpoint, null, token(STUDENT)).status()).isEqualTo(403);
 		String metrics = http.get().uri(endpoint).headers(h -> h.setBearerAuth(token(MODERATOR))).retrieve().body(String.class);
 		assertThat(metrics).contains("http_server_requests_seconds_count", "http_server_requests_seconds_bucket");
+	}
+
+	@Test
+	void withoutAConfiguredSecretEveryInternalCallIsRefused() {
+		String endpoint = "/internal/accounts/" + java.util.UUID.randomUUID() + "/expire";
+		assertThat(call(HttpMethod.POST, endpoint, null, null).status()).isEqualTo(401);
+		assertThat(call(HttpMethod.POST, endpoint, null, token(MODERATOR)).status()).isEqualTo(401);
+		for (String empty : List.of("Bearer ", "Bearer", "")) {
+			assertThat(http.post().uri(endpoint).header("Authorization", empty)
+					.<Integer>exchange((req, res) -> res.getStatusCode().value())).isEqualTo(401);
+		}
 	}
 
 	@Test
@@ -121,6 +140,18 @@ class ApiTest {
 		assertThat(call(HttpMethod.PATCH, "/api/v1/me", valid, null).status()).isEqualTo(401);
 		assertThat(call(HttpMethod.PATCH, "/api/v1/me", valid, student).body()).containsAllEntriesOf(valid);
 		assertThat(call(HttpMethod.GET, "/api/v1/me", null, student).body()).containsAllEntriesOf(valid);
+	}
+
+	@Test
+	void personalisationIsOffUntilTheStudentTurnsItOnAndOtherChangesKeepIt() {
+		String student = token(STUDENT);
+		assertThat(call(HttpMethod.GET, "/api/v1/me", null, student).body()).containsEntry("personalisationEnabled", false);
+		assertThat(call(HttpMethod.PATCH, "/api/v1/me", Map.of("personalisationEnabled", true), student).body())
+				.containsEntry("personalisationEnabled", true);
+		assertThat(call(HttpMethod.PATCH, "/api/v1/me", Map.of("homeCountry", "ES"), student).body())
+				.containsEntry("personalisationEnabled", true);
+		call(HttpMethod.PATCH, "/api/v1/me", Map.of("personalisationEnabled", false), student);
+		assertThat(call(HttpMethod.GET, "/api/v1/me", null, student).body()).containsEntry("personalisationEnabled", false);
 	}
 
 	@Test
@@ -217,6 +248,75 @@ class ApiTest {
 
 		assertThat(approved.status()).isEqualTo(200);
 		assertThat(approved.body()).containsEntry("approved", true);
+	}
+
+	/** AC4: a suspension or a role change signs the user out on the next request, not when the token expires. */
+	@Test
+	void aSuspendedAccountOrANewRoleIsSignedOutOnTheNextRequest() {
+		String student = token(STUDENT);
+		String organiser = token(ORGANISER);
+		assertThat(call(HttpMethod.GET, "/api/v1/events", null, student).status()).isEqualTo(200);
+
+		User user = users.findById(DemoData.STUDENT_ID).orElseThrow();
+		users.save(new User(user.id(), user.name(), user.schoolEmail(), user.passwordHash(), user.role(),
+				user.organisationName(), AccountStatus.SUSPENDED, user.arrivalDate(), user.departureDate()));
+		Response suspended = call(HttpMethod.GET, "/api/v1/events", null, student);
+		assertThat(suspended.status()).isEqualTo(401);
+		assertThat(suspended.body()).containsEntry("code", "ACCOUNT_NOT_ACTIVE");
+		Response refused = login(STUDENT, DemoData.DEMO_PASSWORD);
+		assertThat(refused.status()).isEqualTo(403);
+		assertThat(refused.body()).containsEntry("code", "ACCOUNT_SUSPENDED");
+
+		User host = users.findById(DemoData.ORGANISER_ID).orElseThrow();
+		users.save(new User(host.id(), host.name(), host.schoolEmail(), host.passwordHash(), Role.STUDENT,
+				null, host.status(), host.arrivalDate(), host.departureDate()));
+		assertThat(call(HttpMethod.GET, "/api/v1/events", null, organiser).status()).isEqualTo(401);
+		assertThat(call(HttpMethod.GET, "/api/v1/events", null, token(ORGANISER)).status()).isEqualTo(200);
+	}
+
+	/** NFR6. The right password is refused too, so guessing on doesn't help, and the answer is the same without an account. */
+	@Test
+	void tenWrongPasswordsLockTheAccountForAWhileInAnySpelling() {
+		for (String email : List.of("nobody@uni-demo.pt", "demo.spare@uni-demo.pt")) {
+			for (int i = 0; i < 10; i++) {
+				assertThat(login(i % 2 == 0 ? email : email.toUpperCase(java.util.Locale.ROOT), "wrong").status()).isEqualTo(401);
+			}
+			Response refused = login(email, DemoData.DEMO_PASSWORD);
+			assertThat(refused.status()).isEqualTo(429);
+			assertThat(refused.body()).containsEntry("code", "TOO_MANY_ATTEMPTS");
+		}
+		assertThat(login(STUDENT, DemoData.DEMO_PASSWORD).status()).isEqualTo(200);
+	}
+
+	/** All at the same time, which must not get more of them through. */
+	@Test
+	void aHundredWrongPasswordsFromOneAddressAreRefusedForThatAddressOnly() {
+		List<Integer> answers = java.util.stream.IntStream.range(0, 105).parallel()
+				.mapToObj(i -> guess("192.0.2.1", i)).toList();
+		assertThat(answers).filteredOn(status -> status == 401).hasSize(100);
+		assertThat(answers).filteredOn(status -> status == 429).hasSize(5);
+		assertThat(guess("192.0.2.2", 105)).isEqualTo(401);
+	}
+
+	private int guess(String address, int number) {
+		return http.post().uri("/api/v1/auth/login").header("CF-Connecting-IP", address)
+				.body(Map.of("email", "guess" + number + "@uni-demo.pt", "password", "wrong"))
+				.<Integer>exchange((req, res) -> res.getStatusCode().value());
+	}
+
+	/** ADR-022. */
+	@Test
+	void aLoginLastsTwelveHoursOrThirtyDaysAndAModeratorsOneHour() {
+		assertThat(hours(STUDENT, false)).isEqualTo(12);
+		assertThat(hours(STUDENT, true)).isEqualTo(30 * 24);
+		assertThat(hours(MODERATOR, true)).isEqualTo(1);
+	}
+
+	private long hours(String email, boolean remember) {
+		Response res = call(HttpMethod.POST, "/api/v1/auth/login",
+				Map.of("email", email, "password", DemoData.DEMO_PASSWORD, "remember", remember), null);
+		java.time.Instant expires = java.time.Instant.parse((String) res.body().get("expiresAt"));
+		return Math.round(java.time.Duration.between(java.time.Instant.now(), expires).toMinutes() / 60.0);
 	}
 
 	// ---------- helpers ----------

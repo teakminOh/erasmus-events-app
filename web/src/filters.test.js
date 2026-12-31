@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { fromSearch, hasFilters, NO_FILTERS, toApiQuery, toSearch } from './filters.js';
+import { fromSearch, hasFilters, NO_FILTERS, quickDates, toApiQuery, toSearch } from './filters.js';
 
 const filters = { categories: ['c1', 'c2'], q: 'movie night', place: 'union', from: '2026-12-01', to: '2026-12-31', free: true,
-  kind: 'PLAN', stay: true, view: 'date' };
+  kind: 'PLAN', stay: true, friends: true, view: 'date' };
 
 describe('feed filters', () => {
   it('round-trips through the page URL', () => {
-    expect(toSearch(filters)).toBe('?category=c1&category=c2&q=movie+night&place=union&from=2026-12-01&to=2026-12-31&free=1&kind=PLAN&stay=1&view=date');
+    expect(toSearch(filters)).toBe('?category=c1&category=c2&q=movie+night&place=union&from=2026-12-01&to=2026-12-31&free=1&kind=PLAN&stay=1&friends=1&view=date');
     expect(fromSearch(toSearch(filters))).toEqual(filters);
   });
 
@@ -30,7 +30,15 @@ describe('feed filters', () => {
     expect(params.get('cursor')).toBe('next-page');
     expect(params.get('kind')).toBe('PLAN');
     expect(params.get('duringMyStay')).toBe('true');
+    expect(params.get('friendsGoing')).toBe('true');
     expect(params.has('free')).toBe(false);
+  });
+
+  it('knows today and this weekend, also on a Sunday and at the end of a month', () => {
+    expect(quickDates(new Date(2027, 0, 28, 23, 30))).toEqual({ today: { from: '2027-01-28', to: '2027-01-28' },
+      weekend: { from: '2027-01-30', to: '2027-01-31' } });
+    expect(quickDates(new Date(2027, 0, 30)).weekend).toEqual({ from: '2027-01-30', to: '2027-01-31' });
+    expect(quickDates(new Date(2027, 7, 1)).weekend).toEqual({ from: '2027-07-31', to: '2027-08-01' });
   });
 
   it('sends no parameters without filters', () => {

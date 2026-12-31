@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 // US-08 / #45: the link in the change email opens the event page, which says what changed.
-const api = 'http://localhost:8080/api/v1';
+const api = (process.env.VITE_API_URL ?? 'http://localhost:8080') + '/api/v1';
 const futsal = '00000000-0000-0000-0000-000000000402';
 
 test('a student opening the email link sees that the place changed', async ({ page, request }) => {

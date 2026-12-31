@@ -60,3 +60,34 @@ test('signing in before confirming the email explains why and offers a new link'
   await page.getByRole('button', { name: 'Send a new link' }).click();
   await expect(page.getByRole('heading', { name: 'Check your email.' })).toBeVisible();
 });
+
+test('a student who forgot the password chooses a new one through the emailed link', async ({ page }) => {
+  await answer(page, 'forgot-password', 202, { status: 'CHECK_EMAIL' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Forgot your password?' }).click();
+  await page.getByLabel('University email').fill('ana@isep.ipp.pt');
+  await page.getByRole('button', { name: 'Send the link' }).click();
+  await expect(page.getByRole('status')).toContainText('If there is an account for ana@isep.ipp.pt');
+
+  const link = await page.context().newPage();
+  await answer(link, 'reset-password', 200, { status: 'PASSWORD_CHANGED' });
+  await link.goto('/#reset-password=one-time-token');
+  await expect(link).not.toHaveURL(/reset-password/);
+  await link.getByLabel('New password').fill('a-new-long-password');
+  await link.getByRole('button', { name: 'Save the new password' }).click();
+  await expect(link.getByRole('alert')).toHaveText('Your password is changed. Sign in with the new one.');
+});
+
+test('"Keep me signed in" also holds in a new tab, until the student signs out in one of them', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('University email').fill('demo.student@uni-demo.pt');
+  await page.getByLabel('Password').fill('skeleton-demo');
+  await page.getByLabel('Keep me signed in').check();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+
+  const second = await page.context().newPage();
+  await second.goto('/');
+  await second.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+});

@@ -1,6 +1,6 @@
 import postgres from "npm:postgres@3.4.5";
 import { timingSafeEqual } from "node:crypto";
-import { drain, emptyCounts } from "./worker.ts";
+import { drain, emptyCounts, remind } from "./worker.ts";
 
 const secret = Deno.env.get("NOTIFIER_SECRET");
 const key = Deno.env.get("RESEND_API_KEY");
@@ -24,9 +24,16 @@ Deno.serve(async (request) => {
   const runId = crypto.randomUUID();
   const start = performance.now();
   const counts = emptyCounts();
+  let reminders = 0;
   const summary = (status: "ok" | "error") => JSON.stringify({
-    event: "notify-subscribers", runId, status, durationMs: Math.round(performance.now() - start), ...counts,
+    event: "notify-subscribers", runId, status, durationMs: Math.round(performance.now() - start), reminders, ...counts,
   });
+  try {
+    // Reminders can wait for the next run. The emails about changes can't.
+    reminders = await remind(sql);
+  } catch {
+    console.error(JSON.stringify({ event: "queue-event-reminders", runId, status: "error" }));
+  }
   try {
     await drain(sql, async (id, recipient, subject, text) => {
       const response = await fetch("https://api.resend.com/emails", {

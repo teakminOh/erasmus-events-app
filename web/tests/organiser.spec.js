@@ -19,7 +19,7 @@ test('an organiser publishes, edits and cancels an event', async ({ page }) => {
 
   await page.getByLabel('Title').fill(title);
   await page.getByLabel('Starts').fill('2099-06-01T18:00');
-  await page.getByLabel('Ends').fill('2099-06-01T21:00');
+  await page.getByLabel('Ends', { exact: true }).fill('2099-06-01T21:00');
   await page.getByRole('textbox', { name: 'Place', exact: true }).fill('Praça da Liberdade');
   await page.getByLabel('Category').selectOption({ label: 'Culture' });
   await page.getByRole('button', { name: 'Publish event' }).click();
@@ -51,7 +51,7 @@ test('a student posts and cancels a plan (F20)', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'New plan' })).toBeVisible();
   await page.getByLabel('Title').fill(title);
   await page.getByLabel('Starts').fill('2099-06-01T08:00');
-  await page.getByLabel('Ends').fill('2099-06-01T19:00');
+  await page.getByLabel('Ends', { exact: true }).fill('2099-06-01T19:00');
   // Culture, like the other tests that post: filters.spec.js filters on Sports while this test may be running.
   await page.getByRole('textbox', { name: 'Place', exact: true }).fill('Peneda-Gerês National Park');
   await page.getByLabel('Category').selectOption({ label: 'Culture' });
@@ -67,7 +67,7 @@ test('a student posts and cancels a plan (F20)', async ({ page }) => {
 test('a student cannot publish official events or change others’ events', async ({ page }) => {
   await signIn(page, 'demo.student@uni-demo.pt');
   await expect(page.getByRole('button', { name: 'New event' })).toHaveCount(0);
-  await page.getByRole('button', { name: /Welcome Party/ }).click();
+  await page.locator('ul.events').getByRole('button', { name: /Welcome Party/ }).click();
   await expect(page.getByText('Organised by Erasmus Student Network')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Edit event' })).toHaveCount(0);
 });

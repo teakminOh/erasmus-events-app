@@ -11,7 +11,7 @@ title Attack tree 3 – Gaining organiser or moderator powers
 ** Edit or cancel another organiser's event (T5) <<attack>>
 *** Ownership check: only the event's organiser can change it <<done>>
 ** Call the internal expire endpoint (T6) <<attack>>
-*** Separate internal-call secret; user tokens refused on /internal (ADR-012) <<planned>>
+*** Separate internal-call secret; user tokens refused on /internal (ADR-012) <<done>>
 ** Keep acting after being suspended or demoted (AC4) <<attack>>
 *** Check the account status and role in the database on every request <<planned>>
 @endwbs

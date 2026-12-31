@@ -59,9 +59,9 @@
 | **Core API** | Docker container (Render) | GitHub Actions → Render | Everything the user waits for that needs no AI: auth, roles, events, subscriptions, friends, reports, verification, "For you", signed URLs | Frontend (REST) |
 | `assistant` | Edge Function, **synchronous** | `supabase functions deploy assistant` | AI2 chatbot: takes the question and the active events, calls the AI, stores the conversation, returns the answer and event ids | Core API |
 | `surprise-me` | Edge Function, **scheduled** | `supabase functions deploy surprise-me` | BPMN 6: creates embeddings for new or changed events and recomputes "Surprise me" picks for active students | pg_cron, every 3 hours |
-| `notify-subscribers` | Edge Function, **asynchronous** | `supabase functions deploy notify-subscribers` | BPMN 9: sends one email per `EVENT_CHANGED` / `EVENT_CANCELLED` outbox row | pg_cron, every minute |
+| `notify-subscribers` | Edge Function, **asynchronous** | `supabase functions deploy notify-subscribers` | BPMN 9: sends one email per `EVENT_CHANGED` / `EVENT_CANCELLED` / `WAITLIST_PROMOTED` / `ACCOUNT_EXPIRING` / `EVENT_REMINDER` outbox row, and first queues the event reminders that are due (rule 28) | pg_cron, every minute |
 | `ai-cleanup` | Edge Function, **asynchronous** | `supabase functions deploy ai-cleanup` | Deletes a user's recommendations and assistant conversations on `USER_DELETED` / `USER_HISTORY_CLEARED` outbox rows, and conversations older than 6 months (rule 17) | pg_cron, every minute |
-| `expire-accounts` | Edge Function, **scheduled** | `supabase functions deploy expire-accounts` | BPMN 10: sends the 7-day reminder and asks the Core API to delete expired accounts (rule 19) | pg_cron, every night |
+| `expire-accounts` | Edge Function, **scheduled** | `supabase functions deploy expire-accounts` | BPMN 10: queues the 7-day reminder in the outbox and asks the Core API to delete expired accounts (rule 19) | pg_cron, every night (twice, 10 minutes apart) |
 
 **Why the boundary is between Core API and AI & Jobs:**
 
@@ -78,16 +78,18 @@ Each schema has **one owner** that writes it. The other component can only read 
 
 | Data | Owner (writes) | Other access |
 |---|---|---|
-| `core.*`: users, universities, categories, events, subscriptions, friendships, reports, verification requests, hidden events | **Core API** (`core_api` role) | None directly |
+| `core.*`: users, universities, categories, events, subscriptions, friendships, messages, reports, verification requests, hidden events | **Core API** (`core_api` role) | None directly |
 | `core.v_active_events` (view): published, not ended, no open report | Core API | `assistant`, `surprise-me`: `SELECT` |
 | `core.v_student_profile` (view): anonymised profile (user id, interests, subscribed categories, hidden events, departure date, personalisation flag). No name or email. | Core API | `surprise-me`: `SELECT` |
-| `core.outbox` (contract table) | Core API inserts rows | Functions: `SELECT`, and `UPDATE` only on `status`, `attempts`, `processed_at` |
+| `core.outbox` (contract table) | Core API inserts rows; `expire-accounts` inserts only `ACCOUNT_EXPIRING` rows; `core.queue_event_reminders()` inserts `EVENT_REMINDER` rows when `notify-subscribers` calls it | Functions: `SELECT`, and `UPDATE` only on `status`, `attempts`, `processed_at` |
 | `ai.event_embeddings` | `surprise-me` | – |
 | `ai.recommendations` | `surprise-me` | Core API: `SELECT` (to serve "Surprise me") |
 | `ai.assistant_conversations`, `ai.assistant_messages` | `assistant`; `ai-cleanup` deletes | Core API: `SELECT` (to show history) |
-| `ai.expiry_reminders` (who was reminded, when) | `expire-accounts` | – |
+| `core.v_account_expiry` (view): user id, departure date and expiry date of students. No name or email. | Core API | `expire-accounts`: `SELECT` |
+| `ai.expiry_reminders` (who was reminded, for which departure date, and the date the email gave) | `expire-accounts` | Core API: `SELECT`, and `DELETE` with the account |
+| `ai.v_expired_accounts` (view): accounts that are due and were reminded | `expire-accounts` | Core API: `SELECT` (checked again before deleting) |
 
-`notify-subscribers` and `expire-accounts` also read email addresses through a narrow view, `core.v_email_recipient(user_id, email, name)`, only when they send an email. Outbox rows never store them.
+`notify-subscribers` also reads email addresses through a narrow view, `core.v_email_recipient(user_id, email)`, only for people with a pending email. Outbox rows never store them.
 
 ### Synchronous and asynchronous communication
 
@@ -146,22 +148,28 @@ Outbox rows are small and **versioned**, for example `{ "v": 1, "type": "EVENT_C
 4. An association, the international office or a buddy programme is not a separate account: the person who publishes is verified as an organiser, and the name of what they represent is stored in **organisationName** (optional, so individual students can also organise). The moderator checks it during verification, and it is shown on that organiser's events.
 5. An event must have a title, a start and end date, a place, a category and a price in euros (**0** means free; it can't be negative). The ticket link and image are optional; the ticket link must be an `https://` URL.
 6. A user can subscribe to an event only once, and only while the event is **PUBLISHED** and has not ended. If the event has a **capacity** (1–50 places) and is full, the student is put on the **waitlist** instead (F21).
-7. A friendship is created as **PENDING** by the *requester* and becomes **ACCEPTED** only when the *addressee* accepts.
+7. A friendship is created as **PENDING** by the *requester* and becomes **ACCEPTED** only when the *addressee* accepts. There is one row per pair. A request can only be sent to someone the sender sees under rule 23, at most 20 a day; sending one to somebody who already asked accepts them. A **DECLINED** request stays, and still looks pending to its sender, so it can't be repeated. Ending a friendship sets **REMOVED**, with the person who ended it as the addressee: only they can ask again. Friendships are between students: they are not shown once either becomes an organiser. A report between two people hides their friendship, requests and invites.
 8. A report targets **either** an event **or** a user, never both. When it is decided, the reviewing moderator and the date are recorded.
-9. An event's **going count** is its number of subscriptions. The names of other subscribers are never shown, except the student's friends and, for the creator and the students going, the first names (and home countries, if given) of everyone going to that event (F22, F23).
+9. An event's **going count** is its number of subscriptions. The names of other subscribers are never shown, except the first names and photos of the student's friends (F9) and, for the creator and the students going, the first names (and home countries, if given) of everyone going to that event (F22, F23). Students who turn on the list of rule 23 also see each other there.
 10. A suggested **Category** is not visible in filters until a moderator approves it.
 11. Only **PUBLISHED** events that haven't ended can be recommended or mentioned by the assistant. Events with an **OPEN** report, and events that start after the student's **departureDate**, are excluded.
 12. Every "For you" event and every **Recommendation** has a human-readable **reason** that is shown to the student.
 13. A **Recommendation** is a "Surprise me" pick made by the AI, or by the rule-based fallback when the AI fails (then **fallback** is true). It prefers events in categories the student is not interested in and has never subscribed to. If there are none, it uses the categories the student has subscribed to least.
-14. An event a student **hides** ("Not interested") is never recommended to them again. This is stored even when personalisation is off.
-15. Personalisation uses the student's **subscriptions**. If **personalisationEnabled** is false, "For you" ignores them and uses only the student's chosen interests and popular events.
+14. An event a student **hides** ("Not interested") is never recommended to them again. This is stored even when personalisation is off. Nobody can hide their own event.
+15. Personalisation uses the student's **subscriptions**. If **personalisationEnabled** is false, "For you" ignores them and uses only the student's chosen interests, the friends going (F9) and popular events.
 16. An **ASSISTANT** message can only reference events that exist. Every event it mentions is linked through *references*.
 17. Assistant conversations are deleted after **6 months**, or right away when the student clears their history.
-18. When a user deletes their account, its status becomes **DELETED**, the name, school email and mobility dates are replaced with anonymous values, and their subscriptions, friendships, recommendations and assistant conversations are deleted. Events they organised are cancelled.
-19. **30 days after the departureDate**, the account is deleted as in rule 18 by a nightly job, and a reminder email is sent 7 days before. If the student changes their departure date, the expiry date moves with it.
+18. When a user deletes their account, its status becomes **DELETED**, the name, school email and mobility dates are replaced with anonymous values, and their subscriptions, friendships, invites, messages (sent and received), recommendations and assistant conversations are deleted. Events they organised are cancelled.
+19. **30 days after the departureDate**, the account is deleted as in rule 18 by a nightly job, and a reminder email is sent 7 days before. If the student changes their departure date, the expiry date moves with it. Nobody is deleted before a reminder was queued at least 7 days earlier: a student reminded late (a missed night, or a date in the past) still gets 7 full days. The rule covers **students**, who can change their dates; organisers and moderators have no stay to change, and the shared demo accounts are never deleted.
 20. When a place is freed (a student going leaves, or the creator raises the capacity), the first student on the **waitlist** becomes going **in the same transaction**, and a `WAITLIST_PROMOTED` outbox row is added. The capacity can't be lowered below the number going (`409 CAPACITY_BELOW_GOING`). Joins and leaves lock the event row, so two students can't take the last place.
 21. An event's optional **chat link** must be a `https://chat.whatsapp.com/…` or `https://t.me/…` invite, and is returned only to the creator and the students going.
 22. **Home country** (ISO 3166 code) and up to 6 **languages** (ISO 639 codes) are optional profile fields, stored apart from `core.users` in `core.student_profiles`, and are not part of the anonymised AI views.
+23. **Around the same time as you** (F26) is off until the student turns on **discoverable**, and it works both ways. Two students see each other only if both turned it on, both are active students of the same university, the other has not left yet, and neither has reported the other. Someone the student said hi to, or who waits for their answer, is under friends instead (rule 7); someone they declined or removed stays listed, so they can change their mind. The demo accounts have no university, so they only see each other. The optional **photo** is a JPEG of up to 100 KB, visible under the same rule, to friends, to someone the owner said hi to, and to a moderator while there is an open report about its owner.
+24. **Instagram** (a name) and **WhatsApp** (a number with its country code) are optional profile fields, checked by format only, and returned only to the student and to accepted friends. The number is not verified.
+25. An **event invite** (F27) can be sent together with a request, for an upcoming event that is active and is the sender's own or one they are going to. It does not reserve a place. Friends can share any upcoming active event in their chat.
+26. A **message** (F28) is between two students who are friends (rule 7) when it is sent. It has a text of up to 1000 characters, an event, or both. A student sends at most 30 a minute. The website makes its id, so a repeated request saves it once, and an id of another message is refused (`409 MESSAGE_ID_TAKEN`). When a request is accepted, its text and invite become the first message. When a friendship ends, the chat is hidden from the one who ended it (**hidden_from**) and read-only for the other; what both ended is deleted. A report between the two hides it from both. The API never returns when a message was read.
+27. A **prompt answer** (F29) belongs to one of six fixed prompts and has up to 120 characters. A student has at most two, for different prompts. They are returned to the student, to the people who see them in "Around the same time as you" (rule 23), to accepted friends, and to a moderator while there is an open report about the student. A request can name the prompt it replies to; the API copies the answer from the profile (**quote**), so nobody can put words in someone's mouth. A request needs a message or an invite (`400 EMPTY_MESSAGE`).
+28. An **event reminder** (F30) is emailed once for each student and day of the event, between 24 hours and 1 hour before the start, to students going who joined at least 24 hours before it. At most 50 are queued in 24 hours, soonest events first. The demo accounts get none.
 
 ---
 
@@ -171,18 +179,21 @@ The Frontend talks only to the Core API's **Events REST API** (`/api/v1`, JSON o
 
 | Area | Endpoints | Who | Feature |
 |---|---|---|---|
-| **Account** | `POST /auth/signup`, `POST /auth/verify-email`, `POST /auth/resend-verification`, `POST /auth/login` | Anyone | F1 |
-| | `GET /me`, `PATCH /me` (mobility dates, interests, personalisation), `DELETE /me` (rule 18), `DELETE /me/history` (rule 17) | Student | F1, F18 |
-| **Events** | `GET /events` (filters: category, place, date, price), `GET /events/{id}` (with going count and friends going) | Student | F4, F5, F9, F17 |
+| **Account** | `POST /auth/signup`, `POST /auth/verify-email`, `POST /auth/resend-verification`, `POST /auth/login` (`remember` for 30 days), `POST /auth/forgot-password`, `POST /auth/reset-password` | Anyone | F1, F31 |
+| | `GET /me`, `PATCH /me` (mobility dates, interests, personalisation, `discoverable`, `instagram`, `whatsapp`, `prompts`), `DELETE /me` (rule 18), `DELETE /me/history` (rule 17) | Student | F1, F18 |
+| **Events** | `GET /events` (filters: category, place, date, price, `kind`, `duringMyStay`, `friendsGoing`, `mine`), `GET /events/{id}` (with going count and friends going) | Student | F4, F5, F9, F17, F30 |
 | | `POST /events`, `PATCH /events/{id}`, `POST /events/{id}/cancel`, `POST /events/{id}/image-upload-url` | Organiser of the event | F3, F16 |
 | | `PUT /events/{id}/subscription`, `DELETE /events/{id}/subscription`, `PUT /events/{id}/hidden` | Student | F6, rule 14 |
-| **Feeds** | `GET /feeds/for-you`, `GET /feeds/surprise-me` | Student | F19, AI1 |
+| **Feeds** | `GET /me/for-you` (up to 20 events, each with `reason`, `categoryName` and `going`), `GET /me/surprise-me` | Student | F19, AI1 |
+| **People** | `GET /me/people` (up to 20, best matches first), `GET /people/{id}/photo`, `PUT /me/photo` (`image/jpeg`), `DELETE /me/photo` | Student | F26 |
 | **Assistant** | `POST /assistant/messages` (rate-limited), `GET /assistant/conversations`, `PATCH /assistant/messages/{id}/rating` | Student | AI2 |
-| **Friends** | `GET /friends`, `POST /friends/requests`, `POST /friends/requests/{id}/accept`, `DELETE /friends/{userId}` | Student | F8 |
+| **Friends** | `GET /friends` (friends, requests, sent), `POST /friends/requests` (`userId`, `message` or `eventId`, optional `prompt`), `POST /friends/requests/{userId}/accept`, `POST /friends/requests/{userId}/decline`, `DELETE /friends/{userId}` | Student | F8 |
+| | `GET /me/invitable-events` | Student | F27 |
+| **Chats** | `GET /chats` (last message, unread, whose turn), `GET /chats/{userId}/messages` (newest 50, older with `before`), `POST /chats/{userId}/messages` (`id`, `text`, `eventId`), `POST /chats/{userId}/read` (`messageId`) | Student | F28 |
 | **Categories** | `GET /categories`, `POST /categories` (suggest) | Student | F11 |
 | | `POST /categories/{id}/approve` | Moderator | F11 |
-| **Reports** | `POST /reports` (event or user) | Student | F7 |
-| | `GET /reports?status=OPEN`, `POST /reports/{id}/decision` (dismiss, remove event or suspend user) | Moderator | F7 |
+| **Reports** | `POST /reports` (`eventId` or `userId`, a reason `FAKE`, `SPAM`, `OFFENSIVE` or `OTHER`, optional details) | Student, organiser, moderator | F7 |
+| | `GET /reports?status=OPEN`, `POST /reports/{id}/decision` (`DISMISS`, `REMOVE_EVENT` or `SUSPEND_USER`; closes every open report on the same target) | Moderator | F7 |
 | **Verification** | `POST /verification-requests` (returns a signed upload URL for the ID card) | Student | F2 |
 | | `GET /verification-requests?status=PENDING`, `GET /verification-requests/{id}/id-card-url`, `POST /verification-requests/{id}/decision` | Moderator | F2 |
 | **Internal** | `POST /internal/accounts/{id}/expire` (internal-call secret, not reachable with a user token) | `expire-accounts` | F18 |
@@ -203,6 +214,8 @@ An event can have many subscribers, and sending one email each would make the or
 1. **Request (synchronous).** The organiser changes the time or place, or cancels the event. The **Core API** saves the event and, **in the same database transaction**, adds one `EVENT_CHANGED` or `EVENT_CANCELLED` row per subscriber to `core.outbox` (status `PENDING`). A cancellation also adds a row for each student on the waitlist. When a waitlisted student is moved up (rule 20), the Core API adds a `WAITLIST_PROMOTED` row in the same transaction ("A place opened up: you're now going to …"). It then answers the organiser straight away. The same happens when an organiser's account is deleted or expires, because their events are cancelled (rule 18).
 2. **Background job (asynchronous).** Every minute, **pg_cron** calls the `notify-subscribers` Edge Function (through pg_net). The function takes a batch of `PENDING` rows, reads each recipient's email through `core.v_email_recipient`, sends the email through the email service and marks the row `SENT`.
 
+**Reminders (F30)** use the same job. Before it sends, `notify-subscribers` calls `core.queue_event_reminders()`, which marks the subscription as reminded and adds the `EVENT_REMINDER` row in one statement. The function runs with its owner's rights, so the job still can't read who goes where, and it needs no schedule of its own. If queueing fails, the other emails are still sent.
+
 - **Nothing lost:** the event change and its outbox rows are saved in one transaction, so a change is never saved without its notifications.
 - **No duplicates:** each email is sent with the outbox row id as its idempotency key, so a retry after a crash doesn't send it twice. Runs that overlap don't take the same rows (`FOR UPDATE SKIP LOCKED`).
 - **Retries:** if sending fails, `attempts` goes up and the row is retried on the next run. After 3 failed attempts it is marked `FAILED` and logged.
@@ -210,7 +223,7 @@ An event can have many subscribers, and sending one email each would make the or
 - **Privacy:** an outbox row only stores the user id, event id and type of change. Sent rows are deleted after 30 days.
 - **No extra infrastructure:** the queue is a table in the existing PostgreSQL database, so no message broker is needed for the MVP.
 
-The same outbox carries `USER_DELETED` and `USER_HISTORY_CLEARED` rows to `ai-cleanup`, so the AI data of a deleted account or a cleared history is removed within about a minute without the Core API writing to the `ai` schema.
+The same outbox carries `USER_DELETED` and `USER_HISTORY_CLEARED` rows to `ai-cleanup`, so the AI data of a deleted account or a cleared history is removed within about a minute without the Core API writing to the `ai` schema. *Until the assistant (AI2) and `ai-cleanup` exist, the only AI data is the "Surprise me" picks, so the Core API deletes them itself in the same transaction (#16).*
 
 ## External integration
 
@@ -219,7 +232,7 @@ The system uses two external systems. Both are called only from the backend, thr
 | External system | Used by | What is sent | If it fails |
 |---|---|---|---|
 | **AI provider (LLM)** | `assistant` (chat answers), `surprise-me` (embeddings and picks) | Anonymous user id, the student's question or anonymised profile, and active events only. Never name or email. | Assistant: fallback message after 10 s. "Surprise me": last stored picks or the rule-based fallback. |
-| **Email service** | Core API (verification email), `notify-subscribers` (event changed or cancelled), `expire-accounts` (7-day reminder) | Recipient email and name, and the event or account details for that email. | Verification: the student can ask for a new link. Notifications and reminders: retried from the outbox, then marked `FAILED`. |
+| **Email service** | Core API (verification and password reset emails), `notify-subscribers` (event changed or cancelled, a place opened up, the reminder the day before an event, and the 7-day reminder queued by `expire-accounts`) | Recipient email, and the event or account details for that email. | Verification: the student can ask for a new link. Notifications and reminders: retried from the outbox, then marked `FAILED`. |
 
 - **Swappable providers:** each provider is called through one small module in the code, so it can be changed without touching the rest of the system.
 - **Cost control:** the assistant is rate-limited per user, and "Surprise me" runs in the background every 3 hours instead of on each request.
@@ -238,7 +251,7 @@ Targets are for the pilot (~300 active students, ~100 active events, see [Operat
 | NFR3 | Reliability | **≥ 99 %** of change/cancel emails sent **within 5 min**. None lost or sent twice. | Success criterion in [04](04-product-vision.md#success-criteria-mvp). A moved event the student never hears about is the problem we solve. | Outbox: same transaction, idempotency key, 3 retries ([Asynchronous workflow](#asynchronous-workflow)); integration test that crashes the job mid-batch |
 | NFR4 | Availability | **≥ 99 %** monthly uptime of the Core API during the semester. Browsing, filtering, subscribing and publishing keep working when the AI or email provider is down. | Events happen at fixed times; an outage before an event hurts most. The Render Starter plan doesn't sleep (ADR-018). | Uptime check on `/health`; degraded-mode demo with AI and email disabled ([Failure handling](#failure-handling)) |
 | NFR5 | Scalability | Handles the pilot with **no plan change** except Render. The assistant prompt holds up to **500 active events**; above that it moves to pgvector retrieval. | Keeps cost at ≈ €57–169/month; upgrade paths are known (ADR-008, Supabase Pro). | Load test; Supabase usage dashboard |
-| NFR6 | Security | Only host-university emails can sign up. Every endpoint except `/auth` needs a JWT, and the role is checked **on the server** on each call. All traffic uses HTTPS. The AI key exists only in the Edge Functions. Files are accessed only through short-lived signed URLs. Passwords are stored only as bcrypt hashes. Login attempts are rate-limited per IP and per account (`429`). | Trust is the product: only verified organisers can publish (ADR-009, ADR-010, ADR-011). | API tests for wrong role → `403` and for the login limit; dependency and secret scanning in CI; threat model in [09](09-security-privacy.md) |
+| NFR6 | Security | Only host-university emails can sign up. Every endpoint except `/auth` needs a JWT, and the role is checked **on the server** on each call. All traffic uses HTTPS. The AI key exists only in the Edge Functions. Files are accessed only through short-lived signed URLs. Passwords are stored only as bcrypt hashes. Wrong passwords are limited to 10 per account and 100 per IP address in 15 minutes, and reset emails to 3 per account and 20 per address in an hour (`429`, ADR-022). | Trust is the product: only verified organisers can publish (ADR-009, ADR-010, ADR-011). | API tests for wrong role → `403` and for the login limit; dependency and secret scanning in CI; threat model in [09](09-security-privacy.md) |
 | NFR7 | Security | Assistant rate limit of **5 questions per student per day** (`429` beyond that). | Prevents abuse and caps the worst-case AI cost. | API test |
 | NFR8 | Privacy (GDPR) | No name or email is sent to the AI provider. ID card images are deleted once the decision is made. Accounts are anonymised **30 days after departure**, conversations deleted after **6 months**, sent outbox rows after **30 days**. Verification decisions and reports are anonymised after **1 year**, logs kept **30 days** (no emails or tokens) and backups **7 days**. Personalisation can be turned off. | Students are EU users, and these rules are needed for data minimisation (business rules 3, 17–19). | Tests on the nightly expiry job; review of AI request payloads |
 | NFR9 | Usability | Mobile-first responsive UI from **360 px** wide, in English. Subscribe to an event in **≤ 2 taps** from the feed. Each recommendation shows its reason. | Students use their phones, come from many countries and have little time (personas in [04](04-product-vision.md#personas)). | Usability test with 5 Erasmus students (task success, SUS ≥ 70) |

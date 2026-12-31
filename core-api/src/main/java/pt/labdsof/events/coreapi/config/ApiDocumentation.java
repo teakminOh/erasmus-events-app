@@ -60,8 +60,14 @@ class ApiDocumentation {
 					case "/api/v1/auth/verify-email" -> error(item.getPost(), "400", "INVALID_VERIFICATION_TOKEN or INVALID_INPUT.");
 					case "/api/v1/auth/login" -> {
 						error(item.getPost(), "401", "INVALID_CREDENTIALS.");
-						error(item.getPost(), "403", "ACCOUNT_NOT_ACTIVE.");
+						error(item.getPost(), "403", "ACCOUNT_NOT_ACTIVE (email not confirmed) or ACCOUNT_SUSPENDED.");
+						error(item.getPost(), "429", "TOO_MANY_ATTEMPTS: wait a few minutes.");
 					}
+					case "/api/v1/auth/forgot-password" -> {
+						error(item.getPost(), "429", "TOO_MANY_ATTEMPTS: wait before asking for another link.");
+						error(item.getPost(), "503", "EMAIL_UNAVAILABLE: retry later.");
+					}
+					case "/api/v1/auth/reset-password" -> error(item.getPost(), "400", "INVALID_RESET_TOKEN or INVALID_INPUT.");
 					case "/api/v1/me" -> error(item.getPatch(), "400", "INVALID_MOBILITY_DATES, INVALID_INTERESTS or INVALID_INPUT.");
 					case "/api/v1/events" -> {
 						error(item.getGet(), "400", "INVALID_CURSOR or INVALID_INPUT.");

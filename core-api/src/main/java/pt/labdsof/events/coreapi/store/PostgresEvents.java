@@ -62,9 +62,23 @@ class PostgresEvents implements EventStore {
 						where me.event_id = e.id and me.user_id = :viewer
 						and (o.joined_at, o.user_id) <= (me.joined_at, me.user_id)) as waitlist_position
 				from core.events e join core.categories c on c.id = e.category_id
-				where e.status = 'PUBLISHED' and e.ends_at > :now
-				and not exists (select from core.hidden_events h where h.event_id = e.id and h.user_id = :viewer)
+				where e.ends_at > :now
 				""");
+		if (filter.mine()) {
+			// Hiding an event keeps it out of the feed. It doesn't take back that the student is going. A cancelled one
+			// stays until it would have ended, so nobody wonders where it went.
+			query.append("""
+					 and e.status in ('PUBLISHED', 'CANCELLED') and (e.organiser_id = :viewer
+						or exists (select from core.subscriptions s where s.event_id = e.id and s.user_id = :viewer)
+						or exists (select from core.waitlist w where w.event_id = e.id and w.user_id = :viewer))
+					""");
+		} else {
+			// Nobody can lose their own event by hiding it.
+			query.append("""
+					 and e.status = 'PUBLISHED' and (e.organiser_id = :viewer
+						or not exists (select from core.hidden_events h where h.event_id = e.id and h.user_id = :viewer))
+					""");
+		}
 		Map<String, Object> params = new HashMap<>(Map.of("viewer", viewer, "now", Timestamp.from(now), "limit", limit));
 		if (!filter.categories().isEmpty()) {
 			query.append(" and e.category_id in (:categories)");
@@ -93,6 +107,14 @@ class PostgresEvents implements EventStore {
 		if (filter.kind() != null) {
 			query.append(" and e.kind = :kind");
 			params.put("kind", filter.kind().name());
+		}
+		if (filter.friendsGoing()) {
+			// "For you" counts the friends the same way: the host of a plan is always there.
+			query.append(" and exists (select from (" + FriendSql.MY_FRIENDS + """
+					) friend where (e.kind = 'PLAN' and e.organiser_id = friend.id) or exists (select from core.subscriptions s
+						where s.event_id = e.id and s.user_id = friend.id))
+					""");
+			params.put("me", viewer);
 		}
 		if (after != null) {
 			query.append(" and (e.starts_at, e.id) > (:afterTime, :afterId)");

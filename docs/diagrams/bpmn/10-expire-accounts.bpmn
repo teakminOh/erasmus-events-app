@@ -37,7 +37,7 @@
       <bpmn:outgoing>Flow_3</bpmn:outgoing>
       <bpmn:outgoing>Flow_4</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:sendTask id="tSend" name="Send reminder email">
+    <bpmn:sendTask id="tSend" name="Queue reminder email">
       <bpmn:incoming>Flow_3</bpmn:incoming>
       <bpmn:outgoing>Flow_5</bpmn:outgoing>
     </bpmn:sendTask>

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { request } from './api.js';
 import Home from './Home.jsx';
 
-vi.mock('./api.js', () => ({ request: vi.fn() }));
+vi.mock('./api.js', () => ({ request: vi.fn(), requestPhoto: vi.fn(async () => { throw new Error('no photo'); }) }));
 
 function api(profile) {
   request.mockImplementation(async path => {
@@ -25,6 +25,7 @@ describe('Home', () => {
       if (path === '/me' && options.method === 'PATCH') return { role: 'STUDENT', ...options.data };
       if (path === '/me') return { role: 'STUDENT', arrivalDate: null, departureDate: null, interests: [] };
       if (path === '/categories') return [];
+      if (path === '/friends') return { friends: [], requests: [], sent: [], invites: [] };
       return { items: [], nextCursor: null };
     });
     render(<Home token="jwt" onExpire={vi.fn()} />);
@@ -65,6 +66,15 @@ describe('Home', () => {
 
     expect(await screen.findByRole('heading', { name: 'Plans and events' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit my stay' })).not.toBeInTheDocument();
+  });
+
+  it('can try again when the server could not be reached', async () => {
+    api({ role: 'ORGANISER', arrivalDate: null, departureDate: null, interests: [] });
+    request.mockRejectedValueOnce(new Error('We can’t reach the server.'));
+    render(<Home token="jwt" onExpire={vi.fn()} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('We can’t reach the server.');
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: 'Plans and events' })).toBeInTheDocument();
   });
 
   it('signs out when the token is rejected', async () => {

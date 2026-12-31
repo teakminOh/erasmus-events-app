@@ -35,6 +35,18 @@ test('filters combine, survive a reload and can be cleared', async ({ page }) =>
   await expect(page).not.toHaveURL(/\?/);
 });
 
+test('the feed follows typing and one tap on a chip', async ({ page }) => {
+  await login(page);
+  await page.getByRole('searchbox', { name: 'Search' }).pressSequentially('subtitles');
+  await expect(cards(page)).toHaveText(['Portuguese Movie Night']);
+  await expect(page.getByRole('searchbox', { name: 'Search' })).toBeFocused();
+  await page.getByRole('searchbox', { name: 'Search' }).fill('');
+  await expect(cards(page)).toContainText(['Futsal Tournament']);
+  await page.getByRole('button', { name: 'Free', exact: true }).click();
+  await expect(page).toHaveURL(/\?free=1$/);
+  await expect(page.getByRole('checkbox', { name: 'Free events only' })).toBeChecked();
+});
+
 test('a category filter and the "no results" empty state', async ({ page }) => {
   await login(page);
   await page.getByRole('checkbox', { name: 'Sports' }).check();

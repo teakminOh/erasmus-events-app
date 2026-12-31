@@ -9,7 +9,7 @@ const thisYear = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'nu
 const withYear = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit',
   minute: '2-digit', year: 'numeric' });
 const dayAndTime = (dates, now) => dates.every(d => d.getFullYear() === now.getFullYear()) ? thisYear : withYear;
-const time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
+export const time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
 
 /** When an event happens, without repeating the date when it ends the same day: "Mon 7 Dec, 19:30 – 22:30". */
 export function when(startsAt, endsAt, now = new Date()) {
@@ -29,6 +29,20 @@ export function startLabel(startsAt, now = new Date()) {
   if (days === 1) return 'Tomorrow, ' + time.format(start);
   return dayAndTime([start], now).format(start);
 }
+
+const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'long' });
+const dayAndMonth = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long' });
+const shortDay = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
+
+/** The day of a message: "Today", "Yesterday", "Monday" within a week, or "7 December". */
+export function dayLabel(sentAt, short = false, now = new Date()) {
+  const sent = new Date(sentAt);
+  const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(sent).setHours(0, 0, 0, 0)) / 86_400_000);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return weekday.format(sent);
+  return (short ? shortDay : dayAndMonth).format(sent);
+}
 export const price = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'EUR' });
 
 // Checked when the event is fetched, not while rendering, so render stays pure.
@@ -38,4 +52,13 @@ export const withEnded = event => ({ ...event, ended: Date.parse(event.endsAt) <
 export function places(event) {
   if (event.capacity == null) return `${event.goingCount} going`;
   return `${event.goingCount}/${event.capacity} going · ${event.placesLeft > 0 ? event.placesLeft + ' left' : 'Full'}`;
+}
+
+/** F9: "Ana is going", "Ana and Ben are going", "Ana, Ben and 2 more friends are going". "For you" says the same. */
+export function friendsGoing({ friendsGoing: names = [] }) {
+  if (names.length === 0) return '';
+  if (names.length === 1) return names[0] + ' is going';
+  const more = names.length - 2;
+  if (more === 0) return names[0] + ' and ' + names[1] + ' are going';
+  return `${names[0]}, ${names[1]} and ${more} more friend${more === 1 ? '' : 's'} are going`;
 }

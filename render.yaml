@@ -16,6 +16,9 @@ services:
         value: prod
       - key: JWT_SECRET
         generateValue: true
+      # Copied to the expire-accounts function (docs/account-expiry-test.md).
+      - key: INTERNAL_CALL_SECRET
+        generateValue: true
 
   - type: web
     name: core-api-production
@@ -30,4 +33,7 @@ services:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
       - key: JWT_SECRET
+        generateValue: true
+      # Copied to the expire-accounts function (docs/account-expiry-test.md).
+      - key: INTERNAL_CALL_SECRET
         generateValue: true

@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { startLabel, when } from './format.js';
+import { friendsGoing, startLabel, when } from './format.js';
+
+const say = (...names) => friendsGoing({ friendsGoing: names });
+describe('friendsGoing (F9)', () => {
+  it('names two friends and counts the rest', () => {
+    expect(friendsGoing({})).toBe('');
+    expect(say()).toBe('');
+    expect(say('Ana')).toBe('Ana is going');
+    expect(say('Ana', 'Ben')).toBe('Ana and Ben are going');
+    expect(say('Ana', 'Ben', 'Cleo')).toBe('Ana, Ben and 1 more friend are going');
+    expect(say('Ana', 'Ben', 'Cleo', 'Dora')).toBe('Ana, Ben and 2 more friends are going');
+  });
+});
 
 const now = new Date(2026, 11, 7, 9, 0); // Monday 7 December 2026, 09:00 local time
 // How often a weekday name appears, in whatever locale the tests run in.

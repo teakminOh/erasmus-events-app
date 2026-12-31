@@ -23,7 +23,8 @@ describe('CheckEmail', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Resend link' }));
 
     expect(request).toHaveBeenCalledWith('/auth/resend-verification', { method: 'POST', data: { email: 'ana@isep.ipp.pt' } });
-    expect(await screen.findByText(/a new link is on its way/)).toBeInTheDocument();
+    // The API doesn't say whether the one-minute limit stopped it.
+    expect(await screen.findByText(/more than a minute old, a new link is on its way/)).toBeInTheDocument();
   });
 
   it('shows an error when the link cannot be sent', async () => {

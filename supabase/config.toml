@@ -10,3 +10,7 @@ verify_jwt = false
 [functions.surprise-me]
 # Only the scheduler's dedicated bearer secret authorises this function.
 verify_jwt = false
+
+[functions.expire-accounts]
+# Only the scheduler's dedicated bearer secret authorises this function.
+verify_jwt = false

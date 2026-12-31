@@ -22,15 +22,20 @@ import pt.labdsof.events.coreapi.domain.Role;
 public class VerificationService {
 	private final JdbcClient db;
 	private final IdCardStorage storage;
-	private static final String COLUMNS = "id, user_id, organisation_name, status, rejection_reason, reviewer_id, submitted_at, decided_at";
+	private static final String COLUMNS = """
+			id, user_id, (select u.name from core.users u where u.id = verification_requests.user_id) as applicant_name,
+			organisation_name, status, photo_at is not null as has_photo, rejection_reason, reviewer_id, submitted_at,
+			decided_at""";
 
 	public VerificationService(JdbcClient db, IdCardStorage storage) {
 		this.db = db;
 		this.storage = storage;
 	}
 
-	public record Request(UUID id, UUID userId, String organisationName, String status, String rejectionReason,
-			UUID reviewerId, OffsetDateTime submittedAt, OffsetDateTime decidedAt) { }
+	/** {@code hasPhoto}: the photo of the ID card has arrived. Without it there is nothing to review yet. */
+	public record Request(UUID id, UUID userId, String applicantName, String organisationName, String status,
+			boolean hasPhoto, String rejectionReason, UUID reviewerId, OffsetDateTime submittedAt,
+			OffsetDateTime decidedAt) { }
 	public record Upload(UUID id, String uploadUrl) { }
 	public enum Decision { APPROVED, REJECTED }
 
