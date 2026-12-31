@@ -3,11 +3,11 @@ package pt.labdsof.events.coreapi.service;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -23,6 +23,7 @@ import pt.labdsof.events.coreapi.domain.Event;
 import pt.labdsof.events.coreapi.domain.EventKind;
 import pt.labdsof.events.coreapi.domain.EventView;
 import pt.labdsof.events.coreapi.domain.Participant;
+import pt.labdsof.events.coreapi.domain.Person;
 import pt.labdsof.events.coreapi.domain.FeedFilter;
 import pt.labdsof.events.coreapi.domain.Friend;
 import pt.labdsof.events.coreapi.domain.EventStatus;
@@ -48,14 +49,16 @@ public class EventService {
 	private final CategoryStore categories;
 	private final SubscriptionStore subscriptions;
 	private final UserStore users;
+	private final AttemptLimiter limiter;
 	private final Clock clock;
 
 	public EventService(EventStore events, CategoryStore categories, SubscriptionStore subscriptions, UserStore users,
-			Clock clock) {
+			AttemptLimiter limiter, Clock clock) {
 		this.events = events;
 		this.categories = categories;
 		this.subscriptions = subscriptions;
 		this.users = users;
+		this.limiter = limiter;
 		this.clock = clock;
 	}
 
@@ -80,6 +83,12 @@ public class EventService {
 
 	/** Largest number of places an event can have (F21). */
 	public static final int MAX_CAPACITY = 50;
+
+	/** So nobody can fill the feed, or use up the emails of the day by moving an event again and again (T13). */
+	private static final Duration DAY = Duration.ofDays(1);
+	static final int PLANS_PER_DAY = 20;
+	static final int OFFICIAL_EVENTS_PER_DAY = 100;
+	static final int MOVES_PER_DAY = 10;
 
 	public record Page(List<EventView> items, UUID nextCursor) {
 		public Page {
@@ -121,12 +130,12 @@ public class EventService {
 		List<EventView> rows = events.feed(user.id(), filter, clock.instant(), after, limit + 1);
 		boolean more = rows.size() > limit;
 		List<EventView> shown = more ? rows.subList(0, limit) : rows;
-		// One lookup per organiser on the page, not per event, and one for all the friends going (F9).
-		Map<UUID, Optional<User>> hosts = new HashMap<>();
+		// One lookup for all the organisers on the page, and one for all the friends going (F9).
+		Map<UUID, User> hosts = users.findByIds(shown.stream().map(row -> row.event().organiserId()).toList());
 		Map<UUID, List<Friend>> friends = subscriptions.friendsGoing(user.id(),
 				shown.stream().map(row -> row.event().id()).toList());
 		List<EventView> page = shown.stream()
-			.map(row -> withHost(row, hosts.computeIfAbsent(row.event().organiserId(), users::findById))
+			.map(row -> withHost(row, Optional.ofNullable(hosts.get(row.event().organiserId())))
 				.withFriendsGoing(friends.getOrDefault(row.event().id(), List.of())))
 			.toList();
 		return new Page(page, more ? page.get(page.size() - 1).event().id() : null);
@@ -150,6 +159,7 @@ public class EventService {
 		if (!details.startsAt().isAfter(clock.instant())) {
 			throw ApiException.invalid("INVALID_EVENT", "The event must start in the future");
 		}
+		limiter.take("events:" + user.id(), user.is(Role.STUDENT) ? PLANS_PER_DAY : OFFICIAL_EVENTS_PER_DAY, DAY);
 		Event event = new Event(UUID.randomUUID(), user.id(), details.categoryId(), details.place(),
 				details.title().trim(), description(details), details.startsAt(), details.endsAt(), details.price(),
 				details.ticketLink(), EventStatus.PUBLISHED, null, user.is(Role.ORGANISER) ? EventKind.OFFICIAL : EventKind.PLAN,
@@ -178,6 +188,11 @@ public class EventService {
 		if (capacity != null && capacity < subscriptions.countByEvent(eventId)) {
 			throw ApiException.conflict("CAPACITY_BELOW_GOING",
 					"More students are already going than the new number of places");
+		}
+		// Everyone going is emailed about a new time or place.
+		if (!details.startsAt().equals(event.startsAt()) || !details.endsAt().equals(event.endsAt())
+				|| !details.place().equals(event.place())) {
+			limiter.take("moves:" + eventId, MOVES_PER_DAY, DAY);
 		}
 		Event updated = event.withDetails(details.categoryId(), details.place(), details.title().trim(),
 				description(details), details.startsAt(), details.endsAt(), details.price(), details.ticketLink(),
@@ -354,11 +369,9 @@ public class EventService {
 			return view;
 		}
 		// The host of a plan is shown on their own (hostName), so they are never listed twice.
-		return view.withParticipants(subscriptions.participants(event.id()).stream()
-				.filter(id -> event.kind() != EventKind.PLAN || !event.isOrganisedBy(id))
-				.map(id -> users.findById(id)
-					.map(found -> new Participant(firstName(found), users.profile(id).homeCountry())).orElse(null))
-				.filter(participant -> participant != null)
+		List<UUID> others = subscriptions.participants(event.id()).stream()
+				.filter(id -> event.kind() != EventKind.PLAN || !event.isOrganisedBy(id)).toList();
+		return view.withParticipants(users.participants(others).stream()
 				.sorted(Comparator.comparing(Participant::firstName)).toList());
 	}
 
@@ -367,13 +380,9 @@ public class EventService {
 	 * null when they publish as themselves (rule 4).
 	 */
 	private static EventView withHost(EventView view, Optional<User> host) {
-		String firstName = host.map(EventService::firstName).orElse(null);
+		String firstName = host.map(User::name).map(Person::firstName).orElse(null);
 		String organisation = host.map(User::organisationName).filter(name -> !name.isBlank()).orElse(null);
 		return view.withHost(firstName, organisation);
-	}
-
-	private static String firstName(User user) {
-		return user.name().trim().split("\\s+")[0];
 	}
 
 }

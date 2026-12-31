@@ -9,12 +9,14 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import pt.labdsof.events.coreapi.common.ApiExceptionHandler;
 import pt.labdsof.events.coreapi.domain.User;
 import pt.labdsof.events.coreapi.service.AuthService;
 import pt.labdsof.events.coreapi.store.UserStore;
@@ -35,11 +37,19 @@ final class AccountStatusFilter extends OncePerRequestFilter {
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 			throws ServletException, IOException {
-		if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken auth
-				&& !isCurrent(auth.getToken())) {
+		try {
+			if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken auth
+					&& !isCurrent(auth.getToken())) {
+				SecurityContextHolder.clearContext();
+				SecurityConfig.writeError(response, HttpStatus.UNAUTHORIZED, "ACCOUNT_NOT_ACTIVE",
+						"This account is no longer active, or its role or password changed. Sign in again.");
+				return;
+			}
+		} catch (DataAccessException ex) {
+			// Without the database nobody gets in, but it isn't the user's fault, as a 401 or 403 would say.
 			SecurityContextHolder.clearContext();
-			SecurityConfig.writeError(response, HttpStatus.UNAUTHORIZED, "ACCOUNT_NOT_ACTIVE",
-					"This account is no longer active, or its role or password changed. Sign in again.");
+			SecurityConfig.writeError(response, HttpStatus.SERVICE_UNAVAILABLE, ApiExceptionHandler.BUSY.code(),
+					ApiExceptionHandler.BUSY.message());
 			return;
 		}
 		chain.doFilter(request, response);

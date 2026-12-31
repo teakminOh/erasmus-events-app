@@ -49,7 +49,7 @@ header {
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (min-width: 60rem) {
   /* Between the name and "Sign out", and in the middle once the window is wide enough for that. */
-  .tabs { top: 0; left: calc(5vw + 13rem); height: 4.5rem; align-items: center; gap: .3rem; }
+  .tabs { top: 0; left: calc(5vw + 13rem); height: 4.5rem; align-items: center; gap: .3rem; background: var(--brand-dark); }
   .tabs button { padding-inline: .9rem; }
   .tabs button { color: #fff; }
   .tabs button:hover:not(:disabled) { background: rgb(255 255 255 / .1); }
@@ -89,7 +89,8 @@ input[type=checkbox] { width: 1.2rem; height: 1.2rem; padding: 0; accent-color: 
 input[type=file] { padding: .55rem; background: var(--page); }
 [aria-invalid=true] { border-color: var(--danger) !important; }
 [aria-invalid=true]:focus { box-shadow: 0 0 0 4px rgb(148 63 39 / .15) !important; }
-.field { display: grid; gap: .4rem; }
+/* minmax(0, ...): a wide date input shrinks instead of pushing the form wider than a phone. */
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; }
 .hint { margin: -.6rem 0 0; font-size: .88rem; color: var(--muted); font-weight: 400; }
 .field .hint, .review .hint { margin: 0; }
 .field-error { margin: 0; color: var(--danger); font-size: .92rem; font-weight: 600; }
@@ -308,7 +309,7 @@ a.button:hover { background: var(--brand-dark); }
 
 /* ---------- wider forms and small screens ---------- */
 .login.form-wide { max-width: 44rem; }
-.pair { display: grid; gap: 1.1rem; align-items: start; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; align-items: start; }
 @media (min-width: 36rem) { .pair { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 40rem) {
   .filter-fields { grid-template-columns: 1fr 1fr; }

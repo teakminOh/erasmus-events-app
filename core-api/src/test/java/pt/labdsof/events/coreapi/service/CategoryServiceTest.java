@@ -3,6 +3,7 @@ package pt.labdsof.events.coreapi.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Clock;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -26,12 +27,12 @@ class CategoryServiceTest {
 	void setUp() {
 		InMemoryStores.Categories categories = new InMemoryStores.Categories();
 		categories.save(new Category(UUID.randomUUID(), "Parties", true));
-		service = new CategoryService(categories);
+		service = new CategoryService(categories, new AttemptLimiter(Clock.systemUTC()));
 	}
 
 	@Test
 	void aSuggestionIsHiddenUntilAModeratorApprovesIt() {
-		Category suggestion = service.suggest("Board games");
+		Category suggestion = service.suggest(student, "Board games");
 
 		assertThat(service.list(student)).extracting(Category::name).containsExactly("Parties");
 		assertThat(service.list(moderator)).extracting(Category::name).containsExactly("Board games", "Parties");
@@ -43,7 +44,7 @@ class CategoryServiceTest {
 
 	@Test
 	void onlyModeratorsApprove() {
-		Category suggestion = service.suggest("Board games");
+		Category suggestion = service.suggest(student, "Board games");
 
 		assertThatThrownBy(() -> service.approve(student, suggestion.id())).isInstanceOf(ApiException.class)
 			.hasMessageContaining("moderators");
@@ -51,8 +52,18 @@ class CategoryServiceTest {
 
 	@Test
 	void namesAreUniqueIgnoringCase() {
-		assertThatThrownBy(() -> service.suggest("  parties ")).isInstanceOfSatisfying(ApiException.class,
+		assertThatThrownBy(() -> service.suggest(student, "  parties ")).isInstanceOfSatisfying(ApiException.class,
 				ex -> assertThat(ex.code()).isEqualTo("CATEGORY_EXISTS"));
+	}
+
+	@Test
+	void onePersonCanOnlySuggestAFewCategoriesADay() {
+		for (int i = 0; i < CategoryService.SUGGESTIONS_PER_DAY; i++) {
+			service.suggest(student, "Idea " + i);
+		}
+		assertThatThrownBy(() -> service.suggest(student, "One more")).isInstanceOfSatisfying(ApiException.class,
+				ex -> assertThat(ex.code()).isEqualTo("TOO_MANY_ATTEMPTS"));
+		assertThat(service.suggest(moderator, "One more").name()).isEqualTo("One more");
 	}
 
 }

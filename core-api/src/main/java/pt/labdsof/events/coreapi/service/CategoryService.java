@@ -1,5 +1,6 @@
 package pt.labdsof.events.coreapi.service;
 
+import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -16,10 +17,14 @@ import pt.labdsof.events.coreapi.store.CategoryStore;
 @Service
 public class CategoryService {
 
-	private final CategoryStore categories;
+	static final int SUGGESTIONS_PER_DAY = 5;
 
-	public CategoryService(CategoryStore categories) {
+	private final CategoryStore categories;
+	private final AttemptLimiter limiter;
+
+	public CategoryService(CategoryStore categories, AttemptLimiter limiter) {
 		this.categories = categories;
+		this.limiter = limiter;
 	}
 
 	/** Approved categories for everyone; moderators also see the pending suggestions to review them. */
@@ -31,11 +36,12 @@ public class CategoryService {
 			.toList();
 	}
 
-	public Category suggest(String name) {
+	public Category suggest(CurrentUser user, String name) {
 		String trimmed = name.trim();
 		if (categories.findByName(trimmed).isPresent()) {
 			throw ApiException.conflict("CATEGORY_EXISTS", "A category with this name already exists");
 		}
+		limiter.take("categories:" + user.id(), SUGGESTIONS_PER_DAY, Duration.ofDays(1));
 		Category category = new Category(UUID.randomUUID(), trimmed, false);
 		categories.save(category);
 		return category;

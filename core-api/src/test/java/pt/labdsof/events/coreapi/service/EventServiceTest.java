@@ -56,8 +56,34 @@ class EventServiceTest {
 		categories.save(new Category(parties, "Parties", true));
 		categories.save(new Category(suggested, "Board games", false));
 		users = new InMemoryStores.Users(categories);
-		service = new EventService(events, categories, subscriptions, users, Clock.fixed(NOW, ZoneOffset.UTC));
+		Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+		service = new EventService(events, categories, subscriptions, users, new AttemptLimiter(clock), clock);
 	}
+
+	// ---------- limits (T13) ----------
+
+	@Test
+	void aStudentCanOnlyPostSoManyPlansADay() {
+		for (int i = 0; i < EventService.PLANS_PER_DAY; i++) {
+			service.create(student, details("Plan " + i, inDays(3), "0"));
+		}
+		assertThatThrownBy(() -> service.create(student, details("One more", inDays(3), "0")))
+			.isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.code()).isEqualTo("TOO_MANY_ATTEMPTS"));
+		assertThat(service.create(organiser, details("Party", inDays(3), "0"))).isNotNull();
+	}
+
+	@Test
+	void anEventCanOnlyBeMovedSoOftenADayButOtherChangesAreFree() {
+		UUID id = service.create(organiser, details("Party", inDays(3), "0")).event().id();
+		for (int i = 0; i < EventService.MOVES_PER_DAY; i++) {
+			service.update(organiser, id, details("Party", inDays(4 + i), "0"));
+		}
+		Instant last = inDays(3 + EventService.MOVES_PER_DAY);
+		assertThatThrownBy(() -> service.update(organiser, id, details("Party", inDays(3), "0")))
+			.isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.code()).isEqualTo("TOO_MANY_ATTEMPTS"));
+		assertThat(service.update(organiser, id, details("Big party", last, "0")).event().title()).isEqualTo("Big party");
+	}
+
 
 	private InMemoryStores.Users users;
 

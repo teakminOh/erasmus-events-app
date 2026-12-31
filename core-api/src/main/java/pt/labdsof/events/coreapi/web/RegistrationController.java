@@ -39,15 +39,15 @@ class RegistrationController {
 
 	@PostMapping("/signup")
 	@ResponseStatus(HttpStatus.ACCEPTED)
-	Result signup(@Valid @RequestBody Signup request) {
-		registration.signup(request.name(), request.email(), request.password());
+	Result signup(@Valid @RequestBody Signup request, @Parameter(hidden = true) HttpServletRequest call) {
+		registration.signup(request.name(), request.email(), request.password(), ClientAddress.of(call));
 		return new Result("CHECK_EMAIL");
 	}
 
 	@PostMapping("/resend-verification")
 	@ResponseStatus(HttpStatus.ACCEPTED)
-	Result resend(@Valid @RequestBody Address request) {
-		registration.resend(request.email());
+	Result resend(@Valid @RequestBody Address request, @Parameter(hidden = true) HttpServletRequest call) {
+		registration.resend(request.email(), ClientAddress.of(call));
 		return new Result("CHECK_EMAIL");
 	}
 
